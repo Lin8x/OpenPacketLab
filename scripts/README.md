@@ -4,9 +4,9 @@ Plain bash scripts for testing and releasing. Run them from anywhere.
 
 | Script | What it does |
 | --- | --- |
+| `./scripts/run.sh [--web\|--release]` | Run the app straight from the source: the desktop app (default), the browser version, or an optimized desktop build |
 | `./scripts/setup.sh` | Install npm dependencies |
 | `./scripts/doctor.sh` | Check Node, Rust, Docker, WebKitGTK and gh are installed |
-| `./scripts/dev.sh [app]` | Run with hot reload (web at http://localhost:1420, or the desktop window) |
 | `./scripts/test.sh [name] [--watch]` | Run the tests, optionally filtered |
 | `./scripts/check.sh [--fast]` | Everything CI checks (types, tests, build, Rust fmt/clippy/tests) |
 | `./scripts/build.sh [web\|app\|deb\|rpm\|appimage\|dmg\|msi\|nsis]` | Build the web app or desktop installers |

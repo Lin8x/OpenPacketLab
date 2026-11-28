@@ -110,7 +110,7 @@ In the browser build, projects are saved as downloads (or with the File System A
 You need Node.js 20+ and, for the desktop app, Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
-npm ci
+./scripts/run.sh        # run the desktop app from source (--web for the browser)
 npm run opl -- doctor   # check your toolchain
 npm run dev             # web UI at http://localhost:1420
 npm run app:dev         # desktop app with hot reload
