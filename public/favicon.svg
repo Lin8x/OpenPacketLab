@@ -1,79 +1,81 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#3D8BFF"/>
-      <stop offset="0.55" stop-color="#2F5BE7"/>
-      <stop offset="1" stop-color="#5B2BD6"/>
+    <linearGradient id="bg" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#1B2B5E"/>
+      <stop offset="1" stop-color="#070B1F"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
-      <stop offset="0" stop-color="#8FE3FF" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#8FE3FF" stop-opacity="0"/>
+    <radialGradient id="bgGlow" cx="0.5" cy="0.78" r="0.6">
+      <stop offset="0" stop-color="#2DD4FF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#2DD4FF" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7CF5E8"/>
+      <stop offset="0.45" stop-color="#22C3F0"/>
+      <stop offset="1" stop-color="#2F5BF0"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D6F2"/>
+    </linearGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
-      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <radialGradient id="node" cx="0.38" cy="0.32" r="0.75">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.6" stop-color="#E8F0FF"/>
-      <stop offset="1" stop-color="#B9CCF5"/>
-    </radialGradient>
-    <radialGradient id="core" cx="0.38" cy="0.3" r="0.8">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#DDF6FF"/>
-      <stop offset="1" stop-color="#8ED4F7"/>
-    </radialGradient>
-    <linearGradient id="packet" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFD166"/>
-      <stop offset="1" stop-color="#FF8A1F"/>
-    </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0B1A5C" flood-opacity="0.35"/>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <filter id="iconShadow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.28"/>
-    </filter>
-    <filter id="packetGlow" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="14" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.3"/>
     </filter>
     <clipPath id="squircle">
       <path d="M512 100c215 0 300 0 356 56s56 141 56 356 0 300-56 356-141 56-356 56-300 0-356-56-56-141-56-356 0-300 56-356 141-56 356-56z"/>
     </clipPath>
+    <clipPath id="flaskInside">
+      <path id="flaskPath" d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262Z"/>
+    </clipPath>
   </defs>
 
+  <!-- tile -->
   <g >
     <g clip-path="url(#squircle)">
       <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
-      <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
-            <rect x="100" y="100" width="824" height="420" fill="url(#sheen)"/>
+      <rect x="100" y="100" width="824" height="824" fill="url(#bgGlow)"/>
+      <rect x="100" y="100" width="824" height="420" fill="url(#sheen)"/>
     </g>
   </g>
 
-  <!-- links -->
-  <g stroke="#FFFFFF" stroke-width="40" stroke-linecap="round" stroke-opacity="0.92" filter="url(#shadow)">
-    <path d="M512 520L512 298"/>
-    <path d="M512 520L310 640"/>
-    <path d="M512 520L714 640"/>
-  </g>
-
-  <!-- outer nodes -->
-  <g filter="url(#shadow)">
-    <circle cx="512" cy="290" r="88" fill="url(#node)"/>
-    <circle cx="300" cy="650" r="88" fill="url(#node)"/>
-    <circle cx="724" cy="650" r="88" fill="url(#node)"/>
-  </g>
-  
-  <!-- core node -->
-  <g filter="url(#shadow)">
-    <circle cx="512" cy="520" r="120" fill="url(#core)"/>
-  </g>
-  
-  <circle cx="512" cy="520" r="44" fill="#2F5BE7"/>
-
-  <!-- packet in flight -->
-  <g filter="url(#packetGlow)" transform="rotate(-31 611 580)">
-    <rect x="575" y="553" width="72" height="54" rx="12" fill="url(#packet)"/>
-    <path d="M584 566l27 20 27-20" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- flask -->
+  <g filter="url(#drop)" transform="translate(512 530) scale(1.16) translate(-512 -530)">
+    <path d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262Z" fill="url(#glass)"/>
+    <g clip-path="url(#flaskInside)">
+      <!-- liquid -->
+      <path d="M200 585 C300 555 400 615 512 585 S720 555 830 585 V900 H200Z" fill="url(#liquid)"/>
+      <path d="M200 585 C300 555 400 615 512 585 S720 555 830 585" fill="none" stroke="#C9FFF7" stroke-width="10" stroke-opacity="0.9"/>
+      <!-- the network inside -->
+      <g filter="url(#glow)">
+        <g stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-opacity="0.95">
+          <path d="M420 712L604 676M420 712L520 762M604 676L520 762"/>
+        </g>
+        <g fill="#FFFFFF">
+          <circle cx="420" cy="712" r="27"/>
+          <circle cx="604" cy="676" r="27"/>
+          <circle cx="520" cy="762" r="22"/>
+        </g>
+      </g>
+    </g>
+    <!-- glass outline and highlights -->
+    <path d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262" fill="none" stroke="#EAF2FF" stroke-width="26" stroke-linejoin="round" stroke-opacity="0.95"/>
+    <path d="M482 290L482 444L356 690" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-opacity="0.55"/>
+    <!-- lip -->
+    <rect x="428" y="236" width="168" height="44" rx="22" fill="url(#rim)"/>
   </g>
 </svg>
