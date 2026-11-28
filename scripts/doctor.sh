@@ -16,7 +16,7 @@ check "Docker"                "docker --version" 0
 check "GitHub CLI"            "gh --version" 0
 [[ "$(uname)" == Linux ]] && check "WebKitGTK 4.1" "pkg-config --modversion webkit2gtk-4.1" 0
 if have node && (( $(node -p 'process.versions.node.split(".")[0]') < 20 )); then echo "${R}✗${N} Node.js is older than 20"; bad=1; fi
-[[ -d node_modules ]] && ok "npm dependencies installed" || warn "npm dependencies missing: run ./scripts/dev/setup.sh"
+[[ -d node_modules ]] && ok "npm dependencies installed" || warn "npm dependencies missing: run ./scripts/setup.sh"
 if [[ "$(uname)" == Linux ]] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   echo "${D}  Desktop builds on Debian/Ubuntu need: sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf${N}"
 fi

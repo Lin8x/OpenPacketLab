@@ -118,8 +118,8 @@ npm run app:dev         # desktop app with hot reload
 
 ### Dev scripts
 
-Plain bash scripts live in [`scripts/dev`](scripts/dev): `doctor.sh`, `test.sh`, `check.sh`,
-`build.sh`, `docker.sh`, `backup-it.sh`, `release.sh` and more. See its [README](scripts/dev/README.md).
+Plain bash scripts live in [`scripts`](scripts): `doctor.sh`, `test.sh`, `check.sh`,
+`build.sh`, `docker.sh`, `backup-it.sh`, `release.sh` and more. See [scripts/README.md](scripts/README.md).
 
 ### Dev tool
 
