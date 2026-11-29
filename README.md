@@ -52,6 +52,11 @@ build, which you can host yourself with Docker or Portainer.
 - Filter by protocol, inspect each packet layer by layer, and see why frames were dropped
 - Animated envelopes on the canvas, one-click test pings (PDUs) with pass/fail status
 
+**Import and export**
+- Open Cisco Packet Tracer files (`.pkt`, `.pka`, Packet Tracer 5 and newer) directly: devices, positions, cabling, IOS running and startup configs, and PC/server IP settings come across, and an import report lists anything left out (unsupported devices such as clouds, or commands the simulator does not know yet). Packet Tracer itself is not needed. Saving back to `.pkt` is not supported.
+- Export a lab as `.opl`, export every lab at once as an `.oplbundle`, and import either back on another machine. Device configs export as plain text.
+- Drag a file onto the canvas to import it.
+
 **Made to be pleasant**
 - A clean interface that follows Apple's Human Interface Guidelines: light and dark mode, SF-style typography, sheets, segmented controls and the command palette (`⌘K` / `Ctrl+K`)
 - Every settings change shows the equivalent IOS commands, so the GUI teaches the CLI

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, LIBRARY } from "../state.svelte";
   import { prefs } from "../prefs.svelte";
+  import { importBytes } from "../actions";
   import type { Device, Link, Port } from "../../engine/network";
   import DeviceGlyph from "./DeviceGlyph.svelte";
   import Icon from "./Icon.svelte";
@@ -246,6 +247,11 @@
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      file.arrayBuffer().then((b) => importBytes(file.name, new Uint8Array(b)));
+      return;
+    }
     const i = e.dataTransfer?.getData("application/x-opl-device");
     if (i === undefined || i === "") return;
     const p = toWorld(e.clientX, e.clientY);

@@ -89,7 +89,8 @@ class AppState {
 
   windows = $state<DeviceWindowState[]>([]);
   toasts = $state<Toast[]>([]);
-  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts">("welcome");
+  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts" | "import">("welcome");
+  importReport = $state<import("../interop/packettracer").ImportReport | null>(null);
   palette = $state(false);
   showLibrary = $state(true);
   showInspector = $state(true);

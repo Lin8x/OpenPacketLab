@@ -19,3 +19,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Release workflow, package manifests and the `opl` dev tool.
 - Backup destinations with independent schedules: folders and drives, SMB/NFS shares, S3 and compatible storage, Google Drive, OneDrive, Dropbox, WebDAV, SFTP, FTP/FTPS, HTTP endpoints and rclone. Retention per lab, skip when unchanged, catch-up of missed runs and a run history.
 - New app icon.
+- Import Cisco Packet Tracer `.pkt` and `.pka` files (devices, layout, cabling, IOS configs and host IP settings) with an import report.
+- Export a lab or all labs (`.oplbundle`) and import them back; drag and drop files onto the canvas.
+
+### Changed
+- DHCP clients keep retrying in the background after falling back to an APIPA address.
