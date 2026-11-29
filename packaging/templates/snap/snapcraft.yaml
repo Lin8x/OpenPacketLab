@@ -21,6 +21,8 @@ apps:
 parts:
   openpacketlab:
     plugin: dump
-    source: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab_{{VERSION}}_$CRAFT_ARCH_BUILD_FOR.deb
+    source:
+      - on amd64: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab-Linux-x86_64.deb
+      - on arm64: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab-Linux-aarch64.deb
     source-type: deb
     prime: [usr/bin/openpacketlab, usr/share]

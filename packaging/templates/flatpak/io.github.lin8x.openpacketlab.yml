@@ -16,15 +16,18 @@ modules:
     buildsystem: simple
     sources:
       - type: file
+        url: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/io.github.lin8x.openpacketlab.metainfo.xml
+        sha256: {{SHA256:io.github.lin8x.openpacketlab.metainfo.xml}}
+      - type: file
         dest-filename: openpacketlab.deb
         only-arches: [x86_64]
-        url: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab_{{VERSION}}_amd64.deb
-        sha256: {{SHA256:OpenPacketLab_{{VERSION}}_amd64.deb}}
+        url: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab-Linux-x86_64.deb
+        sha256: {{SHA256:OpenPacketLab-Linux-x86_64.deb}}
       - type: file
         dest-filename: openpacketlab.deb
         only-arches: [aarch64]
-        url: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab_{{VERSION}}_arm64.deb
-        sha256: {{SHA256:OpenPacketLab_{{VERSION}}_arm64.deb}}
+        url: https://github.com/Lin8x/OpenPacketLab/releases/download/v{{VERSION}}/OpenPacketLab-Linux-aarch64.deb
+        sha256: {{SHA256:OpenPacketLab-Linux-aarch64.deb}}
     build-commands:
       - ar -x openpacketlab.deb
       - tar -xf data.tar.gz
@@ -32,3 +35,4 @@ modules:
       - install -Dm644 usr/share/applications/OpenPacketLab.desktop /app/share/applications/io.github.lin8x.openpacketlab.desktop
       - desktop-file-edit --set-icon=io.github.lin8x.openpacketlab /app/share/applications/io.github.lin8x.openpacketlab.desktop
       - install -Dm644 usr/share/icons/hicolor/128x128/apps/openpacketlab.png /app/share/icons/hicolor/128x128/apps/io.github.lin8x.openpacketlab.png
+      - install -Dm644 io.github.lin8x.openpacketlab.metainfo.xml /app/share/metainfo/io.github.lin8x.openpacketlab.metainfo.xml

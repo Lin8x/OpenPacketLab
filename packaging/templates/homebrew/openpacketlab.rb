@@ -1,8 +1,8 @@
 cask "openpacketlab" do
   version "{{VERSION}}"
-  sha256 "{{SHA256:OpenPacketLab_{{VERSION}}_universal.dmg}}"
+  sha256 "{{SHA256:OpenPacketLab-macOS.dmg}}"
 
-  url "https://github.com/Lin8x/OpenPacketLab/releases/download/v#{version}/OpenPacketLab_#{version}_universal.dmg"
+  url "https://github.com/Lin8x/OpenPacketLab/releases/download/v#{version}/OpenPacketLab-macOS.dmg"
   name "OpenPacketLab"
   desc "Open-source network simulator and teaching lab"
   homepage "https://github.com/Lin8x/OpenPacketLab"

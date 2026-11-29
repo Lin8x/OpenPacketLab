@@ -7,6 +7,7 @@
   import { isTauri, mod, exportText, basename } from "../platform";
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
+  import AboutUpdates from "./AboutUpdates.svelte";
 
   const VERSION = __APP_VERSION__;
   let list = $state<BackupMeta[]>([]);
@@ -172,6 +173,10 @@
           <div class="row"><span class="label">Autosave every</span><select class="field" bind:value={prefs.autosaveSeconds} onchange={savePrefs}><option value={15}>15 seconds</option><option value={30}>30 seconds</option><option value={60}>1 minute</option><option value={300}>5 minutes</option></select></div>
           <div class="row"><span class="label">Autosaves to keep per lab</span><select class="field" bind:value={prefs.backupCount} onchange={savePrefs}><option value={10}>10</option><option value={30}>30</option><option value={100}>100</option></select></div>
         </div>
+        <div class="section-title">About and updates</div>
+        <div class="group">
+          <div class="row"><span class="label">Version {VERSION}</span><button class="btn" onclick={() => (app.sheet = "about")}>About and updates…</button></div>
+        </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "project"}
         <h2>Project</h2>
@@ -190,14 +195,7 @@
         </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "about"}
-        <div class="about">
-          <img class="logo-img" src="./icon.svg" alt="" width="84" height="84" />
-          <h2>OpenPacketLab</h2>
-          <p class="muted">Version {VERSION}</p>
-          <p>A free, open-source network simulator for learning and teaching. Licensed under the Apache License 2.0.</p>
-          <p class="muted small">OpenPacketLab is an independent project and is not affiliated with Cisco Systems or Apple. Command syntax follows widely taught industry conventions so skills carry over to real equipment.</p>
-          <a class="btn" href="https://github.com/Lin8x/OpenPacketLab" target="_blank" rel="noreferrer"><Icon name="github" size={15} />Source code</a>
-        </div>
+        <AboutUpdates />
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Close</button></div>
       {/if}
     </div>
@@ -398,18 +396,6 @@
   }
   .bmain span {
     font-size: 11px;
-  }
-  .about {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .about h2 {
-    margin-top: 14px;
-  }
-  .about a {
-    text-decoration: none;
   }
   @media (max-width: 760px) {
     .welcome {

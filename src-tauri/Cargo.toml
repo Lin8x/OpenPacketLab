@@ -1,6 +1,6 @@
 [package]
 name = "openpacketlab"
-version = "0.1.0"
+version = "0.0.0" # unused: the app version lives in package.json
 description = "Open-source network simulator and teaching lab"
 authors = ["OpenPacketLab contributors"]
 license = "Apache-2.0"
@@ -29,6 +29,13 @@ suppaftp = { version = "6", features = ["rustls", "deprecated"] }
 tokio = { version = "1.53.3", features = ["io-util", "net", "time"] }
 dirs = "7.0.0"
 webpki-roots = "1.0.12"
+tauri-plugin-updater = "2"
+pgp = "0.21"
+sha2 = "0.10"
+semver = "1"
+tar = "0.4"
+flate2 = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Keep the binary small: the UI is plain web assets, the Rust side is a thin shell.
 [profile.release]

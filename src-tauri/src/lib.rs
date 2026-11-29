@@ -1,4 +1,5 @@
 mod backup;
+mod update;
 
 use std::sync::Mutex;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -22,11 +23,14 @@ fn startup_file(state: tauri::State<StartupFile>) -> Option<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    update::cleanup();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Staged::default())
         .manage(StartupFile(Mutex::new(project_arg(std::env::args()))))
         .invoke_handler(tauri::generate_handler![
             startup_file,
@@ -49,6 +53,16 @@ pub fn run() {
             backup::backup_rclone_test,
             backup::oauth_listen,
             backup::oauth_wait,
+            update::update_install_info,
+            update::update_check,
+            update::update_download,
+            update::update_install,
+            update::update_run_command,
+            update::update_restart,
+            update::update_open_terminal,
+            update::update_verify_self,
+            update::update_snapshot_save,
+            update::update_snapshot_load,
         ]);
 
     let app = builder

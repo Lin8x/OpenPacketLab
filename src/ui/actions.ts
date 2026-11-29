@@ -196,7 +196,7 @@ export function actions(): Action[] {
     { id: "inspector", title: "Toggle Inspector", group: "View", icon: "inspector", run: () => void (app.showInspector = !app.showInspector) },
     { id: "prefs", title: "Settings…", group: "App", shortcut: ",", icon: "gear", run: () => void (app.sheet = "prefs") },
     { id: "shortcuts", title: "Keyboard Shortcuts", group: "App", icon: "keyboard", run: () => void (app.sheet = "shortcuts") },
-    { id: "about", title: "About OpenPacketLab", group: "App", icon: "info", run: () => void (app.sheet = "about") },
+    { id: "about", title: "About and updates", group: "App", icon: "info", run: () => void (app.sheet = "about") },
     ...LIBRARY.map((t) => ({ id: `add-${t.kind}-${t.variant ?? ""}`, title: `Add ${t.label}`, group: "Devices", icon: "plus", run: () => void app.addDevice(t, (-app.view.x + 400) / app.view.zoom, (-app.view.y + 300) / app.view.zoom) })),
   ];
 }

@@ -33,6 +33,11 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           du -ah dist | sort -h | tail -n 10 >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: PWA test (offline, background update)
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/e2e/pwa.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: web-dist
@@ -68,6 +73,35 @@ jobs:
         working-directory: src-tauri
       - run: cargo test --locked
         working-directory: src-tauri
+
+  installers:
+    name: Release files and install.sh
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf rpm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Build the Linux release files with a throwaway updater key
+        run: |
+          npx tauri signer generate --ci -p "" -w "$RUNNER_TEMP/ci.key" -f
+          cp "$RUNNER_TEMP/ci.key.pub" src-tauri/updater.pub
+          TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/ci.key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" \
+            node scripts/release-assets.mjs bundle --out release
+          node scripts/release-assets.mjs metadata --version "$(node -p 'require("./package.json").version')" --dir release
+          ls -la release && cat release/BINARIES.sha256
+      - run: tests/release/installer.test.sh release
+      - run: bash -n scripts/*.sh
 
   backup-destinations:
     name: Backup destinations (S3, WebDAV, SFTP, FTP)

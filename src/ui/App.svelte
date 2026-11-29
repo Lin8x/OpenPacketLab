@@ -5,6 +5,8 @@
   import { backups } from "./storage";
   import { onDesktopOpenFile } from "./platform";
   import { backupManager } from "../backup/manager.svelte";
+  import { updater } from "../update/updater.svelte";
+  import { logger } from "./log";
   import { actions, deleteSelection, duplicateSelection, saveProject, openProject, openRecent, newProject, selectAll, zoom, zoomToFit } from "./actions";
   import Toolbar from "./components/Toolbar.svelte";
   import Library from "./components/Library.svelte";
@@ -81,6 +83,23 @@
         return out;
       },
     });
+
+    // In-app updates: migrations after an update, then scheduled checks.
+    updater.beforeInstall = async () => {
+      if (app.dirty && app.net.devices.size) {
+        await app.backupNow("Before updating");
+        if (app.filePath) await saveProject(false);
+      }
+      return true;
+    };
+    updater.start().then(() => {
+      const m = updater.migrated;
+      if (m?.rolledBack) app.toast(`The update couldn't convert your data, so it was restored. ${m.rolledBack}`, "error");
+      else if (m?.from && m.from !== __APP_VERSION__) app.toast(`Updated to ${__APP_VERSION__}`, "success");
+      if (m) logger.info("startup", { from: m.from, migrations: m.ran });
+    });
+    window.addEventListener("error", (e) => logger.error("uncaught", { message: e.message }));
+    window.addEventListener("unhandledrejection", (e) => logger.error("unhandled rejection", { message: String(e.reason) }));
 
     let unlistenOpen = () => {};
     onDesktopOpenFile((path) => openRecent(path)).then((u) => (unlistenOpen = u));
