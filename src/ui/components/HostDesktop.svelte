@@ -37,6 +37,16 @@
     app.toast("IP configuration applied.", "success");
   }
 
+  // Adapter settings
+  const nic = $derived((app.tick, host.nicConfig));
+  function setNic(p: Partial<typeof host.nicConfig>) {
+    app.checkpoint();
+    host.nicConfig = { ...host.nicConfig, ...p };
+    host.applyNic();
+    app.markDirty();
+    app.bump();
+  }
+
   // Browser
   let url = $state("");
   let page = $state<{ html: string; title: string; error?: string } | null>(null);
@@ -138,7 +148,26 @@
           </div>
           <div class="group" style="margin-top:14px">
             <div class="row"><span class="label">MAC address</span><span class="value mono">{host.nic.mac}</span></div>
-            <div class="row"><span class="label">Link</span><span class="value">{(app.tick, host.nic.isUp ? "Connected" : "Disconnected")}</span></div>
+            <div class="row"><span class="label">Link</span><span class="value">{(app.tick, host.nic.isUp ? `Connected, ${host.nic.oper.speed} Mb/s ${host.nic.oper.duplex} duplex` : "Disconnected")}</span></div>
+            {#if (app.tick, host.ipConflict)}<div class="row warn">IP address conflict: {host.ipConflict.mac} is also using {host.ipConflict.ip}.</div>{/if}
+          </div>
+          <div class="section-title" style="margin-top:14px">Adapter (Advanced)</div>
+          <div class="group">
+            <div class="row"><span class="label">Speed</span>
+              <select class="field" value={String(nic.speed)} onchange={(e) => setNic({ speed: e.currentTarget.value === "auto" ? "auto" : (Number(e.currentTarget.value) as 10 | 100) })}>
+                <option value="auto">Auto-negotiate</option><option value="10">10 Mb/s</option><option value="100">100 Mb/s</option>
+              </select>
+            </div>
+            <div class="row"><span class="label">Duplex</span>
+              <select class="field" value={nic.duplex} onchange={(e) => setNic({ duplex: e.currentTarget.value as "auto" | "full" | "half" })}>
+                <option value="auto">Auto-negotiate</option><option value="full">Full</option><option value="half">Half</option>
+              </select>
+            </div>
+            <div class="row"><span class="label">MTU</span>
+              <select class="field" value={String(nic.mtu)} onchange={(e) => setNic({ mtu: Number(e.currentTarget.value) })}>
+                <option value="1500">1500 (standard)</option><option value="9000">9000 (jumbo frames)</option>
+              </select>
+            </div>
           </div>
         </div>
       {:else if appId === "cmd"}
@@ -271,5 +300,8 @@
   }
   .err h2 {
     font: 600 18px var(--font-display);
+  }
+  .warn {
+    color: var(--danger, #d70015);
   }
 </style>

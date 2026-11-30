@@ -81,6 +81,11 @@ export abstract class IosDevice extends Device {
     return undefined;
   }
 
+  /** Native VLAN of a trunk port (switches), advertised like CDP does. */
+  trunkNative(_p: Port): number | undefined {
+    return undefined;
+  }
+
   sendLldp() {
     if (!this.ios.lldp && !this.ios.cdp) return;
     for (const p of this.ports) {
@@ -92,6 +97,8 @@ export abstract class IosDevice extends Device {
         model: this.model,
         capabilities: this.capabilities,
         mgmtIp: this.mgmtIp(),
+        duplex: p.media === "copper" ? p.oper.duplex : undefined,
+        nativeVlan: this.trunkNative(p),
       };
       this.send(p, { uid: nextUid(), src: p.mac, dst: LLDP_MAC, type: "lldp", payload: pdu });
     }
@@ -111,6 +118,13 @@ export abstract class IosDevice extends Device {
       ip: p.mgmtIp,
       time: this.net?.time ?? 0,
     });
+    if (this.ios.cdp) {
+      if (p.duplex && port.media === "copper" && p.duplex !== port.oper.duplex)
+        this.log(`%CDP-4-DUPLEX_MISMATCH: duplex mismatch discovered on ${port.name} (not ${p.duplex === "full" ? "full" : "half"} duplex), with ${p.systemName} ${p.portId} (${p.duplex} duplex).`);
+      const mine = this.trunkNative(port);
+      if (p.nativeVlan !== undefined && mine !== undefined && p.nativeVlan !== mine)
+        this.log(`%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on ${port.name} (${mine}), with ${p.systemName} ${p.portId} (${p.nativeVlan}).`);
+    }
     return true;
   }
 
@@ -161,8 +175,24 @@ export abstract class IosDevice extends Device {
     for (const p of this.ports) if (p.link) this.net?.linkChanged(p.link);
   }
 
-  /** Sends a syslog message to the configured logging host. */
-  syslog(_text: string) {}
+  /** IP stack used for management traffic (syslog). */
+  get mgmtStack(): { sendUdp(dst: string, sp: number, dp: number, data: { kind: "syslog"; severity: number; text: string }): unknown } | undefined {
+    return (this as unknown as { stack?: never }).stack;
+  }
+
+  override log(text: string) {
+    super.log(text);
+    if (text.startsWith("%")) this.syslog(text);
+  }
+
+  /** Sends a syslog message (UDP 514) to the configured logging host. */
+  syslog(text: string) {
+    const host = this.ios.logging.host;
+    if (!host || !this.net || !this.powered) return;
+    const sev = Number(/^%[A-Z0-9_]+-(\d)-/.exec(text)?.[1] ?? 6);
+    // Sent after the current event so link-change logs go out once routing has settled.
+    this.schedule(5, () => this.mgmtStack?.sendUdp(host, 514, 514, { kind: "syslog", severity: sev, text: `${this.hostname}: ${text}` }));
+  }
 }
 
 export function isBroadcastOrMulticast(mac: string) {

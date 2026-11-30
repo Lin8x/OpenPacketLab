@@ -4,7 +4,7 @@
 import { BROADCAST_MAC, isValidIp, isValidMask, macDotted, type MAC } from "../addr";
 import { IpStack, type L3If, type StaticRoute } from "../ipstack";
 import { Device, Port, type DeviceConfig, type DeviceKind } from "../network";
-import { nextUid, type Bpdu, type EthernetFrame } from "../packets";
+import { frameBytes, nextUid, type Bpdu, type EthernetFrame } from "../packets";
 import { IosDevice, LLDP_MAC, STP_MAC, defaultIos, isBroadcastOrMulticast, type IosCommon } from "./ios";
 import { RoutingProcesses, type RoutingConfig, defaultRouting } from "./routing";
 import { DhcpServer, relayDhcp, relayDhcpReply } from "../services";
@@ -62,6 +62,8 @@ export interface SwitchConfig extends DeviceConfig {
   routing: RoutingConfig;
   vtp: { mode: "server" | "client" | "transparent"; domain: string };
   macAging: number;
+  /** `system mtu`: largest frame payload the switch accepts (1500, up to 9198 for jumbo frames). */
+  mtu?: number;
   acls: AclConfig;
   macs: Record<string, MAC>;
 }
@@ -152,6 +154,7 @@ export class Switch extends IosDevice {
       const name = dir === "in" ? svi?.aclIn : svi?.aclOut;
       return name ? this.acl.permits(name, pkt) : true;
     };
+    this.stack.hooks.onConflict = (ip, mac, iface) => this.log(`%IP-4-DUPADDR: Duplicate address ${ip} on ${iface.name}, sourced by ${macDotted(mac)}`);
     this.stack.hooks.onBroadcast = (iface, pkt) => {
       const vlan = Number(iface.name.replace(/^Vlan/, ""));
       const helpers = this.cfg.svis[vlan]?.helpers ?? [];
@@ -208,6 +211,10 @@ export class Switch extends IosDevice {
     return c.mode;
   }
 
+  override trunkNative(p: Port): number | undefined {
+    return this.opMode(p) === "trunk" ? this.portCfg(p).nativeVlan : undefined;
+  }
+
   vlanAllowed(p: Port, vlan: number): boolean {
     const c = this.portCfg(p);
     if (!(vlan in this.cfg.vlans)) return false;
@@ -240,6 +247,9 @@ export class Switch extends IosDevice {
       const c = this.portCfg(p);
       p.adminUp = !c.shutdown;
       p.description = c.description;
+      p.speedSetting = c.speed === "auto" ? "auto" : (Number(c.speed) as 10 | 100 | 1000);
+      p.duplexSetting = c.duplex;
+      p.mtu = this.cfg.mtu ?? 1500;
       if (this.cfg.macs[p.name]) p.mac = this.cfg.macs[p.name];
     }
     this.stack.forwarding = this.layer3 && this.cfg.ipRouting;
@@ -722,11 +732,31 @@ export class Hub extends Device {
   readonly kind = "hub" as const;
   readonly model = "Hub 8";
   override readonly mdi = "mdix" as const;
+  /** Total collisions seen on this collision domain. */
+  collisions = 0;
+  private busyUntil = 0;
   constructor(id: string, hostname: string) {
     super(id, hostname);
-    for (let i = 0; i < 8; i++) this.ports.push(new Port(this, `Port${i}`, `P${i}`, "copper", 10));
+    for (let i = 0; i < 8; i++) {
+      const p = new Port(this, `Port${i}`, `P${i}`, "copper", 10);
+      p.halfOnly = true;
+      p.mtu = 65535; // a repeater does not look at frame size
+      this.ports.push(p);
+    }
   }
   override receive(port: Port, frame: EthernetFrame) {
+    const now = this.net?.time ?? 0;
+    if (now < this.busyUntil) {
+      // Shared medium already carrying a frame: CSMA/CD collision. Both
+      // senders see it, jam, back off a random time and try again.
+      this.collisions++;
+      port.stats.collisions++;
+      if (port.peer) port.peer.stats.collisions++;
+      this.schedule(0.05 + Math.random() * 0.4, () => this.receive(port, frame));
+      return;
+    }
+    // 10 Mbps: 0.8 µs per byte on the wire.
+    this.busyUntil = now + (frameBytes(frame) * 8) / 10000;
     for (const p of this.ports) if (p !== port && p.isUp) this.send(p, frame);
   }
   override serialize(): DeviceConfig {

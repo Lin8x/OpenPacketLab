@@ -2,8 +2,8 @@
   import { app } from "../state.svelte";
   import { prefs, savePrefs } from "../prefs.svelte";
   import { backups, type BackupMeta } from "../storage";
-  import { SAMPLES } from "../samples";
-  import { newProject, openProject, loadSample, openRecent } from "../actions";
+  import SampleGallery from "./SampleGallery.svelte";
+  import { newProject, openProject, openRecent } from "../actions";
   import { isTauri, mod, exportText, basename } from "../platform";
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
@@ -118,16 +118,7 @@
             {/if}
           </div>
           <div class="samples">
-            <div class="section-title">Sample labs</div>
-            <div class="sgrid">
-              {#each SAMPLES as s}
-                <button class="card" onclick={() => loadSample(s.id)}>
-                  <span class="lvl lvl-{s.level.toLowerCase()}">{s.level}</span>
-                  <b>{s.title}</b>
-                  <span class="muted">{s.summary}</span>
-                </button>
-              {/each}
-            </div>
+            <SampleGallery />
             <div class="foot">
               <button class="btn plain" onclick={() => (app.sheet = null)}>Continue with the current lab</button>
             </div>
@@ -366,16 +357,6 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  .logo {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    display: grid;
-    place-items: center;
-    color: #fff;
-    background: linear-gradient(135deg, #4b8cff, #6b3fe0);
-    box-shadow: 0 6px 18px rgba(75, 100, 255, 0.35);
-  }
   h1 {
     font: 700 26px var(--font-display);
     margin: 18px 0 6px;
@@ -417,49 +398,6 @@
     overflow: auto;
     max-height: 84vh;
   }
-  .sgrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .card {
-    all: unset;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--elevated);
-    box-shadow: var(--shadow-sm);
-    font-size: 12px;
-  }
-  .card b {
-    font-size: 13px;
-  }
-  .card:hover {
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-  .lvl {
-    align-self: flex-start;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .lvl-beginner {
-    background: color-mix(in srgb, var(--green) 20%, transparent);
-    color: var(--green);
-  }
-  .lvl-intermediate {
-    background: color-mix(in srgb, var(--orange) 20%, transparent);
-    color: var(--orange);
-  }
-  .lvl-advanced {
-    background: color-mix(in srgb, var(--purple) 20%, transparent);
-    color: var(--purple);
-  }
   .blist {
     max-height: 50vh;
     margin-top: 10px;
@@ -482,9 +420,6 @@
   }
   @media (max-width: 760px) {
     .welcome {
-      grid-template-columns: 1fr;
-    }
-    .sgrid {
       grid-template-columns: 1fr;
     }
   }

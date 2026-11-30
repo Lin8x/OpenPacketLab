@@ -1,55 +1,15 @@
 // Built-in sample labs, generated with the engine so they always match the
 // current file format.
 
-import { Network, autoCable, type Device } from "../engine/network";
-import { createDevice, serializeProject, type ProjectFile, type NoteRecord } from "../engine/project";
-import { Host } from "../engine/devices/host";
-import { Router } from "../engine/devices/router";
-import { Switch } from "../engine/devices/switch";
+import { B, type Sample } from "./labs/builder";
+import { CONCEPT_LABS } from "./labs/concepts";
+import { FAULT_LABS } from "./labs/faults";
+import type { Router } from "../engine/devices/router";
+import type { Switch } from "../engine/devices/switch";
 import { defaultOspf } from "../engine/devices/routing";
 
-export interface Sample {
-  id: string;
-  title: string;
-  summary: string;
-  level: "Beginner" | "Intermediate" | "Advanced";
-  build: () => ProjectFile;
-}
-
-class B {
-  net = new Network();
-  notes: NoteRecord[] = [];
-  n = 0;
-  add<T extends Device>(kind: Parameters<typeof createDevice>[0], name: string, x: number, y: number, variant?: string): T {
-    const d = createDevice(kind, `s${++this.n}`, name, variant);
-    if (d instanceof Router || d instanceof Switch) d.cfg.hostname = name;
-    d.x = x;
-    d.y = y;
-    this.net.add(d);
-    return d as T;
-  }
-  pc(name: string, x: number, y: number, ip?: string, gw = "", kind: "pc" | "laptop" | "server" = "pc") {
-    const h = this.add<Host>(kind, name, x, y);
-    if (ip) {
-      h.ipConfig = { mode: "static", ip, mask: "255.255.255.0", gateway: gw, dns: "" };
-      h.applyConfig();
-    } else {
-      h.ipConfig.mode = "dhcp";
-    }
-    return h;
-  }
-  link(a: Device, ap: string, b: Device, bp: string) {
-    const pa = a.port(ap)!;
-    const pb = b.port(bp)!;
-    this.net.connect(pa, pb, autoCable(pa, pb)!);
-  }
-  note(x: number, y: number, text: string, color = "yellow") {
-    this.notes.push({ id: `n${this.notes.length}`, x, y, text, color });
-  }
-  done(name: string, description: string): ProjectFile {
-    return serializeProject(this.net, { name, description, notes: this.notes, view: { x: 120, y: 60, zoom: 1 } });
-  }
-}
+export type { Sample, LabCategory, LabLevel } from "./labs/builder";
+export { CATEGORIES } from "./labs/builder";
 
 function rif(r: Router, name: string, ip: string, mask = "255.255.255.0") {
   const c = r.ifCfg(name);
@@ -59,9 +19,12 @@ function rif(r: Router, name: string, ip: string, mask = "255.255.255.0") {
   r.applyConfig();
 }
 
-export const SAMPLES: Sample[] = [
+const ORIGINAL: Sample[] = [
   {
     id: "first",
+    category: "Fundamentals",
+    objectives: ["1.1", "5.5"],
+    lesson: "switching-basics",
     title: "Your first network",
     summary: "Two PCs and a switch. Open a PC, go to Command Prompt and ping the other one.",
     level: "Beginner",
@@ -78,6 +41,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "two-lans",
+    category: "Routing",
+    objectives: ["2.1"],
+    lesson: "routing-fundamentals",
     title: "Routing between two LANs",
     summary: "A router joins two subnets. Configure it from the CLI or explore the ready-made setup.",
     level: "Beginner",
@@ -105,6 +71,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "vlans",
+    category: "Switching",
+    objectives: ["2.2", "2.1"],
+    lesson: "vlans",
     title: "VLANs and router-on-a-stick",
     summary: "Two VLANs on one switch, routed through 802.1Q subinterfaces.",
     level: "Intermediate",
@@ -140,6 +109,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "services",
+    category: "Services",
+    objectives: ["3.5", "1.4"],
+    lesson: "network-services",
     title: "DHCP, DNS and a web server",
     summary: "Clients get addresses from a server, resolve a name and load a web page.",
     level: "Intermediate",
@@ -168,6 +140,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "ospf",
+    category: "Routing",
+    objectives: ["2.1"],
+    lesson: "ospf",
     title: "OSPF across three routers",
     summary: "Three routers in a triangle exchange routes with OSPF area 0.",
     level: "Advanced",
@@ -210,6 +185,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "nat",
+    category: "Routing",
+    objectives: ["2.1", "1.7"],
+    lesson: "nat",
     title: "Internet edge with NAT",
     summary: "A small office reaches an outside server through PAT on the edge router.",
     level: "Advanced",
@@ -235,6 +213,9 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: "stp",
+    category: "Switching",
+    objectives: ["2.2"],
+    lesson: "stp",
     title: "Spanning tree loop",
     summary: "Three switches in a loop. Watch spanning tree block one port.",
     level: "Intermediate",
@@ -255,3 +236,6 @@ export const SAMPLES: Sample[] = [
     },
   },
 ];
+
+/** Every built-in lab: the originals, the concept labs and the troubleshooting labs. */
+export const SAMPLES: Sample[] = [...ORIGINAL, ...CONCEPT_LABS, ...FAULT_LABS];

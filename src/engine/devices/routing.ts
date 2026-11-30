@@ -89,6 +89,7 @@ export class RoutingProcesses {
   private ripTrigger?: { cancel(): void };
   ospfNeighbors = new Map<string, OspfNeighbor>(); // key iface|rid
   lsdb = new Map<string, OspfLsa>();
+  private ospfIfSig = "";
   private ospfSeq = 1;
   private spfPending?: { cancel(): void };
   eigrpNeighbors = new Map<string, EigrpNeighbor>(); // key iface|ip
@@ -364,6 +365,13 @@ export class RoutingProcesses {
         this.dev.log(`%OSPF-5-ADJCHG: Process ${c.pid}, Nbr ${n.rid} on ${n.iface} from FULL to DOWN, Neighbor Down: Dead timer expired`);
         changed = true;
       }
+    }
+    // Interfaces can come up without a link event (an SVI once its VLAN
+    // forwards): advertise them as soon as the hello timer notices.
+    const sig = this.ospfIfs().map((x) => x.iface.name).join(",");
+    if (sig !== this.ospfIfSig) {
+      this.ospfIfSig = sig;
+      changed = true;
     }
     for (const { iface, area } of this.ospfIfs()) {
       if (c.passive.includes(iface.name)) continue;
