@@ -9,7 +9,7 @@ Each file is listed in `SHA256SUMS`, which is signed with the release key: see
 | --- | --- | --- |
 | Web | Open the hosted app, or your own server | Reloads with the new version |
 | Docker | `docker compose up -d` with [compose.yaml](../compose.yaml) | From the app (opt-in), or `docker compose pull` |
-| macOS 11+ | `OpenPacketLab-macOS.dmg` or Homebrew | In the app, or `brew upgrade` |
+| macOS 10.15+ | `OpenPacketLab-macOS.dmg` or Homebrew | In the app, or `brew upgrade` |
 | Windows 10+ | `…-setup.exe`, `.msi`, portable zip, winget, Scoop, Chocolatey | In the app, or the package manager |
 | Linux | AppImage, .deb, .rpm, tarball, Flatpak, Snap, AUR, Nix | In the app, or the package manager |
 | Android 7+ | `OpenPacketLab.apk`, Obtainium, F-Droid | In the app |

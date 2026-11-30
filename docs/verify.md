@@ -8,7 +8,7 @@ and wasn't changed on the way.
 Releases are signed with this OpenPGP key: **OpenPacketLab Releases** `<lin8x.github@gmail.com>`
 
 ```
-Fingerprint: (published with the first signed release, in docs/release-key.fingerprint)
+Fingerprint: 4B13 A778 E04C 37E1 6FB3  56F6 3772 FE58 2FB1 BFCD
 ```
 
 The same fingerprint is in the [README](../README.md), [SECURITY.md](../SECURITY.md), the app
@@ -32,7 +32,7 @@ release, checks the signature against the pinned fingerprint, then the file's SH
 ## By hand
 
 ```sh
-gpg --recv-keys <fingerprint>        # or: gpg --import release-key.asc
+gpg --recv-keys 4B13A778E04C37E16FB356F63772FE582FB1BFCD        # or: gpg --import release-key.asc
 gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS      # macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
 ```

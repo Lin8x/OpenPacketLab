@@ -20,8 +20,8 @@ The signing keys live in GitHub secrets and an offline backup, never in the repo
 release files.
 
 - `SHA256SUMS` is signed with the OpenPGP key **OpenPacketLab Releases** `<lin8x.github@gmail.com>`.
-  Its fingerprint is in [docs/release-key.fingerprint](docs/release-key.fingerprint) once the first
-  signed release is out, and in the README, [docs/verify.md](docs/verify.md) and the app.
+  Its fingerprint is `4B13 A778 E04C 37E1 6FB3  56F6 3772 FE58 2FB1 BFCD` (also in [docs/release-key.fingerprint](docs/release-key.fingerprint),
+  the README, [docs/verify.md](docs/verify.md) and the app).
 - Desktop updates also carry a Tauri updater signature (minisign).
 - The Android app is signed with the certificate in [docs/android-cert.sha256](docs/android-cert.sha256).
 - Container images are signed with Sigstore cosign (keyless) and have an SBOM and provenance.
