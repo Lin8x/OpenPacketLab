@@ -6,6 +6,10 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Learn: 43 lessons for Network+ (N10-009) and CCNA (200-301) in nine modules, from the OSI model and subnetting to OSPF, wireless, security and troubleshooting (including interface errors such as giants, runts, CRCs and late collisions). Each lesson has diagrams, exam tips, key terms, a quiz, links to sample labs and progress tracking. Open it from the Learn button in the toolbar, the File menu, the welcome screen or the command palette.
+
 ## [0.1.1] - 2026-11-30
 
 ## [0.1.0] - 2026-11-30

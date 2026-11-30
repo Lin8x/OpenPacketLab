@@ -20,6 +20,8 @@
   import Sheets from "./components/Sheets.svelte";
   import Palette from "./components/Palette.svelte";
   import Toasts from "./components/Toasts.svelte";
+  import Learn from "./components/learn/Learn.svelte";
+  import { learn } from "../learn/store.svelte";
 
   // Theme -----------------------------------------------------------------
   $effect(() => {
@@ -141,6 +143,8 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    // The Learn view handles its own keys (Esc closes it); keep editor shortcuts away from the canvas behind it.
+    if (learn.open) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable], .terminal");
     const mod = e.metaKey || e.ctrlKey;
@@ -217,6 +221,7 @@
   {/each}
   <Sheets />
   {#if app.palette}<Palette />{/if}
+  <Learn />
   <Toasts />
 </div>
 

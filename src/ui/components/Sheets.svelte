@@ -11,6 +11,7 @@
   import SyncSettings from "./SyncSettings.svelte";
   import { sync } from "../../sync/client.svelte";
   import { isMobileApp, isIOS } from "../mobile";
+  import { openLesson } from "../../learn/store.svelte";
 
   const VERSION = __APP_VERSION__;
   let list = $state<BackupMeta[]>([]);
@@ -95,6 +96,9 @@
               <button class="btn primary lg" onclick={newProject}><Icon name="plus" size={16} />New Lab</button>
               <button class="btn lg" onclick={openProject}><Icon name="folder" size={16} />Open…</button>
             </div>
+            <button class="resume" onclick={() => { app.sheet = null; openLesson(); }}>
+              <Icon name="graduation" size={15} />Learn Network+ and CCNA <span class="muted">· lessons, diagrams and quizzes</span>
+            </button>
             {#if lastSession}
               <button class="resume" onclick={() => restoreBackup(lastSession!)}>
                 <Icon name="history" size={15} />Resume “{lastSession.name}” <span class="muted">· {new Date(lastSession.time).toLocaleString()}</span>

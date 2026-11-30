@@ -11,6 +11,8 @@ import { runningConfig } from "../engine/cli/show";
 import { IosDevice } from "../engine/devices/ios";
 import { LIBRARY } from "../engine/project";
 import { isArchive, unpack, PasswordNeeded } from "../backup/archive";
+import { MODULES } from "../learn";
+import { openLesson } from "../learn/store.svelte";
 
 export interface Action {
   id: string;
@@ -300,6 +302,8 @@ export function actions(): Action[] {
     { id: "prefs", title: "Settings…", group: "App", shortcut: ",", icon: "gear", run: () => void (app.sheet = "prefs") },
     { id: "shortcuts", title: "Keyboard Shortcuts", group: "App", icon: "keyboard", run: () => void (app.sheet = "shortcuts") },
     { id: "about", title: "About and updates", group: "App", icon: "info", run: () => void (app.sheet = "about") },
+    { id: "learn", title: "Learn Network+ and CCNA", group: "Learn", icon: "graduation", run: () => openLesson() },
+    ...MODULES.flatMap((m) => m.lessons.map((l) => ({ id: `lesson-${l.id}`, title: `Lesson: ${l.title}`, group: "Learn", icon: "book", run: () => openLesson(l.id) }))),
     ...LIBRARY.map((t) => ({ id: `add-${t.kind}-${t.variant ?? ""}`, title: `Add ${t.label}`, group: "Devices", icon: "plus", run: () => void app.addDevice(t, (-app.view.x + 400) / app.view.zoom, (-app.view.y + 300) / app.view.zoom) })),
   ];
 }
