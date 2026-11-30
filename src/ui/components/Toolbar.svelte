@@ -5,6 +5,7 @@
   import Icon from "./Icon.svelte";
   import { updater } from "../../update/updater.svelte";
   import { backupManager } from "../../backup/manager.svelte";
+  import { openLesson } from "../../learn/store.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -35,6 +36,7 @@
           <button role="menuitem" onclick={() => { menu = false; newProject(); }}>New Lab<kbd>{mod}N</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; openProject(); }}>Open…<kbd>{mod}O</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "welcome"; }}>Sample Labs…</button>
+          <button role="menuitem" onclick={() => { menu = false; openLesson(); }}>Learn Network+ and CCNA…</button>
           <hr />
           <button role="menuitem" onclick={() => { menu = false; saveProject(); }}>Save<kbd>{mod}S</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; saveProject(true); }}>Save As…<kbd>⇧{mod}S</kbd></button>
@@ -76,6 +78,7 @@
         <Icon name="download" size={14} />{updater.status === "ready" ? "Update ready" : "Update available"}
       </button>
     {/if}
+    <button class="btn plain learn" onclick={() => openLesson()} title="Lessons for Network+ and CCNA"><Icon name="graduation" size={17} /><span class="tl">Learn</span></button>
     <div class="segmented mode" role="radiogroup" aria-label="Mode">
       <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} />Realtime</button>
       <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} onclick={() => app.setMode("simulation")}><Icon name="play" size={15} />Simulation</button>
