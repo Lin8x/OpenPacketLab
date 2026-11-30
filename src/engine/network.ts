@@ -282,6 +282,43 @@ export function negotiate(link: Link): { a: { speed: number; duplex: "full" | "h
   return { a: { speed: sa, duplex: dup(a, sa, a.duplexSetting) }, b: { speed: sb, duplex: dup(b, sb, b.duplexSetting) }, speedMismatch: sa !== sb };
 }
 
+/**
+ * What a handheld cable tester / TDR would report for a link. Copper only
+ * reports wiring and length; fiber and serial get a short summary.
+ */
+export function testCable(link: Link): { pass: boolean; lines: string[] } {
+  const lines: string[] = [];
+  if (link.cable === "wireless") return { pass: true, lines: ["Wireless association: nothing to test."] };
+  if (link.cable === "fiber") {
+    if (!link.fault) return { pass: true, lines: ["Light level OK (-3.1 dBm). Connectors clean.", "PASS"] };
+  }
+  if (link.cable === "serial" || link.cable === "console") return { pass: true, lines: ["Serial/console cable: continuity OK.", "PASS"] };
+  const len = link.fault === "attenuation" ? 142 : 18 + (link.id.charCodeAt(link.id.length - 1) % 40);
+  lines.push(`Length: ${len} m${len > 100 ? " (exceeds the 100 m limit for twisted pair)" : ""}`);
+  const works = cableWorks(link.cable, link.a, link.b);
+  if (link.cable === "straight" || link.cable === "crossover") {
+    lines.push(`Wiring: ${link.cable === "straight" ? "T568B to T568B (straight-through)" : "T568A to T568B (crossover)"}`);
+    if (!works) lines.push(`Ends: ${link.a.device.hostname} and ${link.b.device.hostname} need a ${link.cable === "straight" ? "crossover" : "straight-through"} cable here (TX/RX transposed).`);
+  }
+  switch (link.fault) {
+    case "emi":
+      lines.push("Noise: high level of external interference (EMI) detected on all pairs.");
+      break;
+    case "attenuation":
+      lines.push("Attenuation: insertion loss over the limit at 100 MHz.");
+      break;
+    case "bad-termination":
+      lines.push("Wiremap: pair 3-6 open at 0.4 m from the far end (bad termination).");
+      break;
+    case "crosstalk":
+      lines.push("Wiremap: split pair 3-6 / 4-5. NEXT (near-end crosstalk) FAIL.");
+      break;
+  }
+  const pass = works && !link.fault && len <= 100;
+  lines.push(pass ? "PASS" : "FAIL");
+  return { pass, lines };
+}
+
 export function mediaForCable(c: CableType): Media {
   if (c === "straight" || c === "crossover") return "copper";
   if (c === "fiber") return "fiber";

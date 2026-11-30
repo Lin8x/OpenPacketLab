@@ -20,6 +20,7 @@
   import Sheets from "./components/Sheets.svelte";
   import Palette from "./components/Palette.svelte";
   import Toasts from "./components/Toasts.svelte";
+  import LabGuide from "./components/LabGuide.svelte";
 
   // Theme -----------------------------------------------------------------
   $effect(() => {
@@ -207,6 +208,7 @@
     {#if app.showLibrary}<Library />{/if}
     <div class="center">
       <Canvas />
+      <LabGuide />
       {#if app.mode === "simulation"}<SimPanel />{/if}
       <StatusBar />
     </div>
