@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 - Discrete-event network simulator with Ethernet, ARP, IPv4, ICMP, UDP and TCP.
 - Switching: MAC learning, VLANs, 802.1Q trunks, spanning tree, port security, SVIs and Layer 3 switching.
