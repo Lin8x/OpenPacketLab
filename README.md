@@ -122,6 +122,12 @@ For Windows 10 or 11 (x64 or ARM). Pick one:
 <p align="center">
   <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Windows-x64-setup.exe"><img src="docs/images/get-github.svg" height="60" alt="Download the installer from GitHub"></a>
   <a href="#windows-command"><img src="docs/images/get-command.svg" height="60" alt="Install with one command"></a>
+  <a href="#scoop"><img src="docs/images/get-scoop.svg" height="60" alt="Install with Scoop"></a>
+</p>
+
+<p align="center">
+  <a href="#windows-stores"><img src="docs/images/store-winget.svg" height="60" alt="Coming soon to winget"></a>
+  <a href="#windows-stores"><img src="docs/images/store-chocolatey.svg" height="60" alt="Coming soon to Chocolatey"></a>
 </p>
 
 - **From GitHub:** download [`OpenPacketLab-Windows-x64-setup.exe`](https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Windows-x64-setup.exe) (or [`arm64`](https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Windows-arm64-setup.exe) for ARM PCs) and open it. It installs for you only, with no administrator needed. The installer isn't code-signed yet, so Windows may warn you the first time: click **More info → Run anyway**.
@@ -134,7 +140,15 @@ For Windows 10 or 11 (x64 or ARM). Pick one:
   ```
 
   To remove it: `& ([scriptblock]::Create((irm https://github.com/Lin8x/OpenPacketLab/releases/latest/download/install.ps1))) -Uninstall`
-- **winget, Scoop and Chocolatey:** coming soon (`winget install Lin8x.OpenPacketLab`, `scoop install openpacketlab`, `choco install openpacketlab`). The manifests are ready in [`packaging/`](packaging/templates) and are waiting to be published.
+- <a id="scoop"></a>**With Scoop:** this repository is also a Scoop bucket:
+
+  ```powershell
+  scoop bucket add openpacketlab https://github.com/Lin8x/OpenPacketLab
+  scoop install openpacketlab
+  ```
+
+  To update: `scoop update openpacketlab` (or from the app). To remove it: `scoop uninstall openpacketlab`.
+- <a id="windows-stores"></a>**winget and Chocolatey:** coming soon (`winget install Lin8x.OpenPacketLab`, `choco install openpacketlab`). The packages are ready and waiting to be published.
 
 ## Mac
 
@@ -142,10 +156,19 @@ For macOS 10.15 or newer, on Apple silicon or Intel (one universal app). Pick on
 
 <p align="center">
   <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-macOS.dmg"><img src="docs/images/get-github.svg" height="60" alt="Download the .dmg from GitHub"></a>
+  <a href="#homebrew"><img src="docs/images/get-homebrew.svg" height="60" alt="Install with Homebrew"></a>
   <a href="#mac-command"><img src="docs/images/get-command.svg" height="60" alt="Install with one command"></a>
 </p>
 
 - **From GitHub:** download [`OpenPacketLab-macOS.dmg`](https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-macOS.dmg), open it, and drag **OpenPacketLab** to **Applications**. It isn't notarized yet, so your Mac may say it can't check the app the first time: open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/OpenPacketLab.app`.
+- <a id="homebrew"></a>**With Homebrew:** this repository is also a Homebrew tap. Open Terminal and paste this:
+
+  ```bash
+  brew tap lin8x/openpacketlab https://github.com/Lin8x/OpenPacketLab
+  brew install --cask openpacketlab
+  ```
+
+  To update: `brew upgrade --cask openpacketlab` (or from the app). To remove it: `brew uninstall --cask openpacketlab`.
 - <a id="mac-command"></a>**With one command:** open Terminal and paste this. It checks the download first and installs the app in `~/Applications`, for you only. Run it again to update.
 
   ```bash
@@ -153,7 +176,7 @@ For macOS 10.15 or newer, on Apple silicon or Intel (one universal app). Pick on
   ```
 
   To remove it, add `-s -- --uninstall` after `bash`.
-- **Homebrew:** coming soon (`brew install --cask lin8x/tap/openpacketlab`).
+
 
 ## Linux
 
@@ -164,6 +187,12 @@ For 64-bit PCs (x86_64) and ARM64 (aarch64), with WebKitGTK 4.1 (Ubuntu 22.04, D
   <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Linux-x86_64.rpm"><img src="docs/images/get-rpm.svg" height="60" alt="Download the .rpm for Fedora or openSUSE"></a>
   <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Linux-x86_64.AppImage"><img src="docs/images/get-appimage.svg" height="60" alt="Download the AppImage for any Linux"></a>
   <a href="#linux-command"><img src="docs/images/get-command.svg" height="60" alt="Install with one command"></a>
+</p>
+
+<p align="center">
+  <a href="#linux-app-stores"><img src="docs/images/store-flathub.svg" height="60" alt="Coming soon to Flathub"></a>
+  <a href="#linux-app-stores"><img src="docs/images/store-snap.svg" height="60" alt="Coming soon to the Snap Store"></a>
+  <a href="#linux-app-stores"><img src="docs/images/store-aur.svg" height="60" alt="Coming soon to the AUR (Arch Linux)"></a>
 </p>
 
 - **From GitHub:** download the file for your system (replace `x86_64` with `aarch64` on ARM):
@@ -178,7 +207,7 @@ For 64-bit PCs (x86_64) and ARM64 (aarch64), with WebKitGTK 4.1 (Ubuntu 22.04, D
   ```
 
   To remove it, add `-s -- --uninstall` after `bash`. Your labs are kept.
-- **From an app store, with automatic updates:** coming soon. OpenPacketLab is packaged for **Flathub**, the **Snap Store**, the **AUR** (`openpacketlab-bin`) and **Nix** ([manifests](packaging/templates)), and is waiting to be published to each one.
+- <a id="linux-app-stores"></a>**From an app store, with automatic updates:** coming soon. OpenPacketLab is packaged for **Flathub**, the **Snap Store** and the **AUR** (`openpacketlab-bin`), and is waiting to be published to each one. Until then, use a file above or the one command.
 
 ## Android
 
@@ -187,11 +216,12 @@ For Android 7 or newer. Pick one:
 <p align="center">
   <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab.apk"><img src="docs/images/get-github.svg" height="60" alt="Download the APK from GitHub"></a>
   <a href="#android-obtainium"><img src="docs/images/get-obtainium.svg" height="60" alt="Get it with Obtainium"></a>
+  <a href="#android-fdroid"><img src="docs/images/store-fdroid.svg" height="60" alt="Coming soon to F-Droid"></a>
 </p>
 
 - **From GitHub:** download `OpenPacketLab.apk` on your phone, open it, and tap **Install**. If your phone asks, allow installs from your browser. OpenPacketLab updates itself in **Settings → About & updates**.
 - <a id="android-obtainium"></a>**With Obtainium:** Obtainium installs OpenPacketLab from GitHub and keeps it up to date. Open Obtainium, tap **Add app**, and paste `https://github.com/Lin8x/OpenPacketLab`. Or import [`obtainium.json`](packaging/obtainium/obtainium.json).
-- **F-Droid:** coming soon ([metadata](packaging/templates/fdroid)).
+- <a id="android-fdroid"></a>**F-Droid:** coming soon. The metadata is ready and waiting to be accepted.
 
 Check the signing certificate against [docs/android-cert.sha256](docs/android-cert.sha256), or look at **Settings → About & updates**, which checks it for you.
 
@@ -248,6 +278,8 @@ Every version updates from inside the app: **Settings → About & updates**. It 
 | Installed with | How it updates | How to remove it |
 | --- | --- | --- |
 | Windows installer, .msi | In the app | **Settings → Apps** |
+| Scoop | In the app, or `scoop update openpacketlab` | `scoop uninstall openpacketlab` |
+| Homebrew | In the app, or `brew upgrade --cask openpacketlab` | `brew uninstall --cask openpacketlab` |
 | .dmg | In the app | Drag it from Applications to the Trash |
 | AppImage, .deb, .rpm, tar.gz | In the app | Delete the file, or `sudo apt remove open-packet-lab` / `sudo dnf remove open-packet-lab` |
 | Portable zip | In the app | Delete the folder |

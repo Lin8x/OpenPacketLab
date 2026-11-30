@@ -10,8 +10,8 @@ Each file is listed in `SHA256SUMS`, which is signed with the release key: see
 | Web | Open the hosted app, or your own server | Reloads with the new version |
 | Docker | `docker compose up -d` with [compose.yaml](../compose.yaml) | From the app (opt-in), or `docker compose pull` |
 | macOS 10.15+ | `OpenPacketLab-macOS.dmg` or Homebrew | In the app, or `brew upgrade` |
-| Windows 10+ | `…-setup.exe`, `.msi`, portable zip, winget, Scoop, Chocolatey | In the app, or the package manager |
-| Linux | AppImage, .deb, .rpm, tarball, Flatpak, Snap, AUR, Nix | In the app, or the package manager |
+| Windows 10+ | `…-setup.exe`, `.msi`, portable zip, Scoop (winget and Chocolatey coming soon) | In the app, or the package manager |
+| Linux | AppImage, .deb, .rpm, tarball (Flathub, Snap and AUR coming soon) | In the app, or the package manager |
 | Android 7+ | `OpenPacketLab.apk`, Obtainium, F-Droid | In the app |
 | iPhone and iPad (iOS 14+) | AltStore / SideStore, the `.ipa`, or build in Xcode | In AltStore / SideStore |
 
@@ -51,7 +51,8 @@ Download `OpenPacketLab-macOS.dmg` (Apple silicon and Intel), open it and drag t
 Applications. Or:
 
 ```sh
-brew install --cask lin8x/tap/openpacketlab
+brew tap lin8x/openpacketlab https://github.com/Lin8x/OpenPacketLab
+brew install --cask openpacketlab
 ```
 
 Until the app is notarized, macOS may say it can't check the app. Open **System Settings >
@@ -64,7 +65,8 @@ Privacy & Security** and click **Open Anyway**, or run
   rights needed.
 - `OpenPacketLab-Windows-x64.msi`: for IT departments and Group Policy.
 - `OpenPacketLab-Windows-x64-portable.zip` (or arm64): unzip anywhere, nothing is installed.
-- `winget install Lin8x.OpenPacketLab`, `scoop install …` (see the README), `choco install openpacketlab`.
+- Scoop: `scoop bucket add openpacketlab https://github.com/Lin8x/OpenPacketLab`, then `scoop install openpacketlab`.
+- winget (`winget install Lin8x.OpenPacketLab`) and Chocolatey (`choco install openpacketlab`): coming soon.
 - Or in PowerShell, verified and per user:
   `irm https://github.com/Lin8x/OpenPacketLab/releases/latest/download/install.ps1 | iex`
 
@@ -88,7 +90,7 @@ entry and the `.opl` file type. `install.sh --uninstall` removes it.
 | Fedora, openSUSE | `OpenPacketLab-Linux-x86_64.rpm` (`sudo dnf install ./…rpm`) |
 | Any | `OpenPacketLab-Linux-x86_64.tar.gz` |
 | Arch | `yay -S openpacketlab-bin` |
-| Flatpak, Snap, Nix | manifests in [packaging/templates](../packaging/templates) |
+| Flatpak, Snap | coming soon; manifests in [packaging/templates](../packaging/templates) |
 
 ## Android
 

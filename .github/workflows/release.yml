@@ -343,9 +343,13 @@ jobs:
           git fetch origin main && git checkout -B main origin/main
           node scripts/opl.mjs manifests "$VERSION" --assets assets
           node scripts/release-assets.mjs altstore --version "$VERSION" --dir assets --notes notes.md
+          # This repository is also a Homebrew tap (Casks/) and a Scoop bucket (bucket/).
+          mkdir -p Casks bucket
+          cp packaging/dist/homebrew/openpacketlab.rb Casks/openpacketlab.rb
+          cp packaging/dist/scoop/openpacketlab.json bucket/openpacketlab.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packaging
+          git add packaging Casks bucket
           git diff --cached --quiet || (git commit -m "Update package manifests for v$VERSION" && git push origin HEAD:main)
       - uses: actions/upload-artifact@v7
         with:
