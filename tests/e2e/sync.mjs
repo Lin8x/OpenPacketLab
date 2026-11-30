@@ -35,9 +35,9 @@ try {
   await a.getByLabel("Name").fill("dana");
   await a.getByLabel("Password").fill("correct horse");
   await a.getByRole("button", { name: "Create account" }).click();
-  await a.getByText("Up to date").or(a.getByText(/waiting to send/)).waitFor({ timeout: 10000 });
+  await a.getByText("Up to date", { exact: true }).or(a.getByText(/waiting to send/)).waitFor({ timeout: 10000 });
   check(true, "device A signs up");
-  await a.getByText("Up to date").waitFor({ timeout: 20000 });
+  await a.getByText("Up to date", { exact: true }).waitFor({ timeout: 20000 });
   check(true, `device A synced “${labName}”`);
   check(await a.getByText("(this device)").isVisible(), "linked devices list shows this device");
 
@@ -49,7 +49,7 @@ try {
   await b.getByLabel("Name").fill("dana");
   await b.getByLabel("Password").fill("correct horse");
   await b.getByRole("button", { name: "Sign in", exact: true }).click();
-  await b.getByText("Up to date").waitFor({ timeout: 20000 });
+  await b.getByText("Up to date", { exact: true }).waitFor({ timeout: 20000 });
   check((await b.locator(".group .row", { hasText: "Last seen" }).count()) === 2, "both devices are linked");
   await b.reload();
   const synced = b.locator(".rec", { hasText: labName });
