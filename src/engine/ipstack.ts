@@ -118,6 +118,10 @@ export interface StackHooks {
   onBroadcast?(iface: L3If, pkt: Ipv4Packet): void;
   /** Called for routing protocol packets (OSPF). */
   onProtocol?(iface: L3If, pkt: Ipv4Packet): void;
+  /** Extra addresses this interface answers ARP for (NAT inside-global addresses). */
+  answersArp?(iface: L3If, ip: string): boolean;
+  /** Another device sent ARP claiming one of our addresses (duplicate IP). */
+  onConflict?(ip: string, mac: string, iface: L3If): void;
 }
 
 const ARP_TIMEOUT = 4 * 60 * 60 * 1000;
@@ -403,6 +407,7 @@ export class IpStack {
 
   private handleArp(iface: L3If, a: ArpPacket) {
     const forMe = iface.ip && a.targetIp === iface.ip;
+    if (iface.ip && a.senderIp === iface.ip && a.senderMac !== iface.mac) this.hooks.onConflict?.(iface.ip, a.senderMac, iface);
     // Learn/refresh sender (only if for us or already known, like real stacks).
     if (a.senderIp !== ZERO_IP && (forMe || this.arp.has(a.senderIp))) {
       const prev = this.arp.get(a.senderIp);
@@ -416,6 +421,14 @@ export class IpStack {
         dst: a.senderMac,
         type: "arp",
         payload: { kind: "arp", op: "reply", senderMac: iface.mac, senderIp: iface.ip!, targetMac: a.senderMac, targetIp: a.senderIp },
+      });
+    } else if (a.op === "request" && !forMe && iface.ip && this.hooks.answersArp?.(iface, a.targetIp)) {
+      iface.output({
+        uid: nextUid(),
+        src: iface.mac,
+        dst: a.senderMac,
+        type: "arp",
+        payload: { kind: "arp", op: "reply", senderMac: iface.mac, senderIp: a.targetIp, targetMac: a.senderMac, targetIp: a.senderIp },
       });
     } else if (a.op === "request" && !forMe && this.proxyArp(iface, a)) {
       // proxy ARP answered
@@ -558,7 +571,7 @@ export class IpStack {
         dst: pkt.src,
         ttl: 255,
         protocol: "icmp",
-        payload: { kind: "icmp", type: "echo-reply", code: 0, ident: m.ident, seq: m.seq },
+        payload: { kind: "icmp", type: "echo-reply", code: 0, ident: m.ident, seq: m.seq, ...(m.size !== undefined ? { size: m.size } : {}) },
       });
       return;
     }
@@ -576,7 +589,7 @@ export class IpStack {
   private echoIdent = Math.floor(Math.random() * 30000) + 1;
 
   /** Sends one ICMP echo. Callback fires exactly once. */
-  sendEcho(dst: string, opts: { ttl?: number; timeout?: number; seq?: number; ident?: number; src?: string }, cb: (r: EchoResult) => void) {
+  sendEcho(dst: string, opts: { ttl?: number; timeout?: number; seq?: number; ident?: number; src?: string; size?: number; df?: boolean }, cb: (r: EchoResult) => void) {
     const ident = opts.ident ?? this.echoIdent;
     const seq = opts.seq ?? 0;
     const key = `${ident}:${seq}`;
@@ -594,7 +607,7 @@ export class IpStack {
       dst,
       ttl: opts.ttl ?? (this.forwarding ? 255 : 128),
       protocol: "icmp",
-      payload: { kind: "icmp", type: "echo-request", code: 0, ident, seq },
+      payload: { kind: "icmp", type: "echo-request", code: 0, ident, seq, ...(opts.size !== undefined ? { size: opts.size } : {}), ...(opts.df ? { df: true } : {}) },
     });
     if (!ok) {
       // No route at all: report unreachable immediately (after a tick for async consistency).
@@ -688,7 +701,7 @@ export class IpStack {
   }
 
   /** Opens a TCP connection, sends `payload`, waits for one response, closes. */
-  tcpRequest(dst: string, dstPort: number, payload: string, cb: TcpClientConn["cb"], timeout = 5000) {
+  tcpRequest(dst: string, dstPort: number, payload: string, cb: TcpClientConn["cb"], timeout = 6000) {
     const srcPort = this.ephemeralPort();
     const c: TcpClientConn = { dst, dstPort, srcPort, state: "syn-sent", payload, cb, seq: Math.floor(Math.random() * 10000) };
     this.tcpClients.set(srcPort, c);
@@ -708,13 +721,14 @@ export class IpStack {
         payload: { kind: "tcp", srcPort, dstPort, seq: c.seq, ack: 0, flags: { syn: true } },
       });
     const ok = syn();
-    // Retransmit the SYN like a real stack (1 s, then 2 s).
+    // Retransmit the SYN every second, so a path of several routers that each
+    // drop the first packet while resolving ARP still connects on the first try.
     let tries = 0;
     const retry = () => {
-      if (this.tcpClients.get(srcPort) !== c || c.state !== "syn-sent" || tries >= 2) return;
+      if (this.tcpClients.get(srcPort) !== c || c.state !== "syn-sent" || tries >= 4) return;
       tries++;
       syn();
-      this.owner.schedule(1000 * (tries + 1), retry);
+      this.owner.schedule(1000, retry);
     };
     if (ok) this.owner.schedule(1000, retry);
     if (!ok) {

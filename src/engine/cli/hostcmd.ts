@@ -128,12 +128,36 @@ export class HostPrompt {
         return this.connect(target, "ssh", user);
       }
       case "netstat":
+        if (args.some((x) => /^-e/i.test(x))) return this.netstatE();
         return this.write("\nActive Connections\n\n  Proto  Local Address          Foreign Address        State\n");
       case "exit":
         return;
       default:
         this.write(`Invalid Command.\n`);
     }
+  }
+
+  private netstatE() {
+    const st = this.host.nic.stats;
+    const r = (label: string, a: number | string, b: number | string) => `${label.padEnd(28)}${String(a).padStart(15)}${String(b).padStart(15)}`;
+    this.write(
+      [
+        "",
+        "Interface Statistics",
+        "",
+        r("", "Received", "Sent"),
+        "",
+        r("Bytes", st.inBytes, st.outBytes),
+        r("Unicast packets", st.inPackets - st.inBroadcasts, st.outPackets),
+        r("Non-unicast packets", st.inBroadcasts, 0),
+        r("Discards", st.inputDrops, 0),
+        r("Errors", st.inErrors, st.outErrors),
+        r("Unknown protocols", 0, ""),
+        "",
+        `CRC errors: ${st.crc}   Runts: ${st.runts}   Giants: ${st.giants}   Collisions: ${st.collisions} (late: ${st.lateCollisions})`,
+        "",
+      ].join("\n"),
+    );
   }
 
   private ipconfig(args: string[]) {
@@ -167,10 +191,13 @@ export class HostPrompt {
     const lines = ["", `${h.nic.name} Connection:(default port)`, ""];
     lines.push(`   Connection-specific DNS Suffix..: ${""}`);
     if (all) {
+      const o = h.nic.oper;
+      lines.push(`   Description.....................: Simulated Ethernet adapter (${h.nic.isUp ? `${o.speed} Mbps ${o.duplex} duplex` : "no link"}, MTU ${h.nic.mtu})`);
       lines.push(`   Physical Address................: ${macDashed(h.nic.mac)}`);
       lines.push(`   DHCP Enabled....................: ${h.ipConfig.mode === "dhcp" ? "Yes" : "No"}`);
     }
-    lines.push(`   IPv4 Address....................: ${a.ip || "0.0.0.0"}`);
+    const dup = h.ipConflict && h.ipConflict.ip === a.ip;
+    lines.push(`   IPv4 Address....................: ${a.ip || "0.0.0.0"}${dup ? "(Duplicate)" : all && a.ip ? "(Preferred)" : ""}`);
     lines.push(`   Subnet Mask.....................: ${a.mask || "0.0.0.0"}`);
     lines.push(`   Default Gateway.................: ${a.gateway || "0.0.0.0"}`);
     if (all) {
@@ -178,6 +205,7 @@ export class HostPrompt {
       lines.push(`   DNS Servers.....................: ${a.dns || "0.0.0.0"}`);
     }
     if (!h.nic.isUp) lines.push("", "   Media State.....................: Media disconnected");
+    if (dup) lines.push("", `   Windows has detected an IP address conflict. Another device (${macDashed(h.ipConflict!.mac)}) is using ${a.ip}.`);
     this.write(lines.join("\n") + "\n\n");
   }
 
@@ -190,15 +218,17 @@ export class HostPrompt {
     let count = 4;
     let size = 32;
     let forever = false;
+    let df = false;
     let target: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const a = args[i].toLowerCase();
       if (a === "-n") count = Number(args[++i]) || 4;
-      else if (a === "-l") size = Number(args[++i]) || 32;
+      else if (a === "-l") size = Math.min(65500, Math.max(0, Number(args[++i]) || 32));
+      else if (a === "-f") df = true;
       else if (a === "-t") forever = true;
       else target = args[i];
     }
-    if (!target) return this.write("\nUsage: ping [-t] [-n count] [-l size] target_name\n");
+    if (!target) return this.write("\nUsage: ping [-t] [-n count] [-l size] [-f] target_name\n");
     this.busy = true;
     this.resolve(target, (ip) => {
       if (!ip) {
@@ -233,7 +263,15 @@ export class HostPrompt {
           h.schedule(1000, one);
           return;
         }
-        h.stack.sendEcho(ip, { seq: sent, ident, timeout: 4000 }, (r) => {
+        // Bigger than the adapter MTU: refused with DF set, otherwise IP fragments it
+        // (fragments are modelled as one MTU-sized frame).
+        const room = h.nic.mtu - 28;
+        if (size > room && df) {
+          this.write("Packet needs to be fragmented but DF set.\n");
+          h.schedule(1000, one);
+          return;
+        }
+        h.stack.sendEcho(ip, { seq: sent, ident, timeout: 4000, size: Math.min(size, room), df }, (r) => {
           if (stopped) return;
           if (r.kind === "reply") {
             recv++;
@@ -365,7 +403,9 @@ Available commands:
   ipconfig /release       Release the DHCP lease
   ipconfig /renew         Renew the DHCP lease
   nslookup <name>         Query the DNS server
+  netstat [-e]            Connections, or interface statistics and errors
   ping [-n N] [-t] <host> Send ICMP echo requests
+         [-l size] [-f]   Payload size; -f sets Don't Fragment
   ssh -l <user> <host>    Open an SSH session
   telnet <host>           Open a Telnet session
   tracert <host>          Trace the route to a host

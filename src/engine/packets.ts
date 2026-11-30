@@ -43,6 +43,10 @@ export interface IcmpMessage {
   code: number; // dest-unreachable: 0 net, 1 host, 3 port, 13 admin prohibited
   ident: number;
   seq: number;
+  /** Echo data length in bytes (ping -l / size). Defaults to 32. */
+  size?: number;
+  /** Don't Fragment bit set by the sender (ping -f / df-bit). */
+  df?: boolean;
   /** For errors: the original packet's key fields. */
   original?: { src: string; dst: string; protocol: IpProtocol; ident?: number; seq?: number };
 }
@@ -163,9 +167,34 @@ export interface LldpPdu {
   model: string;
   capabilities: string;
   mgmtIp?: string;
+  /** CDP-style extras used to warn about mismatches between neighbors. */
+  duplex?: "full" | "half";
+  nativeVlan?: number;
 }
 
 let uidCounter = 1;
+/**
+ * Size of a frame on the wire in bytes, header + payload + 4-byte FCS
+ * (plus 4 for an 802.1Q tag). Approximate for control protocols, exact
+ * enough for ICMP echoes so MTU and giant/jumbo labs behave.
+ */
+export function frameBytes(f: EthernetFrame): number {
+  const tag = f.vlan !== undefined ? 4 : 0;
+  let body = 46;
+  const p = f.payload;
+  if (p.kind === "ipv4") {
+    const q = p.payload;
+    let l4 = 8;
+    if (q.kind === "icmp") l4 = 8 + (q.type === "echo-request" || q.type === "echo-reply" ? q.size ?? 32 : 28);
+    else if (q.kind === "udp") l4 = 8 + (q.data.kind === "raw" ? Math.min(q.data.text.length, 1472) : q.data.kind === "dhcp" ? 300 : q.data.kind === "syslog" ? q.data.text.length + 8 : 60);
+    // TCP and UDP are segmented by the simulated stacks, so they never exceed a 1500-byte MTU.
+    else if (q.kind === "tcp") l4 = 20 + Math.min(q.data?.length ?? 0, 1460);
+    else l4 = 60;
+    body = Math.max(46, 20 + l4);
+  }
+  return 14 + body + 4 + tag;
+}
+
 export function nextUid(): number {
   return uidCounter++;
 }

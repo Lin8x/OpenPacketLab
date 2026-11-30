@@ -1,7 +1,7 @@
 // Router: routed Ethernet and serial interfaces, 802.1Q subinterfaces,
 // loopbacks, static and dynamic routing, DHCP server/relay, ACLs and NAT/PAT.
 
-import { isValidIp, isValidMask, matchesWildcard, ipToInt, intToIp, type MAC } from "../addr";
+import { isValidIp, isValidMask, macDotted, matchesWildcard, ipToInt, intToIp, type MAC } from "../addr";
 import { IpStack, type L3If, type StaticRoute } from "../ipstack";
 import { Port, type DeviceConfig, type DeviceKind } from "../network";
 import type { EthernetFrame, Ipv4Packet } from "../packets";
@@ -28,6 +28,10 @@ export interface RouterIfConfig {
   native?: boolean;
   mac?: MAC;
   dhcpClient?: boolean;
+  speed?: 10 | 100 | 1000;
+  duplex?: "full" | "half";
+  /** Interface MTU in bytes (default 1500). */
+  mtu?: number;
 }
 
 export interface NatConfig {
@@ -132,6 +136,13 @@ export class Router extends IosDevice {
     this.stack.hooks.onBroadcast = (iface, pkt) => {
       const helpers = this.cfg.interfaces[iface.name]?.helpers ?? [];
       if (helpers.length) relayDhcp(this.stack, iface, pkt, helpers);
+    };
+    this.stack.hooks.onConflict = (ip, mac, iface) => this.log(`%IP-4-DUPADDR: Duplicate address ${ip} on ${iface.name}, sourced by ${macDotted(mac)}`);
+    this.stack.hooks.answersArp = (iface, ip) => {
+      if (this.cfg.interfaces[iface.name]?.nat !== "outside") return false;
+      if (this.cfg.nat.statics.some((x) => x.global === ip)) return true;
+      const n = ipToInt(ip);
+      return Object.values(this.cfg.nat.pools).some((p) => isValidIp(p.start) && isValidIp(p.end) && n >= ipToInt(p.start) && n <= ipToInt(p.end));
     };
     this.stack.hooks.preRoute = (iface, pkt) => this.natInbound(iface, pkt);
     this.stack.hooks.postRoute = (inIf, outIf, pkt) => this.natOutbound(inIf, outIf, pkt);
@@ -268,6 +279,9 @@ export class Router extends IosDevice {
       const c = this.ifCfg(p.name);
       p.adminUp = !c.shutdown;
       p.description = c.description;
+      p.speedSetting = c.speed ?? "auto";
+      p.duplexSetting = c.duplex ?? "auto";
+      p.mtu = c.mtu ?? 1500;
       if (c.mac) p.mac = c.mac;
     }
     for (const k of [...this.ifCache.keys()]) if (!(k in this.cfg.interfaces)) this.ifCache.delete(k);
