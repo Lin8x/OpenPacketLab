@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-30
+
 ### Added
 - Command cheatsheet: 170+ Cisco IOS router and switch, Windows, Linux and macOS networking commands, each with an explanation, example, sample output, a diagram and Network+/CCNA tags. Search, filter by platform, device and exam, and see which commands work in OpenPacketLab's CLI. Open it from the toolbar, the File menu, the command palette or the Commands button in a device's CLI.
 - Learn: 43 lessons for Network+ (N10-009) and CCNA (200-301) in nine modules, from the OSI model and subnetting to OSPF, wireless, security and troubleshooting (including interface errors such as giants, runts, CRCs and late collisions). Each lesson has diagrams, exam tips, key terms, a quiz, links to sample labs and progress tracking. Open it from the Learn button in the toolbar, the File menu, the welcome screen or the command palette.
