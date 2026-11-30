@@ -276,7 +276,9 @@ jobs:
           cache-to: type=gha,mode=max
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image (keyless, GitHub OIDC)
-        run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/openpacketlab@${{ steps.push.outputs.digest }}"
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: cosign sign --yes "ghcr.io/${OWNER,,}/openpacketlab@${{ steps.push.outputs.digest }}"
 
   publish:
     needs: [prepare, desktop, web, android, ios, docker]
