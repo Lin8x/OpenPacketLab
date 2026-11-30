@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
   import AboutUpdates from "./AboutUpdates.svelte";
+  import WelcomeUpdate from "./WelcomeUpdate.svelte";
   import SyncSettings from "./SyncSettings.svelte";
   import { sync } from "../../sync/client.svelte";
   import { isMobileApp, isIOS } from "../mobile";
@@ -120,6 +121,7 @@
                 {/each}
               </div>
             {/if}
+            <WelcomeUpdate />
           </div>
           <div class="samples">
             <SampleGallery />
