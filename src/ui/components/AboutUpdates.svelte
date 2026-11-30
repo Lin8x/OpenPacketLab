@@ -1,7 +1,7 @@
 <script lang="ts">
   import { updater } from "../../update/updater.svelte";
   import { savePrefs } from "../prefs.svelte";
-  import { copyDiagnostics } from "../diagnostics";
+  import { copyDiagnostics, reportProblem } from "../diagnostics";
   import { app } from "../state.svelte";
   import Icon from "./Icon.svelte";
 
@@ -170,6 +170,7 @@
   <a class="btn" href="https://github.com/Lin8x/OpenPacketLab" target="_blank" rel="noreferrer"><Icon name="github" size={15} />Source code</a>
   <a class="btn" href="https://github.com/Lin8x/OpenPacketLab/blob/main/docs/verify.md" target="_blank" rel="noreferrer">How to verify downloads</a>
   <button class="btn" onclick={copyDiag}>Copy diagnostics</button>
+  <button class="btn" title="Opens a new GitHub issue; the diagnostics are copied so you can paste them" onclick={async () => { await reportProblem(); app.toast("Diagnostics copied. Paste them into the issue if you'd like.", "success"); }}>Report a problem…</button>
 </div>
 <p class="muted small legal">Licensed under the Apache License 2.0. OpenPacketLab is an independent project and is not affiliated with Cisco Systems or Apple. Update checks send no personal data.</p>
 

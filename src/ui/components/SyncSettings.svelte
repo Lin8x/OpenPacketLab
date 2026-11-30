@@ -159,6 +159,12 @@
 {/if}
 
 <style>
+  .foot {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    align-items: center;
+  }
   .error {
     color: var(--danger, #c62828);
     margin: 8px 0 0;

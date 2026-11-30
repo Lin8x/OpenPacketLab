@@ -18,10 +18,12 @@ case "${1:-up}" in
   test)
     run docker build -t openpacketlab:test .
     docker rm -f opl-smoke >/dev/null 2>&1 || true
-    run docker run -d --name opl-smoke -p "$PORT:8080" --read-only --tmpfs /tmp --tmpfs /var/cache/nginx openpacketlab:test
+    run docker run -d --name opl-smoke -p "$PORT:8080" --read-only --tmpfs /tmp --cap-drop ALL -e OPL_UPDATE=off openpacketlab:test
     trap 'docker rm -f opl-smoke >/dev/null 2>&1 || true' EXIT
-    for _ in $(seq 1 20); do curl -fsS "http://localhost:$PORT/healthz" >/dev/null 2>&1 && break; sleep 1; done
+    for _ in $(seq 1 20); do curl -fsS "http://localhost:$PORT/readyz" >/dev/null 2>&1 && break; sleep 1; done
     curl -fsS "http://localhost:$PORT/" | grep -q OpenPacketLab || die "The page did not load"
+    docker exec opl-smoke /openpacketlab-server healthcheck || die "The healthcheck failed"
+    curl -fsS "http://localhost:$PORT/api/v1/info" | grep -q '"sync":true' || die "The sync API did not answer"
     ok "Container serves the app ($(docker image inspect openpacketlab:test --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1e6}'))" ;;
   *) die "Unknown command: $1 (use up, pull, down, logs or test)" ;;
 esac

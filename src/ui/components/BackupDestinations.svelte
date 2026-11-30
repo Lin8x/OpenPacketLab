@@ -373,14 +373,15 @@
     <div class="row">
       <span class="label">Keep</span>
       <select class="field" bind:value={draft.keep}>
-        {#each [[5, "5 latest per lab"], [10, "10 latest per lab"], [30, "30 latest per lab"], [100, "100 latest per lab"], [0, "Everything"]] as [v, l]}<option value={v}>{l}</option>{/each}
+        {#each [...new Set([5, 10, 30, 100, draft.keep])].filter((v) => v > 0).sort((a, b) => a - b) as v}<option value={v}>{v} latest per lab</option>{/each}
+        <option value={0}>{draft.gfs ? "Only what's below" : "Everything"}</option>
       </select>
     </div>
     <div class="row tall">
       <span class="label">Also keep the newest one of each<br /><span class="muted small">Older backups are thinned out. Needs {"{date}"} or {"{datetime}"} in the file name.</span></span>
       <div class="gfs">
         {#each [["daily", "days"], ["weekly", "weeks"], ["monthly", "months"], ["yearly", "years"]] as [k, l]}
-          <label><input class="field num" type="number" min="0" max="999" value={gfsValue(k as "daily")} oninput={(e) => setGfs(k as "daily", +e.currentTarget.value)} /> {l}</label>
+          <label><input class="field num" style="width:64px" type="number" min="0" max="999" value={gfsValue(k as "daily")} oninput={(e) => setGfs(k as "daily", +e.currentTarget.value)} /> {l}</label>
         {/each}
       </div>
     </div>
@@ -450,9 +451,13 @@
     margin-bottom: 8px;
   }
   .gfs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px 14px;
+    flex: 0 0 auto;
+  }
+  .gfs label {
+    white-space: nowrap;
   }
   .gfs .num {
     width: 56px;

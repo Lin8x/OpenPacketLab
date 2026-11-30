@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/Lin8x/OpenPacketLab/security/advisories/new
+    about: Privately, so it can be fixed before it's public.
+  - name: Self-hosting and installation help
+    url: https://github.com/Lin8x/OpenPacketLab/blob/main/docs/self-hosting.md
+    about: Settings, HTTPS, single sign-on and updates for the server.

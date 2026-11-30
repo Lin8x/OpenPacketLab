@@ -276,7 +276,10 @@ const commands = {
       }
       run("git add -A");
       run(`git commit -m "Release v${v}"`);
-      run(`git tag -a v${v} -m "OpenPacketLab v${v}"`);
+      // A signed tag when git has a signing key (GPG or SSH: git config user.signingkey).
+      const signing = out("git config --get user.signingkey");
+      if (!signing) console.log("  (unsigned tag: set git config user.signingkey to sign release tags)");
+      run(`git tag ${signing ? "-s" : "-a"} v${v} -m "OpenPacketLab v${v}"`);
       if (args.includes("--no-push")) {
         console.log(yellow(`\nTagged v${v} locally. Push with: git push origin main v${v}`));
         return;
