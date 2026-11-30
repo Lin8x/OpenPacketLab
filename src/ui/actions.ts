@@ -3,7 +3,9 @@
 import { app } from "./state.svelte";
 import { prefs, savePrefs } from "./prefs.svelte";
 import { backupManager } from "../backup/manager.svelte";
-import { openProjectFile, saveProjectFile, readPath, isTauri, basename, download, exportText } from "./platform";
+import { openProjectFile, openImportFile, saveProjectFile, readPath, isTauri, basename, exportText } from "./platform";
+import { backups } from "./storage";
+import { importPacketTracer, isPacketTracerFile } from "../interop/packettracer";
 import { SAMPLES } from "./samples";
 import { runningConfig } from "../engine/cli/show";
 import { IosDevice } from "../engine/devices/ios";
@@ -103,6 +105,83 @@ export async function saveProject(saveAs = false) {
   }
 }
 
+// ------------------------------------------------------------------ import / export
+
+/** Import… : OpenPacketLab labs, lab bundles and Packet Tracer files. */
+export async function importFile() {
+  try {
+    const f = await openImportFile();
+    if (f) await importBytes(f.name, f.bytes);
+  } catch (e) {
+    app.toast(`Could not import. ${(e as Error).message}`, "error");
+  }
+}
+
+export async function importBytes(name: string, bytes: Uint8Array) {
+  try {
+    if (isPacketTracerFile(name)) {
+      if (!(await confirmDiscard())) return;
+      const { project, report } = await importPacketTracer(bytes, name);
+      app.restore(project);
+      app.filePath = null;
+      app.dirty = true;
+      app.importReport = report;
+      app.sheet = "import";
+      await app.backupNow("Imported from Packet Tracer");
+      return;
+    }
+    const data = (await readLabFile(new TextDecoder().decode(bytes))) as { format?: string; labs?: { id?: string; name?: string; project?: unknown }[] } | null;
+    if (data === null) return; // an encrypted backup whose password prompt was cancelled
+    if (data?.format === "openpacketlab-bundle") {
+      let n = 0;
+      for (const lab of data.labs ?? []) {
+        if (!lab?.project) continue;
+        await backups.save(lab.id ?? crypto.randomUUID(), lab.name ?? "Imported lab", JSON.stringify(lab.project), "Imported");
+        n++;
+      }
+      app.sheet = "backups";
+      app.toast(`Imported ${n} lab${n === 1 ? "" : "s"}. Pick one to open from the list.`, "success");
+      return;
+    }
+    if (!(await confirmDiscard())) return;
+    app.restore(data);
+    app.filePath = null;
+    app.dirty = true;
+    app.sheet = null;
+    app.toast(`Imported ${name}`, "success");
+  } catch (e) {
+    app.toast(`Could not import ${name}. ${(e as Error).message}`, "error");
+  }
+}
+
+/** Exports a copy of the open lab without changing where it is saved. */
+export async function exportLab() {
+  await exportText(JSON.stringify(app.snapshot(), null, 1), `${safeName(app.name)}.opl`, "application/json");
+}
+
+/** Exports every lab in local backups (latest version of each) as one bundle file. */
+export async function exportAllLabs() {
+  const seen = new Set<string>();
+  const labs: { id: string; name: string; saved: string; project: unknown }[] = [];
+  if (app.net.devices.size) {
+    seen.add(app.projectId);
+    labs.push({ id: app.projectId, name: app.name, saved: new Date().toISOString(), project: app.snapshot() });
+  }
+  for (const b of await backups.list()) {
+    if (seen.has(b.projectId)) continue;
+    const data = await backups.load(b.id);
+    if (!data) continue;
+    seen.add(b.projectId);
+    labs.push({ id: b.projectId, name: b.name, saved: new Date(b.time).toISOString(), project: JSON.parse(data) });
+  }
+  if (!labs.length) return app.toast("There are no labs to export yet.");
+  const bundle = { format: "openpacketlab-bundle", version: 1, exported: new Date().toISOString(), labs };
+  await exportText(JSON.stringify(bundle), `OpenPacketLab-labs-${new Date().toISOString().slice(0, 10)}.oplbundle`, "application/json");
+  app.toast(`Exported ${labs.length} lab${labs.length === 1 ? "" : "s"}`, "success");
+}
+
+const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, "-");
+
 export function loadSample(id: string) {
   const s = SAMPLES.find((x) => x.id === id);
   if (!s) return;
@@ -192,6 +271,9 @@ export function actions(): Action[] {
       await app.backupNow("Manual version");
       app.toast("Version saved to local backups.", "success");
     } },
+    { id: "import", title: "Import… (labs, bundles, Packet Tracer .pkt/.pka)", group: "File", icon: "download", run: importFile },
+    { id: "export-lab", title: "Export Lab…", group: "File", icon: "upload", run: exportLab },
+    { id: "export-all", title: "Export All Labs…", group: "File", icon: "upload", run: exportAllLabs },
     { id: "export-configs", title: "Export All Device Configurations", group: "File", icon: "download", run: exportConfigs },
     { id: "project", title: "Project Info…", group: "File", icon: "info", run: () => void (app.sheet = "project") },
     { id: "welcome", title: "Show Welcome & Sample Labs", group: "File", icon: "sparkle", run: () => void (app.sheet = "welcome") },

@@ -28,8 +28,11 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Backups can be compressed and encrypted (`.oplbackup`, AES-256-GCM with Argon2id), are test-restored before sending and read back after, and support monthly and cron schedules, presets, GFS retention, notifications on repeated failures and a check of the latest backup.
 - Report a problem opens a GitHub issue with diagnostics you can read first.
 - Docs for installing, updating, backups, self-hosting, privacy, verifying and building; security policy, code of conduct and issue templates.
+- Import Cisco Packet Tracer `.pkt` and `.pka` files (devices, layout, cabling, IOS configs and host IP settings) with an import report.
+- Export a lab or all labs (`.oplbundle`) and import them back; drag and drop files onto the canvas.
 
 ### Changed
 - The Docker image now runs the OpenPacketLab server instead of nginx: about 8 MB, no shell, non-root, with a healthcheck and a `/data` volume. Existing `docker run` commands and `docker-compose.yml` still work.
 - Release files have the same names in every release, so download links always point at the newest version.
 - Android package for the native plugin is now `io.github.lin8x.openpacketlab.oplnative`.
+- DHCP clients keep retrying in the background after falling back to an APIPA address.

@@ -220,6 +220,27 @@
         <div class="section-title">Description</div>
         <textarea class="field" style="width:100%;min-height:110px" bind:value={app.description} oninput={() => app.markDirty()} placeholder="Instructions or notes for this lab"></textarea>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
+      {:else if app.sheet === "import" && app.importReport}
+        {@const r = app.importReport}
+        <h2>Imported from Packet Tracer</h2>
+        <p class="muted">Packet Tracer {r.sourceVersion || "file"} · {r.devices} devices, {r.links} connections, {r.configLines} configuration lines applied.</p>
+        {#if !r.skippedDevices.length && !r.skippedLinks.length && !r.unsupportedCommands.length}
+          <p class="okline"><Icon name="check" size={15} />Everything in the file was brought over.</p>
+        {/if}
+        {#if r.skippedDevices.length}
+          <div class="section-title">Devices without an equivalent yet ({r.skippedDevices.length})</div>
+          <div class="group rlist scroll">{#each r.skippedDevices as d}<div class="row small">{d}</div>{/each}</div>
+        {/if}
+        {#if r.skippedLinks.length}
+          <div class="section-title">Connections not made ({r.skippedLinks.length})</div>
+          <div class="group rlist scroll">{#each r.skippedLinks as l}<div class="row small">{l}</div>{/each}</div>
+        {/if}
+        {#if r.unsupportedCommands.length}
+          <div class="section-title">Commands OpenPacketLab doesn't support yet ({r.unsupportedCommands.length})</div>
+          <div class="group rlist scroll">{#each r.unsupportedCommands as c}<div class="row small"><span class="muted">{c.device}</span>&nbsp;<code>{c.command}</code></div>{/each}</div>
+        {/if}
+        {#each r.notes as n}<p class="muted small">{n}</p>{/each}
+        <div class="foot"><span class="muted small">Save it to keep it as an OpenPacketLab lab.</span><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "shortcuts"}
         <h2>Keyboard shortcuts</h2>
         <div class="group">
@@ -273,6 +294,17 @@
     display: block;
     margin: 0 auto 6px;
     filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.15));
+  }
+  .rlist {
+    max-height: 160px;
+    overflow: auto;
+    padding: 0;
+  }
+  .okline {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--green);
   }
   .bhead {
     display: flex;

@@ -32,6 +32,41 @@ export async function openProjectFile(): Promise<OpenedFile | null> {
   });
 }
 
+export interface OpenedBinary {
+  name: string;
+  path: string | null;
+  bytes: Uint8Array;
+}
+
+const IMPORT_FILTERS = [
+  { name: "Labs and Packet Tracer files", extensions: ["opl", "json", "oplbundle", "oplbackup", "pkt", "pka", "pkz"] },
+  { name: "OpenPacketLab", extensions: ["opl", "json", "oplbundle", "oplbackup"] },
+  { name: "Packet Tracer", extensions: ["pkt", "pka", "pkz"] },
+];
+
+/** Picks any importable file and returns its raw bytes. */
+export async function openImportFile(): Promise<OpenedBinary | null> {
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const { readFile } = await import("@tauri-apps/plugin-fs");
+    const path = await open({ multiple: false, directory: false, filters: IMPORT_FILTERS });
+    if (!path || Array.isArray(path)) return null;
+    return { name: basename(path), path, bytes: await readFile(path) };
+  }
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".opl,.json,.oplbundle,.oplbackup,.pkt,.pka,.pkz";
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return resolve(null);
+      resolve({ name: f.name, path: null, bytes: new Uint8Array(await f.arrayBuffer()) });
+    };
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
 export async function readPath(path: string): Promise<string> {
   const { readTextFile } = await import("@tauri-apps/plugin-fs");
   return readTextFile(path);

@@ -218,6 +218,14 @@ export class DhcpClient {
       if (this.attempts >= 4) {
         this.state = "failed";
         this.onFail?.();
+        // Like a real client, keep asking in the background while on an APIPA address.
+        this.stack.owner.schedule(15000, () => {
+          if (this.xid === xid && this.state === "failed") {
+            this.state = "selecting";
+            this.attempts = 0;
+            this.discover();
+          }
+        });
         return;
       }
       this.state = "selecting";

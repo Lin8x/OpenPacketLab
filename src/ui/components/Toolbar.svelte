@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app, type Tool } from "../state.svelte";
   import { isMac, isTauri, mod } from "../platform";
-  import { saveProject, openProject, newProject } from "../actions";
+  import { saveProject, openProject, newProject, importFile, exportLab, exportAllLabs, exportConfigs } from "../actions";
   import Icon from "./Icon.svelte";
   import { updater } from "../../update/updater.svelte";
   import { backupManager } from "../../backup/manager.svelte";
@@ -39,6 +39,11 @@
           <button role="menuitem" onclick={() => { menu = false; saveProject(); }}>Save<kbd>{mod}S</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; saveProject(true); }}>Save As…<kbd>⇧{mod}S</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "backups"; }}>Backups & Versions…</button>
+          <hr />
+          <button role="menuitem" onclick={() => { menu = false; importFile(); }}>Import…</button>
+          <button role="menuitem" onclick={() => { menu = false; exportLab(); }}>Export Lab…</button>
+          <button role="menuitem" onclick={() => { menu = false; exportAllLabs(); }}>Export All Labs…</button>
+          <button role="menuitem" onclick={() => { menu = false; exportConfigs(); }}>Export Device Configs…</button>
           <hr />
           <button role="menuitem" onclick={() => { menu = false; app.palette = true; }}>All Commands…<kbd>{mod}K</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "prefs"; }}>Settings…<kbd>{mod},</kbd></button>
