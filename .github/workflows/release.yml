@@ -107,7 +107,12 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: node scripts/release-assets.mjs bundle --out release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+        run: |
+          # Secrets that aren't set arrive as empty strings; Tauri treats any set variable as "sign".
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!v}" ]] || unset "$v"
+          done
+          node scripts/release-assets.mjs bundle --out release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -177,7 +182,7 @@ jobs:
       - name: The APK carries the official certificate
         run: |
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          got="$("$bt/apksigner" verify --print-certs release/OpenPacketLab.apk | awk -F': ' '/SHA-256 digest/ {print toupper($2); exit}')"
+          got="$("$bt/apksigner" verify --print-certs release/OpenPacketLab.apk | awk '/SHA-256 digest/ {print toupper($NF); exit}')"
           [[ "$got" == "$(tr -d ':\n' < docs/android-cert.sha256)" ]] || { echo "::error::APK certificate $got doesn't match docs/android-cert.sha256"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:

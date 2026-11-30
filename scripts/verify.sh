@@ -60,7 +60,7 @@ if command -v sha256sum >/dev/null; then have="$(sha256sum "$file" | cut -d' ' -
 ok "$name matches the official checksum"
 
 if [[ "$name" == *.apk ]] && command -v apksigner >/dev/null; then
-  cert="$(apksigner verify --print-certs "$file" | awk -F': ' '/SHA-256 digest/ {print toupper($2); exit}')"
+  cert="$(apksigner verify --print-certs "$file" | awk '/SHA-256 digest/ {print toupper($NF); exit}')"
   [[ "${cert//:/}" == "${APK_CERT//:/}" ]] || die "The APK is not signed with the official certificate."
   ok "The APK is signed with the official certificate $APK_CERT"
 fi
