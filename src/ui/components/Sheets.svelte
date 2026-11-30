@@ -357,16 +357,6 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  .logo {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    display: grid;
-    place-items: center;
-    color: #fff;
-    background: linear-gradient(135deg, #4b8cff, #6b3fe0);
-    box-shadow: 0 6px 18px rgba(75, 100, 255, 0.35);
-  }
   h1 {
     font: 700 26px var(--font-display);
     margin: 18px 0 6px;
