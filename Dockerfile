@@ -35,7 +35,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
       && cp "target/$t/release/openpacketlab-server" /out/; fi
 
 # s390x has no prebuilt musl standard library, so it builds natively (under emulation in CI).
-FROM alpine:3.22 AS native
+# Alpine edge, because the stable release's Rust is older than the dependencies need.
+FROM alpine:edge AS native
 RUN apk add --no-cache cargo musl-dev
 WORKDIR /src
 COPY package.json ./
