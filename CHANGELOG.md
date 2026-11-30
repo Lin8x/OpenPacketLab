@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-30
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
