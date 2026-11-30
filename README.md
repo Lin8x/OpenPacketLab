@@ -16,12 +16,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-macOS.dmg"><img src="https://img.shields.io/badge/macOS-Download-000?style=for-the-badge&logo=apple" alt="Download for macOS"></a>
-  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-Download-0078D4?style=for-the-badge&logo=windows" alt="Download for Windows"></a>
-  <a href="docs/installation.md#linux"><img src="https://img.shields.io/badge/Linux-Install-FCC624?style=for-the-badge&logo=linux&logoColor=000" alt="Install on Linux"></a>
-  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab.apk"><img src="https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=fff" alt="Download for Android"></a>
-  <a href="#iphone-and-ipad"><img src="https://img.shields.io/badge/iOS-AltStore-0D96F6?style=for-the-badge&logo=apple" alt="Install on iPhone and iPad"></a>
-  <a href="#docker-compose-and-portainer"><img src="https://img.shields.io/badge/Docker-Run-2496ED?style=for-the-badge&logo=docker&logoColor=fff" alt="Run with Docker"></a>
+  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-macOS.dmg"><img src="docs/images/get-mac.svg" height="60" alt="Get it for macOS"></a>
+  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-Windows-x64-setup.exe"><img src="docs/images/get-windows.svg" height="60" alt="Get it for Windows"></a>
+  <a href="docs/installation.md#linux"><img src="docs/images/get-linux.svg" height="60" alt="Get it for Linux"></a>
+  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab.apk"><img src="docs/images/get-android.svg" height="60" alt="Get it for Android"></a>
+  <a href="#iphone-and-ipad"><img src="docs/images/get-iphone.svg" height="60" alt="Use it on iPhone or iPad"></a>
+  <a href="#docker-compose-and-portainer"><img src="docs/images/get-docker.svg" height="60" alt="Run it with Docker"></a>
+  <a href="docs/installation.md#web-and-pwa"><img src="docs/images/get-web.svg" height="60" alt="Open it in your browser"></a>
+  <br>
+  <a href="https://github.com/Lin8x/OpenPacketLab/releases/latest"><img src="docs/images/get-github.svg" height="60" alt="Download from GitHub"></a>
 </p>
 
 <p align="center">
