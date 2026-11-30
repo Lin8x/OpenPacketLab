@@ -1,6 +1,6 @@
 // Project file format (.opl, JSON) and the device factory.
 
-import { Device, Network, type CableType, type DeviceKind } from "./network";
+import { Device, Network, LINK_FAULTS, type CableType, type DeviceKind, type LinkFault } from "./network";
 import { Host } from "./devices/host";
 import { Hub, Switch } from "./devices/switch";
 import { Router, type RouterModel } from "./devices/router";
@@ -24,6 +24,8 @@ export interface LinkRecord {
   a: { device: string; port: string };
   b: { device: string; port: string };
   cable: CableType;
+  /** Physical cable problem (troubleshooting labs). */
+  fault?: LinkFault;
 }
 
 export interface NoteRecord {
@@ -37,6 +39,23 @@ export interface NoteRecord {
   shape?: "note" | "area";
 }
 
+/** Instructions that travel with a lab: what to do, hints and the answer. */
+export interface LabGuide {
+  /** One or two sentences: what this lab is about. */
+  goal: string;
+  /** Short explanation of the concept the lab shows. */
+  explain?: string;
+  /** Exam objectives covered, e.g. "Network+ 5.2". */
+  objectives?: string[];
+  /** Steps for the learner. */
+  tasks: string[];
+  hints?: string[];
+  /** The fix or expected result, hidden until asked for. */
+  solution?: string[];
+  /** Id of a related lesson in the learning section. */
+  lesson?: string;
+}
+
 export interface ProjectFile {
   format: typeof FORMAT;
   version: number;
@@ -48,6 +67,7 @@ export interface ProjectFile {
   links: LinkRecord[];
   notes: NoteRecord[];
   view?: { x: number; y: number; zoom: number };
+  guide?: LabGuide;
 }
 
 export interface DeviceTemplate {
@@ -97,7 +117,7 @@ export function variantOf(d: Device): string | undefined {
   return d instanceof Router ? d.variant : undefined;
 }
 
-export function serializeProject(net: Network, meta: { name: string; description?: string; created?: string; notes?: NoteRecord[]; view?: ProjectFile["view"] }): ProjectFile {
+export function serializeProject(net: Network, meta: { name: string; description?: string; created?: string; notes?: NoteRecord[]; view?: ProjectFile["view"]; guide?: LabGuide | null }): ProjectFile {
   const now = new Date().toISOString();
   return {
     format: FORMAT,
@@ -120,9 +140,11 @@ export function serializeProject(net: Network, meta: { name: string; description
       a: { device: l.a.device.id, port: l.a.name },
       b: { device: l.b.device.id, port: l.b.name },
       cable: l.cable,
+      ...(l.fault ? { fault: l.fault } : {}),
     })),
     notes: meta.notes ?? [],
     view: meta.view,
+    ...(meta.guide ? { guide: meta.guide } : {}),
   };
 }
 
@@ -151,7 +173,10 @@ export function loadProject(data: unknown): { net: Network; project: ProjectFile
   for (const l of project.links) {
     const a = net.devices.get(l.a.device)?.port(l.a.port);
     const b = net.devices.get(l.b.device)?.port(l.b.port);
-    if (a && b && !a.link && !b.link) net.connect(a, b, l.cable, l.id);
+    if (a && b && !a.link && !b.link) {
+      const link = net.connect(a, b, l.cable, l.id);
+      if (l.fault && l.fault in LINK_FAULTS) link.fault = l.fault;
+    }
   }
   return { net, project };
 }

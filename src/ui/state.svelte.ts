@@ -2,7 +2,7 @@
 // simulation clock and undo history.
 
 import { Network, autoCable, cableFitsPort, cableWorks, type CableType, type Device, type Port, type Transmission, type DropRecord } from "../engine/network";
-import { LIBRARY, createDevice, loadProject, serializeProject, type NoteRecord, type ProjectFile, type DeviceTemplate } from "../engine/project";
+import { LIBRARY, createDevice, loadProject, serializeProject, type NoteRecord, type ProjectFile, type DeviceTemplate, type LabGuide } from "../engine/project";
 import { Host } from "../engine/devices/host";
 import { IosDevice } from "../engine/devices/ios";
 import { Router } from "../engine/devices/router";
@@ -61,6 +61,9 @@ class AppState {
   tick = $state(0);
   name = $state("Untitled Lab");
   description = $state("");
+  /** Instructions of a built-in lab (or any lab file that carries a guide). */
+  guide = $state<LabGuide | null>(null);
+  guideOpen = $state(true);
   created = $state(new Date().toISOString());
   projectId = $state<string>(crypto.randomUUID());
   filePath = $state<string | null>(null);
@@ -353,7 +356,7 @@ class AppState {
   // ---------------------------------------------------------------- undo
 
   snapshot(): ProjectFile {
-    return serializeProject(this.net, { name: this.name, description: this.description, created: this.created, notes: $state.snapshot(this.notes) as NoteRecord[], view: { ...this.view } });
+    return serializeProject(this.net, { name: this.name, description: this.description, created: this.created, notes: $state.snapshot(this.notes) as NoteRecord[], view: { ...this.view }, guide: this.guide ? ($state.snapshot(this.guide) as LabGuide) : null });
   }
 
   checkpoint() {
@@ -395,6 +398,8 @@ class AppState {
     this.attach(net);
     this.name = project.name;
     this.description = project.description ?? "";
+    this.guide = project.guide ?? null;
+    if (!keepIdentity) this.guideOpen = true;
     this.created = project.created;
     this.notes = project.notes;
     if (project.view) this.view = project.view;

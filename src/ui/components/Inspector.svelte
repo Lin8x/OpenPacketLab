@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../state.svelte";
-  import { CABLE_LABEL, cableWorks, type Device } from "../../engine/network";
+  import { CABLE_LABEL, LINK_FAULTS, cableWorks, negotiate, testCable, type Device, type LinkFault } from "../../engine/network";
   import { Host } from "../../engine/devices/host";
   import { IosDevice } from "../../engine/devices/ios";
   import { Router } from "../../engine/devices/router";
@@ -13,6 +13,8 @@
   const sel = $derived((app.tick, app.selectedDevices));
   const dev = $derived(sel.length === 1 ? sel[0] : undefined);
   const link = $derived((app.tick, app.selectedLink ? app.net.links.get(app.selectedLink) : undefined));
+
+  let tester = $state<{ id: string; pass: boolean; lines: string[] } | null>(null);
 
   let ipForm = $state({ mode: "static" as "static" | "dhcp", ip: "", mask: "", gateway: "", dns: "" });
   let formFor = "";
@@ -152,7 +154,30 @@
         <div class="row"><span class="label">Cable</span><span class="value">{CABLE_LABEL[link.cable]}</span></div>
         <div class="row"><span class="label">Status</span><span class="value">{link.isUp ? "Up" : !cableWorks(link.cable, link.a, link.b) ? "Wrong cable type" : "Down"}</span></div>
         {#if link.cable === "serial"}<div class="row"><span class="label">DCE end</span><span class="value">{link.a.device.hostname} {link.a.short}</span></div>{/if}
+        {#if link.isUp && (link.cable === "straight" || link.cable === "crossover")}
+          {@const n = negotiate(link)}
+          <div class="row"><span class="label">Negotiated</span><span class="value">{n.a.speed} Mb/s, {n.a.duplex === n.b.duplex ? `${n.a.duplex} duplex` : `${n.a.duplex} / ${n.b.duplex} duplex`}</span></div>
+        {:else if link.speedMismatch}
+          <div class="row"><span class="label">Negotiated</span><span class="value">Speed mismatch</span></div>
+        {/if}
       </div>
+      <div class="actions">
+        <button class="btn" onclick={() => (tester = { id: link.id, ...testCable(link) })}>Test cable</button>
+        <button class="btn" onclick={() => { app.checkpoint(); link.fault = undefined; link.frames = 0; tester = null; app.markDirty(); app.bump(); app.toast("Cable replaced with a new one.", "success"); }}>Replace cable</button>
+      </div>
+      {#if tester && tester.id === link.id}
+        <div class="group tester" class:fail={!tester.pass}>
+          {#each tester.lines as line}<div class="row">{line}</div>{/each}
+        </div>
+      {/if}
+      <details class="fault">
+        <summary>Simulate a cable fault</summary>
+        <select class="field" value={link.fault ?? ""} onchange={(e) => { app.checkpoint(); const v = e.currentTarget.value; link.fault = v ? (v as LinkFault) : undefined; app.markDirty(); app.bump(); }}>
+          <option value="">None (good cable)</option>
+          {#each Object.entries(LINK_FAULTS) as [k, f]}<option value={k}>{f.label}</option>{/each}
+        </select>
+        <p class="muted small">For building your own troubleshooting labs. Frames crossing a faulty cable fail their CRC check and show up in the interface counters.</p>
+      </details>
       <div class="actions"><button class="btn danger" onclick={() => app.removeLink(link.id)}><Icon name="trash" size={15} />Remove connection</button></div>
     </div>
   {:else}
@@ -279,5 +304,26 @@
   .pdu .label {
     display: flex;
     flex-direction: column;
+  }
+  .tester {
+    margin-top: 8px;
+    font-family: var(--mono, ui-monospace, monospace);
+    font-size: 12px;
+    border-left: 3px solid #34c759;
+  }
+  .tester.fail {
+    border-left-color: #ff3b30;
+  }
+  .fault {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .fault summary {
+    cursor: pointer;
+    color: var(--muted, #888);
+  }
+  .fault .field {
+    margin: 6px 0;
+    width: 100%;
   }
 </style>

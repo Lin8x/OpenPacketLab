@@ -1,0 +1,185 @@
+<script lang="ts">
+  import { app } from "../state.svelte";
+  import { lessonLinks } from "../lessonLinks";
+  import Icon from "./Icon.svelte";
+
+  const g = $derived(app.guide);
+  let done = $state<boolean[]>([]);
+  let hints = $state(0);
+  let showSolution = $state(false);
+  let showWhy = $state(false);
+  let forGuide: unknown = null;
+  $effect(() => {
+    if (g !== forGuide) {
+      forGuide = g;
+      done = g ? g.tasks.map(() => false) : [];
+      hints = 0;
+      showSolution = false;
+      showWhy = false;
+    }
+  });
+  const count = $derived(done.filter(Boolean).length);
+</script>
+
+{#if g}
+  {#if app.guideOpen}
+    <aside class="guide" aria-label="Lab guide">
+      <header>
+        <Icon name="doc" size={15} />
+        <b>{app.name}</b>
+        <button class="btn plain icon" title="Hide guide" aria-label="Hide guide" onclick={() => (app.guideOpen = false)}><Icon name="close" size={14} /></button>
+      </header>
+      <div class="body scroll">
+        {#if g.objectives?.length}
+          <div class="tags">{#each g.objectives as o}<span class="tag">{o}</span>{/each}</div>
+        {/if}
+        <p class="goal">{g.goal}</p>
+        {#if g.explain}
+          <button class="linkbtn" onclick={() => (showWhy = !showWhy)}>{showWhy ? "Hide" : "Show"} the concept</button>
+          {#if showWhy}<p class="explain">{g.explain}</p>{/if}
+        {/if}
+        <div class="section-title">Tasks <span class="muted">{count}/{g.tasks.length}</span></div>
+        <ol class="tasks">
+          {#each g.tasks as t, i}
+            <li class:done={done[i]}>
+              <label><input type="checkbox" bind:checked={done[i]} /><span>{t}</span></label>
+            </li>
+          {/each}
+        </ol>
+        {#if g.hints?.length}
+          <div class="section-title">Hints</div>
+          {#each g.hints.slice(0, hints) as h}<p class="hint">{h}</p>{/each}
+          {#if hints < g.hints.length}<button class="btn" onclick={() => hints++}>Show {hints ? "another" : "a"} hint</button>{/if}
+        {/if}
+        {#if g.solution?.length}
+          <div class="section-title">Solution</div>
+          {#if showSolution}
+            <ul class="solution">{#each g.solution as s}<li>{s}</li>{/each}</ul>
+          {:else}
+            <button class="btn" onclick={() => (showSolution = true)}>Show solution</button>
+          {/if}
+        {/if}
+        {#if g.lesson && lessonLinks.has(g.lesson)}
+          <button class="btn plain lesson" onclick={() => lessonLinks.open(g.lesson!)}><Icon name="book" size={14} />Read the lesson</button>
+        {/if}
+      </div>
+    </aside>
+  {:else}
+    <button class="pill" onclick={() => (app.guideOpen = true)}><Icon name="doc" size={14} />Lab guide</button>
+  {/if}
+{/if}
+
+<style>
+  .guide {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 320px;
+    max-height: calc(100% - 70px);
+    display: flex;
+    flex-direction: column;
+    background: var(--panel, #fff);
+    border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    z-index: 20;
+    font-size: 13px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px 8px 14px;
+    border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  }
+  header b {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .body {
+    padding: 10px 14px 14px;
+    overflow: auto;
+  }
+  .goal {
+    margin: 6px 0 8px;
+    line-height: 1.45;
+  }
+  .explain,
+  .hint {
+    margin: 6px 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--hover, rgba(0, 0, 0, 0.04));
+    line-height: 1.45;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--accent-soft, rgba(0, 122, 255, 0.12));
+    color: var(--accent, #007aff);
+  }
+  .tasks {
+    margin: 4px 0 8px;
+    padding-left: 0;
+    list-style: none;
+  }
+  .tasks li {
+    margin: 4px 0;
+  }
+  .tasks label {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .tasks input {
+    margin-top: 2px;
+  }
+  .tasks li.done span {
+    opacity: 0.55;
+    text-decoration: line-through;
+  }
+  .solution {
+    margin: 4px 0 8px;
+    padding-left: 18px;
+    line-height: 1.45;
+  }
+  .linkbtn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent, #007aff);
+    cursor: pointer;
+    font: inherit;
+  }
+  .lesson {
+    margin-top: 10px;
+  }
+  .pill {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+    background: var(--panel, #fff);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  }
+</style>

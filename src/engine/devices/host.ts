@@ -23,6 +23,18 @@ export interface HostIpConfig {
   dns: string;
 }
 
+/** Network adapter settings (Windows: adapter Properties → Advanced). */
+export interface HostNicConfig {
+  speed: "auto" | 10 | 100 | 1000;
+  duplex: "auto" | "full" | "half";
+  /** IP MTU; 9000 enables jumbo frames. */
+  mtu: number;
+}
+
+export function defaultNic(): HostNicConfig {
+  return { speed: "auto", duplex: "auto", mtu: 1500 };
+}
+
 export interface ServerPool {
   name: string;
   defaultRouter: string;
@@ -82,6 +94,9 @@ export class Host extends Device {
   dhcpServer?: DhcpServer;
   iface: L3If;
   dhcpStatus = "";
+  nicConfig: HostNicConfig = defaultNic();
+  /** Set when another device answers for our address (gratuitous ARP). */
+  ipConflict?: { ip: string; mac: MAC; time: number };
   /** Saved output of the command prompt so it survives closing the window. */
   promptHistory: string[] = [];
 
@@ -119,6 +134,11 @@ export class Host extends Device {
       this.active = { ip: `169.254.${(r >> 8) & 255}.${r & 255}`, mask: "255.255.0.0", gateway: "", dns: "" };
       this.applyActive();
       this.dhcpStatus = "DHCP failed. APIPA is being used.";
+    };
+    this.stack.hooks.onConflict = (ip, mac) => {
+      if (this.ipConflict?.ip === ip) return;
+      this.ipConflict = { ip, mac, time: this.net?.time ?? 0 };
+      this.log(`Windows has detected an IP address conflict: another device on this network (${mac}) is using ${ip}.`);
     };
     this.resolver = new DnsResolver(this.stack);
     this.stack.udp.set(68, (_pkt, udp) => {
@@ -195,11 +215,24 @@ export class Host extends Device {
   override onLinkChange(_p: Port) {
     const up = this.nic.isUp;
     if (up && !this.lastUp && this.ipConfig.mode === "dhcp" && this.dhcp.state !== "bound") this.dhcp.start();
-    if (up && !this.lastUp && this.active.ip) this.schedule(10, () => this.stack.gratuitousArp(this.iface));
+    if (up && !this.lastUp && this.active.ip) {
+      this.schedule(10, () => this.stack.gratuitousArp(this.iface));
+      // Again once a switch port without PortFast has finished spanning tree.
+      this.schedule(31000, () => this.stack.gratuitousArp(this.iface));
+    }
     this.lastUp = up;
   }
 
+  /** Pushes adapter settings to the NIC (call after editing nicConfig). */
+  applyNic() {
+    this.nic.speedSetting = this.nicConfig.speed;
+    this.nic.duplexSetting = this.nicConfig.duplex;
+    this.nic.mtu = this.nicConfig.mtu;
+    if (this.nic.link) this.net?.linkChanged(this.nic.link);
+  }
+
   private applyActive() {
+    this.ipConflict = undefined;
     this.stack.defaultGateway = isValidIp(this.active.gateway) ? this.active.gateway : undefined;
     this.stack.clearArp();
   }
@@ -245,6 +278,7 @@ export class Host extends Device {
       ip: { ...this.ipConfig },
       services: this.services ? JSON.parse(JSON.stringify({ ...this.services, syslog: { ...this.services.syslog, entries: [] } })) : undefined,
       portUp: this.nic.adminUp,
+      ...(this.nicConfig.speed !== "auto" || this.nicConfig.duplex !== "auto" || this.nicConfig.mtu !== 1500 ? { nic: { ...this.nicConfig } } : {}),
     };
   }
 
@@ -258,6 +292,10 @@ export class Host extends Device {
       this.enableServices({ ...base, ...s, syslog: { ...base.syslog, ...(s.syslog ?? {}) } });
     }
     if (typeof cfg.portUp === "boolean") this.nic.adminUp = cfg.portUp;
+    if (cfg.nic) {
+      this.nicConfig = { ...defaultNic(), ...(cfg.nic as Partial<HostNicConfig>) };
+      this.applyNic();
+    }
     if (this.net) this.applyConfig();
   }
 }
