@@ -8,6 +8,18 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ### Added
 - Command cheatsheet: 170+ Cisco IOS router and switch, Windows, Linux and macOS networking commands, each with an explanation, example, sample output, a diagram and Network+/CCNA tags. Search, filter by platform, device and exam, and see which commands work in OpenPacketLab's CLI. Open it from the toolbar, the File menu, the command palette or the Commands button in a device's CLI.
+- Check for, download and install updates from the welcome screen.
+- 50 new sample labs covering the CompTIA Network+ (N10-009) objectives and core CCNA topics: 27 concept labs (OSI encapsulation, collision and broadcast domains, ARP, traffic types, VLSM, APIPA, three-tier campus, trunks and native VLAN, SVIs, root bridge election, PortFast/BPDU Guard, jumbo frames, CDP/LLDP, static and default routes, route selection, RIP, EIGRP, static NAT, serial WAN, DHCP server and relay, syslog, SSH, port security, standard and extended ACLs, screened subnet) and 23 troubleshooting labs that are broken on purpose (duplex mismatch, speed mismatch, giants, CRC errors and runts, wrong cable, admin down, err-disabled, wrong VLAN, native VLAN mismatch, trunk allowed list, broadcast storm, wrong gateway, wrong mask, duplicate IP, DNS, DHCP exhaustion, rogue DHCP, missing relay, ACL implicit deny, missing route, routing loop, OSPF neighbor, NAT inside/outside).
+- Lab guide panel: goal, concept explanation, task checklist, hints and a hidden solution, saved inside the lab file.
+- Sample lab gallery with categories and search.
+- Physical layer: interface counters (input errors, CRC, runts, giants, collisions, late collisions) in `show interfaces`, `show interfaces counters errors` and `netstat -e`; speed and duplex auto-negotiation with duplex and speed mismatches; MTU and jumbo frames (`system mtu jumbo`, `mtu`, `ping -f -l`, `ping ... df-bit`); cable faults (EMI, attenuation, bad termination, crosstalk) with a cable tester and a "Replace cable" button in the inspector; adapter speed, duplex and MTU on end devices.
+- Duplicate IP detection (Windows "(Duplicate)" and `%IP-4-DUPADDR`), CDP duplex and native VLAN mismatch warnings, syslog messages sent to `logging host`, `clear counters`.
+
+### Fixed
+- Routers answer ARP for static NAT and NAT pool addresses on outside interfaces.
+- OSPF advertises interfaces that come up without a link change (SVIs).
+- Spanning tree BPDUs are no longer discarded during a broadcast storm, so enabling STP ends it.
+- Web and Telnet connections retry the SYN every second, so paths through several routers connect on the first try.
 
 ## [0.1.1] - 2026-11-30
 

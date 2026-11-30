@@ -192,6 +192,8 @@ export function loadSample(id: string) {
   app.events = [];
   app.dirty = false;
   app.sheet = null;
+  // Keep the topology clear of the lab guide panel on the right.
+  if (s.guide && typeof window !== "undefined") zoomToFit(window.innerWidth - 560 - 340);
   app.toast(`Loaded “${s.title}”`, "success");
 }
 

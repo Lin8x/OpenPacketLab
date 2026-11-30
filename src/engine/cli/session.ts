@@ -12,6 +12,7 @@ import { RemoteLink, type RemoteRequest, type RemoteResponse } from "./remote";
 import * as show from "./show";
 import { decodeType7 } from "./passwords";
 import { DnsResolver } from "../services";
+import { newStats } from "../network";
 import { prefixToMask } from "../addr";
 
 export type Mode =
@@ -564,7 +565,7 @@ export class CliSession {
     } });
     d({ modes: ["user", "priv"], syntax: ["terminal length <n:num:0-512>", "terminal no monitor", "terminal monitor", "terminal width <n:num:0-512>"], help: { terminal: "Set terminal line parameters", length: "Set number of lines on a screen" }, run: () => {} });
 
-    d({ modes: ["user", "priv"], syntax: ["ping <host:word>", "ping <host:word> repeat <n:num:1-1000>", "ping <host:word> size <size:num:36-18024>", "ping <host:word> source <src:word>", "ping <host:word> timeout <t:num:0-3600>", "ping <host:word> repeat <n:num:1-1000> size <size:num:36-18024>"], help: { ping: "Send echo messages", repeat: "specify repeat count", source: "specify source address or name", size: "specify datagram size" }, run: (a) => this.ping(a) });
+    d({ modes: ["user", "priv"], syntax: ["ping <host:word>", "ping <host:word> repeat <n:num:1-1000>", "ping <host:word> size <size:num:36-18024>", "ping <host:word> source <src:word>", "ping <host:word> timeout <t:num:0-3600>", "ping <host:word> repeat <n:num:1-1000> size <size:num:36-18024>", "ping <host:word> size <size:num:36-18024> df-bit"], help: { "df-bit": "set DF bit in IP header", ping: "Send echo messages", repeat: "specify repeat count", source: "specify source address or name", size: "specify datagram size" }, run: (a) => this.ping(a) });
     d({ modes: ["user", "priv"], syntax: ["traceroute <host:word>", "tracert <host:word>"], help: { traceroute: "Trace route to destination" }, run: (a) => this.traceroute(a.host) });
     d({ modes: ["user", "priv"], syntax: "telnet <host:word>", help: { telnet: "Open a telnet connection" }, run: (a) => this.remoteTo(a.host, "telnet") });
     d({ modes: ["user", "priv"], syntax: ["ssh -l <user:word> <host:word>", "ssh -v 2 -l <user:word> <host:word>"], help: { ssh: "Open a secure shell client connection" }, run: (a) => this.remoteTo(a.host, "ssh", a.user) });
@@ -607,8 +608,14 @@ export class CliSession {
       dev.routing.stop();
       dev.routing.start();
     } });
-    d({ modes: ["priv"], syntax: ["clear counters", "clear access-list counters"], run: () => {
-      for (const acl of Object.values((this.dev as Router | Switch).cfg.acls)) for (const e of acl.entries) e.matches = 0;
+    d({ modes: ["priv"], syntax: ["clear counters", "clear access-list counters", "clear counters <if:if>"], help: { counters: "Clear counters on one or all interfaces" }, run: (a) => {
+      if (/access-list/.test(this.lastLine)) {
+        for (const acl of Object.values((this.dev as Router | Switch).cfg.acls)) for (const e of acl.entries) e.matches = 0;
+        return;
+      }
+      const only = a.if ? this.dev.port(this.canonicalIf(a.if)) : undefined;
+      for (const p of this.dev.ports) if (!only || p === only) p.stats = newStats(this.dev.net?.time ?? 0);
+      if (!a.if) for (const acl of Object.values((this.dev as Router | Switch).cfg.acls)) for (const e of acl.entries) e.matches = 0;
     } });
     d({ modes: ["priv"], syntax: ["clock set <t:line>"], help: { clock: "Manage the system clock" }, run: (a) => {
       const t = Date.parse(a.t.replace(/(\d{1,2}):(\d{2}):(\d{2}) (\d{1,2}) ([a-z]+) (\d{4})/i, "$5 $4 $6 $1:$2:$3"));
@@ -666,6 +673,8 @@ export class CliSession {
     S(["vlan brief", "vlan"], (a) => show.showVlanBrief(this.sw!, a._lit !== undefined ? true : true), isSw);
     S(["interfaces trunk"], () => show.showTrunk(this.sw!), isSw);
     S(["interfaces status"], () => show.showInterfacesStatus(this.sw!), isSw);
+    S(["interfaces counters errors", "interfaces counters"], () => show.showCountersErrors(this.dev), isSw);
+    S(["system mtu"], () => `Global Ethernet MTU is ${this.sw!.cfg.mtu ?? 1500} bytes.`, isSw);
     S(["spanning-tree", "spanning-tree vlan <v:num:1-4094>"], () => show.showSpanningTree(this.sw!), isSw);
     S(["port-security", "port-security interface <if:if>"], (a) => show.showPortSecurity(this.sw!, a.if ? this.canonicalIf(a.if) : undefined), isSw);
     S(["port-security address"], () => {
@@ -869,12 +878,33 @@ export class CliSession {
     d({ modes: IF_MODES, syntax: ["ip proxy-arp", "ip redirects", "ip unreachables", "ip route-cache", "ip directed-broadcast", "ip mtu <n:num:68-1500>", "ip tcp adjust-mss <n:num:500-1460>"], no: true, hidden: true, run: () => {} });
     d({ modes: IF_MODES, syntax: ["speed {10|100|1000|auto}", "duplex {full|half|auto}", "mdix auto", "negotiation auto", "cdp enable", "keepalive <n:num:0-32767>", "load-interval <n:num:30-600>"], no: true, help: { speed: "Configure speed operation.", duplex: "Configure duplex operation." }, run: (a, neg) => forIfs((n) => {
       const sw = this.sw;
-      if (sw && !/^Vlan/.test(n) && a._lit) {
+      const lit = a._lit;
+      if (!lit || /^(Vlan|Loopback|Serial|Tunnel)/.test(n) || n.includes(".")) return;
+      const first = tokenize(this.lastLine).filter((w) => w !== "no")[0] ?? "";
+      const isSpeed = first.startsWith("s");
+      const isDuplex = first.startsWith("d");
+      const port = this.dev.port(n);
+      if (isSpeed && lit === "1000" && port && port.speed < 1000) throw new Error("Invalid input detected: this interface does not support 1000 Mb/s");
+      if (sw) {
         const c = sw.portCfg(n);
-        if (["10", "100", "1000", "auto"].includes(a._lit)) c.speed = neg ? "auto" : (a._lit as SwitchPortConfig["speed"]);
-        else if (["full", "half"].includes(a._lit)) c.duplex = neg ? "auto" : (a._lit as SwitchPortConfig["duplex"]);
+        if (isSpeed) c.speed = neg || lit === "auto" ? "auto" : (lit as SwitchPortConfig["speed"]);
+        else if (isDuplex) c.duplex = neg || lit === "auto" ? "auto" : (lit as SwitchPortConfig["duplex"]);
+      } else if (this.router) {
+        const c = this.router.ifCfg(n);
+        if (isSpeed) c.speed = neg || lit === "auto" ? undefined : (Number(lit) as 10 | 100 | 1000);
+        else if (isDuplex) c.duplex = neg || lit === "auto" ? undefined : (lit as "full" | "half");
       }
     }) });
+    d({ modes: IF_MODES, syntax: "mtu <n:num:64-9216>", no: true, help: { mtu: "Set the interface Maximum Transmission Unit (MTU)" }, run: (a, neg) => forIfs((n) => {
+      if (!this.router) throw new Error("Invalid input detected: on a switch use 'system mtu' in global configuration");
+      this.router.ifCfg(n).mtu = neg || Number(a.n) === 1500 ? undefined : Number(a.n);
+    }) }, isR);
+    d({ modes: ["config"], syntax: ["system mtu <n:num:1500-1998>", "system mtu jumbo <n:num:1500-9198>"], no: true, help: { system: "System configuration", mtu: "Set the system MTU", jumbo: "Set jumbo frame MTU for Gigabit interfaces" }, run: (a, neg) => {
+      const sw = this.sw!;
+      sw.cfg.mtu = neg || Number(a.n) === 1500 ? undefined : Number(a.n);
+      this.commit();
+      this.write(`\nChanges to the system MTU take effect immediately in OpenPacketLab (a real switch needs a reload).\n`);
+    } }, isSw);
     d({ modes: IF_MODES, syntax: "bandwidth <kbps:num:1-10000000>", no: true, help: { bandwidth: "Set bandwidth informational parameter" }, run: (a, neg) => forIfs((n) => {
       if (this.router) this.router.ifCfg(n).bandwidth = neg ? undefined : Number(a.kbps);
     }) });
@@ -1290,6 +1320,10 @@ export class CliSession {
   }
 
   /** Which of the given literals appears in the last command line. */
+  private get lastLine(): string {
+    return (this.history.at(-1) ?? "").toLowerCase();
+  }
+
   private lastLit(...opts: string[]): string | undefined {
     const words = tokenize((this.history.at(-1) ?? "").toLowerCase());
     for (let i = words.length - 1; i >= 0; i--) {
@@ -1339,7 +1373,7 @@ export class CliSession {
           return this.finish();
         }
         i++;
-        stack.sendEcho(ip, { timeout, seq: i, ident, src }, (r) => {
+        stack.sendEcho(ip, { timeout, seq: i, ident, src, size: Math.max(0, size - 28) }, (r) => {
           if (stopped) return;
           if (r.kind === "reply") {
             ok++;

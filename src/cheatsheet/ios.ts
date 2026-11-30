@@ -345,7 +345,7 @@ export const IOS: Entry[] = [
     explain: "Scan the whole switch for the port with climbing errors instead of reading show interfaces one port at a time. Align-Err and FCS-Err point at cabling or duplex; Late-Col at duplex mismatch.",
     example: "SW1# show interfaces counters errors",
     output: "Port        Align-Err     FCS-Err    Xmit-Err     Rcv-Err  UnderSize  OutDiscards\nFa0/1               0           0           0           0          0            0\nFa0/2              14          26           0          40         12            0\n\nPort      Single-Col  Multi-Col   Late-Col  Excess-Col  Carri-Sen      Runts     Giants\nFa0/1              0          0          0           0          0          0          0\nFa0/2              0          0          4           0          0         12          3",
-    diagram: D.errors(), exam: BOTH, related: ["show-interfaces", "clear-counters"], lessons: ["ethernet-errors", "physical-issues"],
+    diagram: D.errors(), sim: true, exam: BOTH, related: ["show-interfaces", "clear-counters"], lessons: ["ethernet-errors", "physical-issues"],
   },
   {
     id: "clear-counters", platform: "ios", device: "both", mode: "priv", category: "Interfaces",
