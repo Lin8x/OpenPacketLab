@@ -264,6 +264,8 @@ jobs:
             type=raw,value=beta
       - id: push
         uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false # keep the build record out of the release assets
         with:
           context: .
           push: true
