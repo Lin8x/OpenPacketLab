@@ -28,7 +28,11 @@ for (let i = 0; i < lines.length; i++) {
 lines = lines.filter((l) => !/^\s*(DEVELOPMENT_TEAM|PRODUCT_BUNDLE_IDENTIFIER|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER)\s*:/.test(l));
 lines = lines.filter((l) => !/^\s*bundleIdPrefix\s*:/.test(l));
 
-// 3. Device and simulator libraries live in different folders; add the settings to every target
+// 3. Replace the template's per-arch library paths (they point simulator builds at the device
+//    library, since both are arm64) with per-SDK ones.
+lines = lines.filter((l) => !/^\s*LIBRARY_SEARCH_PATHS(\[[^\]]*\])*\s*:/.test(l));
+
+// 4. Device and simulator libraries live in different folders; add the settings to every target
 //    "base:" settings block, and the xcconfig to the iOS app target.
 const out = [];
 for (let i = 0; i < lines.length; i++) {

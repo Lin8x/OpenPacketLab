@@ -66,7 +66,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("opl-native")
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
-            let handle = _api.register_android_plugin("io.github.lin8x.openpacketlab.native", "NativePlugin")?;
+            let handle = _api.register_android_plugin("io.github.lin8x.openpacketlab.oplnative", "NativePlugin")?;
             #[cfg(target_os = "ios")]
             let handle = _api.register_ios_plugin(init_plugin_opl_native)?;
             #[cfg(mobile)]

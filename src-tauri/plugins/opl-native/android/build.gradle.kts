@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.lin8x.openpacketlab.native"
+    namespace = "io.github.lin8x.openpacketlab.oplnative"
     compileSdk = 36
     defaultConfig {
         minSdk = 24

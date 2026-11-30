@@ -1,4 +1,4 @@
-package io.github.lin8x.openpacketlab.native
+package io.github.lin8x.openpacketlab.oplnative
 
 import android.app.Activity
 import android.content.Context
