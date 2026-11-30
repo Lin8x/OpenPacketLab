@@ -8,6 +8,7 @@ import { SAMPLES } from "./samples";
 import { runningConfig } from "../engine/cli/show";
 import { IosDevice } from "../engine/devices/ios";
 import { LIBRARY } from "../engine/project";
+import { isArchive, unpack, PasswordNeeded } from "../backup/archive";
 
 export interface Action {
   id: string;
@@ -35,13 +36,31 @@ export async function newProject() {
   app.sheet = null;
 }
 
+/** The lab in a file: a plain .opl, or a compressed or encrypted backup (asks for its password). */
+export async function readLabFile(text: string): Promise<unknown | null> {
+  if (!isArchive(text)) return JSON.parse(text);
+  let password: string | null = null;
+  for (;;) {
+    try {
+      return JSON.parse(await unpack(text, password));
+    } catch (e) {
+      if (!(e instanceof PasswordNeeded) && !/Wrong password/.test((e as Error).message)) throw e;
+      password = await app.askPassword(password ? "That password didn't work. Try again." : "This backup is encrypted. Enter the password you set for its destination.");
+      if (password === null) return null;
+    }
+  }
+}
+
 export async function openProject() {
   if (!(await confirmDiscard())) return;
   try {
     const f = await openProjectFile();
     if (!f) return;
-    app.restore(JSON.parse(f.text));
-    app.filePath = f.path;
+    const data = await readLabFile(f.text);
+    if (data === null) return;
+    app.restore(data);
+    // A backup opens as a new, unsaved lab, so saving doesn't overwrite the backup file.
+    app.filePath = isArchive(f.text) ? null : f.path;
     app.dirty = false;
     app.sheet = null;
     if (f.path) remember(app.name, f.path);
@@ -54,7 +73,9 @@ export async function openProject() {
 export async function openRecent(path: string) {
   try {
     const text = await readPath(path);
-    app.restore(JSON.parse(text));
+    const data = await readLabFile(text);
+    if (data === null) return;
+    app.restore(data);
     app.filePath = path;
     app.dirty = false;
     app.sheet = null;

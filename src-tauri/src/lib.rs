@@ -38,6 +38,7 @@ pub fn run() {
             backup::secrets_save,
             backup::backup_folder_write,
             backup::backup_folder_list,
+            backup::backup_folder_read,
             backup::backup_folder_remove,
             backup::backup_sftp_test,
             backup::backup_sftp_put,

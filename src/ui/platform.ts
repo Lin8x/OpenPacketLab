@@ -2,7 +2,7 @@
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-const FILTERS = [{ name: "OpenPacketLab Project", extensions: ["opl", "json"] }];
+const FILTERS = [{ name: "OpenPacketLab Project", extensions: ["opl", "json", "oplbackup"] }];
 
 export interface OpenedFile {
   name: string;
@@ -21,7 +21,7 @@ export async function openProjectFile(): Promise<OpenedFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".opl,.json,application/json";
+    input.accept = ".opl,.oplbackup,.json,application/json";
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return resolve(null);

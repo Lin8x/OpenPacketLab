@@ -103,6 +103,9 @@ export function s3Provider(c: S3Config): Provider {
       } while (token);
       return out;
     },
+    async get(path) {
+      return (await checkOk(await call("GET", full(path)), "Reading the backup")).text();
+    },
     async remove(path) {
       await checkOk(await call("DELETE", full(path)), "Deleting an old backup");
     },

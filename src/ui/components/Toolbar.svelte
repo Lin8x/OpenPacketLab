@@ -4,6 +4,7 @@
   import { saveProject, openProject, newProject } from "../actions";
   import Icon from "./Icon.svelte";
   import { updater } from "../../update/updater.svelte";
+  import { backupManager } from "../../backup/manager.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -60,6 +61,11 @@
   </div>
 
   <div class="right" data-tauri-drag-region>
+    {#if backupManager.failing.length}
+      <button class="btn update failing" onclick={() => (app.sheet = "backups")} title="Backups to {backupManager.failing.map((d) => d.name).join(', ')} keep failing">
+        <Icon name="warning" size={14} />Backup failing
+      </button>
+    {/if}
     {#if updater.available}
       <button class="btn update" onclick={() => (app.sheet = "about")} title="Version {updater.available.version} is available">
         <Icon name="download" size={14} />{updater.status === "ready" ? "Update ready" : "Update available"}
@@ -178,5 +184,8 @@
     background: var(--accent, #0a84ff);
     color: #fff;
     gap: 5px;
+  }
+  .update.failing {
+    background: var(--danger, #c62828);
   }
 </style>

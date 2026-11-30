@@ -13,7 +13,7 @@ export type DestinationKind =
   | "http" // any endpoint that accepts PUT or POST
   | "rclone"; // any of rclone's 70+ backends, through a local rclone install
 
-export type ScheduleMode = "manual" | "onSave" | "interval" | "daily" | "weekly";
+export type ScheduleMode = "manual" | "onSave" | "interval" | "daily" | "weekly" | "monthly" | "cron";
 
 export interface Schedule {
   mode: ScheduleMode;
@@ -23,6 +23,18 @@ export interface Schedule {
   at?: string;
   /** weekly: days of the week, 0 = Sunday */
   days?: number[];
+  /** monthly: day of the month, 1-28, or -1 for the last day */
+  day?: number;
+  /** cron: a five-field expression ("minute hour day-of-month month day-of-week"), local time */
+  cron?: string;
+}
+
+/** Grandfather-father-son retention: how many of the newest backups to keep per period. */
+export interface Retention {
+  daily: number;
+  weekly: number;
+  monthly: number;
+  yearly: number;
 }
 
 export type Scope = "current" | "all";
@@ -38,6 +50,14 @@ export interface Destination {
   path: string;
   /** Keep this many backups per lab at the destination (0 = keep all). */
   keep: number;
+  /** Also keep the newest backup of each of the last N days/weeks/months/years (needs {date}). */
+  gfs?: Retention;
+  /** Compress backups (gzip). Missing on destinations made before this option: off. */
+  compress?: boolean;
+  /** Encrypt backups with the password kept in the secret store ("archivePassword"). */
+  encrypt?: boolean;
+  /** Read each backup back after uploading and check it, when the destination can. */
+  verify?: boolean;
   /** Skip a scheduled run when nothing changed since the last successful one. */
   skipUnchanged: boolean;
   /** Non-secret settings (host, bucket, folder, ...). Secrets live in the secret store. */
@@ -62,6 +82,8 @@ export interface StoredFile {
 /** What a provider must do. Paths are relative to the destination root and use "/". */
 export interface Provider {
   put(path: string, data: string): Promise<void>;
+  /** Reads a file back (for checking and restoring backups). Optional. */
+  get?(path: string): Promise<string>;
   /** Files directly inside a folder (names only). Optional: without it, retention is skipped. */
   list?(folder: string): Promise<StoredFile[]>;
   remove?(path: string): Promise<void>;

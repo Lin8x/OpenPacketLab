@@ -234,6 +234,25 @@
   </div>
 {/if}
 
+{#if app.passwordRequest}
+  {@const req = app.passwordRequest}
+  <div class="scrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+    <form onsubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("pw") as HTMLInputElement).value; app.passwordRequest = null; req.resolve(v); }}>
+      <h2 id="pw-title">Password</h2>
+      <p class="muted">{req.message}</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="field" style="width:100%" name="pw" type="password" autocomplete="current-password" aria-label="Password" autofocus />
+      <div class="foot">
+        <span style="flex:1"></span>
+        <button type="button" class="btn" onclick={() => { app.passwordRequest = null; req.resolve(null); }}>Cancel</button>
+        <button type="submit" class="btn primary">Open</button>
+      </div>
+    </form>
+    </div>
+  </div>
+{/if}
+
 <style>
   .scrim {
     position: fixed;

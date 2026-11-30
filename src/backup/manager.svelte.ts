@@ -1,6 +1,8 @@
 // Runs backups to every configured destination on its own schedule.
 import type { Destination, DestinationKind, RunRecord } from "./types";
-import { isDue, expandPath, nextRun, pruneList, retentionKey } from "./schedule";
+import { backupMatcher, isDue, expandPath, nextRun, pruneWithRetention, retentionKey } from "./schedule";
+import { archiveName, pack, unpack, type ArchiveOptions } from "./archive";
+import { validateProject } from "../engine/project";
 import { kindInfo, providerFor } from "./kinds";
 import { secrets } from "./env";
 
@@ -46,6 +48,13 @@ function saveJson(key: string, v: unknown) {
 async function hash(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s.replace(/"modified":"[^"]*"/, "")));
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Throws unless the backup file turns back into exactly the lab, and the lab loads. */
+async function checkRestores(file: string, lab: string, password?: string | null) {
+  const back = await unpack(file, password);
+  if (back !== lab) throw new Error("The backup didn't match the lab after packing it, so it wasn't sent.");
+  validateProject(JSON.parse(back));
 }
 
 class BackupManager {
@@ -102,6 +111,9 @@ class BackupManager {
       path: "{name}/{name}_{datetime}.opl",
       keep: 30,
       skipUnchanged: true,
+      compress: true,
+      encrypt: false,
+      verify: true,
       settings,
       created: Date.now(),
     };
@@ -184,21 +196,34 @@ class BackupManager {
         st.lastRun = time;
         st.failures = 0;
       } else {
+        const opts = await this.archiveOptions(d);
         const provider = await providerFor(d);
         const files: string[] = [];
         let bytes = 0;
+        let verified = 0;
+        const gfs = d.gfs && d.gfs.daily + d.gfs.weekly + d.gfs.monthly + d.gfs.yearly > 0 ? d.gfs : undefined;
         for (const lab of labs) {
-          const path = expandPath(d.path || "{name}_{datetime}.opl", { name: lab.name, id: lab.id, time });
-          await provider.put(path, lab.data);
+          const data = await pack(lab.data, opts);
+          // Integrity check and a dry-run restore before anything is sent.
+          await checkRestores(data, lab.data, opts.password);
+          const template = archiveName(d.path || "{name}_{datetime}.opl", opts);
+          const path = expandPath(template, { name: lab.name, id: lab.id, time });
+          await provider.put(path, data);
+          if (d.verify !== false && provider.get) {
+            const back = await provider.get(path);
+            if (back !== data) throw new Error(`${path} was uploaded, but reading it back gave different contents. The destination may be full or changing files.`);
+            verified++;
+          }
           files.push(path);
-          bytes += lab.data.length;
-          if (d.keep > 0 && provider.list && provider.remove) {
+          bytes += data.length;
+          if ((d.keep > 0 || gfs) && provider.list && provider.remove) {
             const { folder } = retentionKey(path);
             const names = (await provider.list(folder)).map((f) => f.name);
-            for (const old of pruneList(names, d.path, { name: lab.name, id: lab.id }, d.keep)) await provider.remove(folder ? `${folder}/${old}` : old);
+            for (const old of pruneWithRetention(names, template, { name: lab.name, id: lab.id }, d.keep, gfs)) await provider.remove(folder ? `${folder}/${old}` : old);
           }
         }
-        rec = { destination: id, time, ok: true, message: files.length === 1 ? `Saved ${files[0]}` : `Saved ${files.length} labs`, files, bytes, trigger };
+        const check = verified === files.length ? ", read back and checked" : ", checked before sending";
+        rec = { destination: id, time, ok: true, message: (files.length === 1 ? `Saved ${files[0]}` : `Saved ${files.length} labs`) + check, files, bytes, trigger };
         st.lastRun = time;
         st.lastSuccess = time;
         st.lastHash = digest;
@@ -216,6 +241,34 @@ class BackupManager {
     this.running = rest;
     this.onResult?.(d, rec);
     return rec;
+  }
+
+  private async archiveOptions(d: Destination): Promise<ArchiveOptions> {
+    const password = d.encrypt ? await secrets.get(d.id, "archivePassword") : null;
+    if (d.encrypt && !password) throw new Error("This destination encrypts backups but has no password. Edit it and set one.");
+    return { compress: !!d.compress, password };
+  }
+
+  /** Destinations whose last runs failed (for a reminder that stays until they work again). */
+  get failing(): Destination[] {
+    return this.destinations.filter((d) => d.enabled && this.state(d.id).failures >= 2);
+  }
+
+  /** Reads the newest backup of a lab back from a destination and checks that it restores. */
+  async checkLatest(id: string, lab: { id: string; name: string }): Promise<string> {
+    const d = this.destinations.find((x) => x.id === id);
+    if (!d) throw new Error("No such destination.");
+    const provider = await providerFor(d);
+    if (!provider.get || !provider.list) throw new Error(`${kindInfo(d.kind).label} destinations can't be read back from the app yet.`);
+    const opts = await this.archiveOptions(d);
+    const template = archiveName(d.path || "{name}_{datetime}.opl", opts);
+    const { folder } = retentionKey(expandPath(template, { name: lab.name, id: lab.id, time: Date.now() }));
+    const mine = (await provider.list(folder)).map((f) => f.name).filter(backupMatcher(template, lab)).sort();
+    const newest = mine.at(-1);
+    if (!newest) throw new Error("There's no backup of this lab there yet.");
+    const text = await unpack(await provider.get(folder ? `${folder}/${newest}` : newest), opts.password);
+    const p = validateProject(JSON.parse(text));
+    return `${newest} restores: “${p.name}”, ${p.devices.length} devices, ${p.links.length} links.`;
   }
 
   async runAll() {

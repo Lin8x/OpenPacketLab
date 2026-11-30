@@ -64,7 +64,12 @@
 
     // Scheduled backups to external destinations.
     backupManager.onResult = (d, r) => {
-      if (!r.ok) app.toast(`Backup to ${d.name} failed. ${r.message}`, "error");
+      if (!r.ok) {
+        app.toast(`Backup to ${d.name} failed. ${r.message}`, "error");
+        // The second failure in a row also gets a system notification, if the user allowed them.
+        if (backupManager.state(d.id).failures === 2 && typeof Notification !== "undefined" && Notification.permission === "granted")
+          new Notification("OpenPacketLab backup failing", { body: `Backups to ${d.name} failed twice. ${r.message}`.slice(0, 200), tag: `backup-${d.id}` });
+      }
       else if (r.trigger === "manual" && r.files) app.toast(`Backed up to ${d.name}`, "success");
     };
     backupManager.start({

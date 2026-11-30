@@ -80,6 +80,12 @@ pub fn backup_folder_write(path: String, contents: String) -> Res<()> {
 }
 
 #[tauri::command]
+pub fn backup_folder_read(path: String) -> Res<String> {
+    let p = check_path(&path)?;
+    std::fs::read_to_string(&p).map_err(err("Reading the backup"))
+}
+
+#[tauri::command]
 pub fn backup_folder_list(path: String) -> Res<Vec<String>> {
     let p = check_path(&path)?;
     let Ok(rd) = std::fs::read_dir(&p) else {

@@ -48,6 +48,9 @@ export function webdavProvider(c: WebDavConfig): Provider {
       }
       return out;
     },
+    async get(path) {
+      return (await checkOk(await httpFetch(urlOf(path), { headers: auth }), "Reading the backup")).text();
+    },
     async remove(path) {
       await checkOk(await httpFetch(urlOf(path), { method: "DELETE", headers: auth }), "Deleting an old backup");
     },

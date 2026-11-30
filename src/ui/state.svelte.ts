@@ -425,6 +425,14 @@ class AppState {
     await backups.save(this.projectId, this.name, JSON.stringify(this.snapshot()), label);
   }
 
+  /** A password request shown as a sheet (see Sheets.svelte). */
+  passwordRequest = $state<{ message: string; resolve: (v: string | null) => void } | null>(null);
+
+  askPassword(message: string): Promise<string | null> {
+    this.passwordRequest?.resolve(null);
+    return new Promise((resolve) => (this.passwordRequest = { message, resolve }));
+  }
+
   toast(text: string, kind: Toast["kind"] = "info") {
     const t = { id: this.toastSeq++, text, kind };
     this.toasts = [...this.toasts, t];
