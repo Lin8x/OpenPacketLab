@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=OpenPacketLab
+GenericName=Network Simulator
+Comment=Build and simulate computer networks
+Exec=openpacketlab %F
+Icon=openpacketlab
+Terminal=false
+Categories=Education;Network;Science;
+MimeType=application/x-openpacketlab;
+Keywords=network;simulator;cisco;router;switch;ccna;
+StartupWMClass=openpacketlab

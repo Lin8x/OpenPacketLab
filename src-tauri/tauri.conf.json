@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OpenPacketLab",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "io.github.lin8x.openpacketlab",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -26,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {
@@ -56,6 +56,15 @@
         "description": "OpenPacketLab network project",
         "mimeType": "application/x-openpacketlab",
         "role": "Editor"
+      },
+      {
+        "ext": [
+          "oplbackup"
+        ],
+        "name": "OpenPacketLab Backup",
+        "description": "Compressed or encrypted OpenPacketLab backup",
+        "mimeType": "application/x-openpacketlab-backup",
+        "role": "Viewer"
       }
     ],
     "linux": {
@@ -76,6 +85,15 @@
       },
       "wix": {
         "language": "en-US"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

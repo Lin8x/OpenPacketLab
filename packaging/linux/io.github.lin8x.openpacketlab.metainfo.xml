@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lin8x.openpacketlab</id>
+  <name>OpenPacketLab</name>
+  <summary>Build and simulate computer networks</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.lin8x"><name>OpenPacketLab contributors</name></developer>
+  <description>
+    <p>OpenPacketLab is a free, open-source network simulator for learning and teaching networking. Build topologies with routers, switches, PCs and servers, configure them through an IOS-style command line or a settings panel, and watch every frame move through the network in simulation mode.</p>
+    <p>No account and no sign-in. Your labs stay on your computer.</p>
+  </description>
+  <launchable type="desktop-id">io.github.lin8x.openpacketlab.desktop</launchable>
+  <url type="homepage">https://github.com/Lin8x/OpenPacketLab</url>
+  <url type="bugtracker">https://github.com/Lin8x/OpenPacketLab/issues</url>
+  <content_rating type="oars-1.1"/>
+  <categories><category>Education</category><category>Network</category></categories>
+  <releases>
+    <release version="0.1.0" date="2026-12-01"/>
+  </releases>
+</component>

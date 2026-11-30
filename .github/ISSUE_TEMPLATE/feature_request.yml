@@ -1,0 +1,21 @@
+name: An idea
+description: A protocol, command, device or feature you'd like.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?
+      description: A lab, a course, an exam topic...
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: Commands and their output on real equipment, if it's about the CLI.
+      render: text

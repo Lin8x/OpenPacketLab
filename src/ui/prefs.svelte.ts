@@ -1,5 +1,7 @@
 // User preferences, stored locally.
 
+import { UPDATE_DEFAULTS, type UpdatePrefs } from "../update/schedule";
+
 const KEY = "openpacketlab.prefs";
 
 interface Prefs {
@@ -14,6 +16,10 @@ interface Prefs {
   terminalFontSize: number;
   accent: string;
   recent: { name: string; path: string; time: number }[];
+  updates: UpdatePrefs;
+  /** Mobile: only run scheduled backups and sync on Wi-Fi / while charging. */
+  mobileWifiOnly: boolean;
+  mobileChargingOnly: boolean;
 }
 
 const defaults: Prefs = {
@@ -28,17 +34,21 @@ const defaults: Prefs = {
   terminalFontSize: 13,
   accent: "blue",
   recent: [],
+  updates: { ...UPDATE_DEFAULTS },
+  mobileWifiOnly: false,
+  mobileChargingOnly: false,
 };
 
 function load(): Prefs {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return { ...defaults, ...stored, updates: { ...UPDATE_DEFAULTS, ...stored.updates } };
   } catch {
-    return { ...defaults };
+    return { ...defaults, updates: { ...UPDATE_DEFAULTS } };
   }
 }
 
-export const prefs = $state<Prefs>(typeof localStorage === "undefined" ? { ...defaults } : load());
+export const prefs = $state<Prefs>(typeof localStorage === "undefined" ? { ...defaults, updates: { ...UPDATE_DEFAULTS } } : load());
 
 export function savePrefs() {
   try {

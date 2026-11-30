@@ -1,0 +1,15 @@
+# Caddy gets and renews the HTTPS certificate by itself.
+# Run with OPL_TRUSTED_PROXIES set to Caddy's address (e.g. the Docker network, 172.16.0.0/12).
+lab.example.com {
+	encode zstd gzip
+	reverse_proxy openpacketlab:8080
+}
+
+# With single sign-on through Authelia (forward auth). Set OPL_AUTH_HEADER=Remote-User.
+# lab.example.com {
+# 	forward_auth authelia:9091 {
+# 		uri /api/authz/forward-auth
+# 		copy_headers Remote-User
+# 	}
+# 	reverse_proxy openpacketlab:8080
+# }

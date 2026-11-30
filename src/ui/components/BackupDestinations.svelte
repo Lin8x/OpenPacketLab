@@ -1,7 +1,7 @@
 <script lang="ts">
   import { backupManager as bm } from "../../backup/manager.svelte";
   import { KINDS, kindInfo } from "../../backup/kinds";
-  import { describeSchedule } from "../../backup/schedule";
+  import { cronError, cronNext, describeSchedule } from "../../backup/schedule";
   import { isDesktop, secrets } from "../../backup/env";
   import { OAUTH, credentialsFor, isSignedIn, signIn, signOut, desktopRedirect, browserRedirect } from "../../backup/oauth";
   import { canPickFolder, saveDirHandle } from "../../backup/providers/native";
@@ -34,6 +34,9 @@
   let signedIn = $state(false);
   let signingIn = $state(false);
   let showAdvanced = $state(false);
+  let passwordAgain = $state("");
+  let checking = $state(false);
+  let checkResult = $state<{ ok: boolean; message: string } | null>(null);
   let now = $state(Date.now());
 
   $effect(() => {
@@ -59,7 +62,10 @@
     showAdvanced = false;
     const s: Record<string, string> = {};
     for (const f of kindInfo(d.kind).fields) if (f.secret) s[f.key] = await secrets.get(d.id, f.key);
+    s.archivePassword = await secrets.get(d.id, "archivePassword");
     draftSecrets = s;
+    passwordAgain = s.archivePassword;
+    checkResult = null;
     signedIn = kindInfo(d.kind).oauth ? await isSignedIn(d.id) : false;
     view = "edit";
   }
@@ -75,7 +81,12 @@
 
   async function save() {
     if (!draft) return;
+    if (draft.encrypt && !draftSecrets.archivePassword) return app.toast("Set a password for encrypted backups, or turn encryption off.", "error");
+    if (draft.encrypt && draftSecrets.archivePassword !== passwordAgain) return app.toast("The two passwords don't match.", "error");
+    if (draft.schedule.mode === "cron" && cronError(draft.schedule.cron ?? "")) return app.toast(`The cron schedule isn't valid: ${cronError(draft.schedule.cron ?? "")}`, "error");
     await persistSecrets();
+    // So a backup that keeps failing can tell you even when the app is in the background.
+    if (draft.schedule.mode !== "manual" && typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission().catch(() => {});
     bm.save(draft);
     app.toast(`Saved “${draft.name}”`, "success");
     view = "list";
@@ -89,6 +100,37 @@
     await persistSecrets();
     testResult = await bm.test(draft);
     testing = false;
+  }
+
+  async function checkLatest() {
+    if (!draft) return;
+    checking = true;
+    checkResult = null;
+    try {
+      await persistSecrets();
+      if (!bm.destinations.some((x) => x.id === draft!.id)) throw new Error("Add the destination and back up once first.");
+      const lab = { id: app.projectId, name: app.name };
+      checkResult = { ok: true, message: await bm.checkLatest(draft.id, lab) };
+    } catch (e) {
+      checkResult = { ok: false, message: (e as Error).message };
+    }
+    checking = false;
+  }
+
+  /** Common setups in one click. */
+  const PRESETS: { label: string; title: string; apply: (d: Destination) => void }[] = [
+    { label: "Nightly", title: "Every night at 2:00, keep 30", apply: (d) => ((d.schedule = { mode: "daily", at: "02:00" }), (d.keep = 30), (d.gfs = undefined)) },
+    { label: "Hourly with history", title: "Every hour; keep 24, plus one a day for a week, a week for a month, a month for a year", apply: (d) => ((d.schedule = { mode: "interval", every: 60 }), (d.keep = 24), (d.gfs = { daily: 7, weekly: 4, monthly: 12, yearly: 0 })) },
+    { label: "Weekly archive", title: "Sundays at 3:00; keep one a week for 2 months, a month for 2 years, and one per year", apply: (d) => ((d.schedule = { mode: "weekly", days: [0], at: "03:00" }), (d.keep = 4), (d.gfs = { daily: 0, weekly: 8, monthly: 24, yearly: 10 })) },
+    { label: "Every save", title: "Each time you save, keep 50", apply: (d) => ((d.schedule = { mode: "onSave" }), (d.keep = 50), (d.gfs = undefined)) },
+  ];
+
+  function gfsValue(k: "daily" | "weekly" | "monthly" | "yearly") {
+    return draft?.gfs?.[k] ?? 0;
+  }
+  function setGfs(k: "daily" | "weekly" | "monthly" | "yearly", v: number) {
+    if (!draft) return;
+    draft.gfs = { daily: 0, weekly: 0, monthly: 0, yearly: 0, ...draft.gfs, [k]: Math.max(0, Math.min(999, Math.round(v) || 0)) };
   }
 
   async function doSignIn() {
@@ -268,6 +310,9 @@
   </div>
 
   <div class="section-title">Schedule</div>
+  <div class="presets" role="group" aria-label="Presets">
+    {#each PRESETS as p}<button class="btn" title={p.title} onclick={() => p.apply(draft!)}>{p.label}</button>{/each}
+  </div>
   <div class="group">
     <div class="row">
       <span class="label">Back up</span>
@@ -275,6 +320,8 @@
         <option value="interval">Every…</option>
         <option value="daily">Daily</option>
         <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+        <option value="cron">Custom (cron)</option>
         <option value="onSave">When I save</option>
         <option value="manual">Only manually</option>
       </select>
@@ -283,9 +330,27 @@
       <div class="row">
         <span class="label">Interval</span>
         <select class="field" bind:value={draft.schedule.every}>
-          {#each [[5, "5 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "hour"], [120, "2 hours"], [360, "6 hours"], [720, "12 hours"], [1440, "day"]] as [v, l]}<option value={v}>{l}</option>{/each}
+          {#each [[5, "5 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "hour"], [120, "2 hours"], [360, "6 hours"], [720, "12 hours"], [1440, "day"], [2880, "2 days"], [10080, "week"], [20160, "2 weeks"], [43200, "30 days"]] as [v, l]}<option value={v}>{l}</option>{/each}
         </select>
       </div>
+    {/if}
+    {#if draft.schedule.mode === "monthly"}
+      <div class="row">
+        <span class="label">On day</span>
+        <select class="field" bind:value={draft.schedule.day}>
+          {#each Array.from({ length: 28 }, (_, i) => i + 1) as v}<option value={v}>{v}</option>{/each}
+          <option value={-1}>Last day</option>
+        </select>
+      </div>
+    {/if}
+    {#if draft.schedule.mode === "cron"}
+      {@const bad = cronError(draft.schedule.cron ?? "")}
+      {@const nxt = bad ? null : cronNext(draft.schedule.cron ?? "", Date.now())}
+      <div class="row tall">
+        <label class="label" for="cron">Cron schedule<br /><span class="muted small">minute hour day month weekday, in local time. Example: 30 1 * * 1-5 (1:30 on weekdays)</span></label>
+        <input id="cron" class="field mono" placeholder="0 2 * * *" bind:value={draft.schedule.cron} aria-invalid={!!bad} />
+      </div>
+      <div class="row"><span class="small" class:badc={!!bad}>{bad ? bad : nxt ? `Next: ${new Date(nxt).toLocaleString()}` : "Never runs"}</span></div>
     {/if}
     {#if draft.schedule.mode === "weekly"}
       <div class="row">
@@ -295,7 +360,7 @@
         </div>
       </div>
     {/if}
-    {#if draft.schedule.mode === "daily" || draft.schedule.mode === "weekly"}
+    {#if draft.schedule.mode === "daily" || draft.schedule.mode === "weekly" || draft.schedule.mode === "monthly"}
       <div class="row"><span class="label">At</span><input class="field" type="time" bind:value={draft.schedule.at} /></div>
     {/if}
     <div class="row">
@@ -308,10 +373,34 @@
     <div class="row">
       <span class="label">Keep</span>
       <select class="field" bind:value={draft.keep}>
-        {#each [[5, "5 latest per lab"], [10, "10 latest per lab"], [30, "30 latest per lab"], [100, "100 latest per lab"], [0, "Everything"]] as [v, l]}<option value={v}>{l}</option>{/each}
+        {#each [...new Set([5, 10, 30, 100, draft.keep])].filter((v) => v > 0).sort((a, b) => a - b) as v}<option value={v}>{v} latest per lab</option>{/each}
+        <option value={0}>{draft.gfs ? "Only what's below" : "Everything"}</option>
       </select>
     </div>
+    <div class="row tall">
+      <span class="label">Also keep the newest one of each<br /><span class="muted small">Older backups are thinned out. Needs {"{date}"} or {"{datetime}"} in the file name.</span></span>
+      <div class="gfs">
+        {#each [["daily", "days"], ["weekly", "weeks"], ["monthly", "months"], ["yearly", "years"]] as [k, l]}
+          <label><input class="field num" style="width:64px" type="number" min="0" max="999" value={gfsValue(k as "daily")} oninput={(e) => setGfs(k as "daily", +e.currentTarget.value)} /> {l}</label>
+        {/each}
+      </div>
+    </div>
     <div class="row"><span class="label">Skip when nothing changed</span><input type="checkbox" class="switch" bind:checked={draft.skipUnchanged} /></div>
+  </div>
+
+  <div class="section-title">Protection</div>
+  <div class="group">
+    <div class="row"><span class="label">Compress<br /><span class="muted small">Smaller files (.oplbackup). Off keeps plain .opl files you can open anywhere.</span></span><input type="checkbox" class="switch" checked={!!draft.compress} onchange={(e) => (draft!.compress = e.currentTarget.checked)} /></div>
+    <div class="row"><span class="label">Encrypt<br /><span class="muted small">AES-256 with a key made from your password (Argon2id). Without the password, nobody can open these backups, including you.</span></span><input type="checkbox" class="switch" checked={!!draft.encrypt} onchange={(e) => (draft!.encrypt = e.currentTarget.checked)} /></div>
+    {#if draft.encrypt}
+      <div class="row"><label class="label" for="arch-pw">Password</label><input id="arch-pw" class="field" type="password" autocomplete="new-password" bind:value={draftSecrets.archivePassword} /></div>
+      <div class="row"><label class="label" for="arch-pw2">Password again</label><input id="arch-pw2" class="field" type="password" autocomplete="new-password" bind:value={passwordAgain} /></div>
+    {/if}
+    <div class="row"><span class="label">Read back and check each backup<br /><span class="muted small">Every backup is also checked before it's sent.</span></span><input type="checkbox" class="switch" checked={draft.verify !== false} onchange={(e) => (draft!.verify = e.currentTarget.checked)} /></div>
+    <div class="row">
+      <button class="btn" disabled={checking || isNew} onclick={checkLatest}>{checking ? "Checking…" : "Check the latest backup of this lab"}</button>
+      {#if checkResult}<span class="small" class:okc={checkResult.ok} class:badc={!checkResult.ok}><Icon name={checkResult.ok ? "check" : "warning"} size={14} />{checkResult.message}</span>{/if}
+    </div>
   </div>
 
   <button class="btn plain disclose" onclick={() => (showAdvanced = !showAdvanced)}><Icon name={showAdvanced ? "chevronDown" : "chevronRight"} size={14} />Advanced</button>
@@ -355,6 +444,24 @@
 {/if}
 
 <style>
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .gfs {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px 14px;
+    flex: 0 0 auto;
+  }
+  .gfs label {
+    white-space: nowrap;
+  }
+  .gfs .num {
+    width: 56px;
+  }
   .foot {
     display: flex;
     gap: 8px;

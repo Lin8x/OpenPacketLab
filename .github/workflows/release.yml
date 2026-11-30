@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v1.2.3 (or run `npm run opl -- release 1.2.3`) to build and publish everything.
+# Push a tag like v1.2.3 (./scripts/release.sh does this) to build, sign and publish everything.
+# Tags with a suffix (v1.3.0-beta.1) are published as pre-releases for the beta update channel.
 on:
   push:
     tags: ["v*"]
@@ -13,6 +14,11 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write # keyless cosign signatures and build attestations
+  attestations: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
 
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -23,54 +29,50 @@ env:
   VITE_DROPBOX_CLIENT_ID: ${{ vars.DROPBOX_CLIENT_ID }}
 
 jobs:
-  create-release:
+  prepare:
+    name: Check keys and version
     runs-on: ubuntu-latest
     outputs:
-      id: ${{ steps.release.outputs.id }}
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-      - id: version
-        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-      - name: Release notes from CHANGELOG.md
-        run: node scripts/opl.mjs notes "${TAG#v}" > notes.md
-      - id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - id: v
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --draft --notes-file notes.md
-          else
-            gh release create "$TAG" --draft --title "OpenPacketLab $TAG" --notes-file notes.md
-          fi
-          echo "id=$(gh release view "$TAG" --json databaseId -q .databaseId)" >> "$GITHUB_OUTPUT"
+          V="${TAG#v}"
+          [[ "$V" == "$(node -p 'require("./package.json").version')" ]] || { echo "::error::Tag $TAG doesn't match package.json"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          [[ "$V" == *-* ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+      - name: Release keys are set up
+        env:
+          GPG: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          UPDATER: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          ANDROID: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          missing=0
+          [[ -n "$ANDROID" ]] || { echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Run ./scripts/keys.sh"; missing=1; }
+          grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' docs/android-cert.sha256 || { echo "::error::docs/android-cert.sha256 is missing. Commit the files keys.sh wrote."; missing=1; }
+          [[ -n "$GPG" ]] || { echo "::error::RELEASE_GPG_PRIVATE_KEY is not set. Run ./scripts/keys.sh"; missing=1; }
+          [[ -n "$UPDATER" ]] || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set. Run ./scripts/keys.sh"; missing=1; }
+          grep -q "BEGIN PGP PUBLIC KEY BLOCK" docs/release-key.asc || { echo "::error::docs/release-key.asc has no key. Commit the files keys.sh wrote."; missing=1; }
+          grep -Eq '^[0-9A-F]{40}$' docs/release-key.fingerprint || { echo "::error::docs/release-key.fingerprint is missing. Commit the files keys.sh wrote."; missing=1; }
+          [[ -s src-tauri/updater.pub ]] || { echo "::error::src-tauri/updater.pub is empty. Commit the files keys.sh wrote."; missing=1; }
+          exit $missing
 
   desktop:
-    needs: create-release
+    needs: prepare
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: macOS (Apple silicon + Intel, universal)
-            os: macos-latest
-            args: --target universal-apple-darwin
-            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
-          - name: Linux x86_64 (deb, rpm, AppImage)
-            os: ubuntu-22.04
-            args: ""
-          - name: Linux arm64 (deb, rpm, AppImage)
-            os: ubuntu-22.04-arm
-            args: ""
-          - name: Windows x64 (msi, exe)
-            os: windows-latest
-            args: ""
-          - name: Windows arm64 (exe)
-            os: windows-latest
-            args: --target aarch64-pc-windows-msvc --bundles nsis
-            rust-targets: aarch64-pc-windows-msvc
+          - { name: macOS universal, os: macos-latest, target: universal-apple-darwin, rust-targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+          - { name: Linux x86_64, os: ubuntu-22.04 }
+          - { name: Linux aarch64, os: ubuntu-22.04-arm }
+          - { name: Windows x64, os: windows-latest }
+          - { name: Windows arm64, os: windows-latest, target: aarch64-pc-windows-msvc, rust-targets: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +82,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf rpm
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -91,25 +93,37 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          key: ${{ matrix.target }}
       - run: npm ci
-      - run: npm test
-      - uses: tauri-apps/tauri-action@v1
+      - name: Build, bundle and sign
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          # Optional code signing. Leave the secrets unset for unsigned (ad-hoc on macOS) builds.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Optional macOS Developer ID signing and notarization. Unset: ad-hoc signed.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node scripts/release-assets.mjs bundle --out release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          tar -tzf release/OpenPacketLab-Linux-*.tar.gz | grep -q OpenPacketLab/openpacketlab
+          dpkg-deb -I release/OpenPacketLab-Linux-*.deb >/dev/null
+          rpm -qip release/OpenPacketLab-Linux-*.rpm >/dev/null
+          tests/release/installer.test.sh release
+      - uses: actions/upload-artifact@v7
         with:
-          releaseId: ${{ needs.create-release.outputs.id }}
-          args: ${{ matrix.args }}
+          name: desktop-${{ matrix.os }}-${{ matrix.target || 'native' }}
+          path: release/*
+          if-no-files-found: error
 
   web:
-    needs: create-release
-    name: Web build (self-hosting zip)
+    needs: prepare
+    name: Web build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -120,18 +134,108 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci && npm run build
-      - name: Upload
+      - run: mkdir release && (cd dist && zip -9 -qr ../release/OpenPacketLab-web.zip .)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: release/*
+
+  android:
+    needs: prepare
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+      - run: npm ci
+      - name: Build and sign with the release keystore
         env:
-          GH_TOKEN: ${{ github.token }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          V="${TAG#v}"
-          (cd dist && zip -qr "../OpenPacketLab_${V}_web.zip" .)
-          gh release upload "$TAG" "OpenPacketLab_${V}_web.zip" --clobber
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/android.sh
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - name: The APK carries the official certificate
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          got="$("$bt/apksigner" verify --print-certs release/OpenPacketLab.apk | awk -F': ' '/SHA-256 digest/ {print toupper($2); exit}')"
+          [[ "$got" == "$(tr -d ':\n' < docs/android-cert.sha256)" ]] || { echo "::error::APK certificate $got doesn't match docs/android-cert.sha256"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: release/OpenPacketLab.apk
+
+  ios:
+    needs: prepare
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios
+      - run: npm ci
+      - run: ./scripts/ios.sh ipa
+      - run: ./scripts/ios.sh xcode
+      - name: The Xcode zip builds cleanly with signing disabled
+        run: ./scripts/ios.sh check-xcode
+      - name: TestFlight (when Apple secrets exist)
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          if [[ -z "$IOS_CERTIFICATE_P12" || -z "$ASC_KEY" ]]; then
+            echo "::notice::Apple secrets not set: the .ipa is unsigned for AltStore / SideStore. See docs/building.md to enable TestFlight."
+            exit 0
+          fi
+          ./scripts/ios.sh testflight
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: |
+            release/OpenPacketLab-iOS.ipa
+            release/OpenPacketLab-iOS-Xcode.zip
 
   docker:
-    needs: create-release
-    name: Container image (ghcr.io)
+    needs: prepare
+    name: Container image
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -147,43 +251,93 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository_owner }}/openpacketlab
+          flavor: latest=false
           tags: |
             type=semver,pattern={{version}},value=${{ env.TAG }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }},enable=${{ needs.prepare.outputs.prerelease == 'false' }}
+            type=raw,value=latest,enable=${{ needs.prepare.outputs.prerelease == 'false' }}
+            type=raw,value=beta
+      - id: push
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
           platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6,linux/386,linux/ppc64le,linux/s390x
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image (keyless, GitHub OIDC)
+        run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/openpacketlab@${{ steps.push.outputs.digest }}"
 
   publish:
-    needs: [create-release, desktop, web, docker]
-    name: Publish release and package manifests
+    needs: [prepare, desktop, web, android, ios, docker]
+    name: Sign and publish the release
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.create-release.outputs.version }}
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
-      - name: Download release assets
-        run: gh release download "$TAG" --dir assets --pattern '*'
-      - name: Checksums
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Installers and metadata
         run: |
-          (cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release upload "$TAG" assets/SHA256SUMS.txt --clobber
+          fpr="$(tr -d ' \n' < docs/release-key.fingerprint)"
+          sed "s/__RELEASE_FINGERPRINT__/$fpr/" scripts/install.sh > assets/install.sh
+          sed "s/__RELEASE_FINGERPRINT__/$fpr/" scripts/install.ps1 > assets/install.ps1
+          cp packaging/linux/io.github.lin8x.openpacketlab.metainfo.xml assets/
+          node scripts/opl.mjs notes "$VERSION" > notes.md
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: assets/OpenPacketLab-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: latest.json, BINARIES.sha256 and SHA256SUMS
+        run: node scripts/release-assets.mjs metadata --version "$VERSION" --dir assets --notes notes.md
+      - name: Sign SHA256SUMS with the release key
+        env:
+          KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          PASS: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s' "$KEY" | gpg --batch --import
+          fpr="$(tr -d ' \n' < docs/release-key.fingerprint)"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --local-user "$fpr" --armor --detach-sign -o assets/SHA256SUMS.asc assets/SHA256SUMS
+          gpg --verify assets/SHA256SUMS.asc assets/SHA256SUMS
+          (cd assets && sha256sum -c SHA256SUMS)
+          rm -rf "$GNUPGHOME"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: assets/*
+      - name: Create the GitHub release
+        run: |
+          pre=""; latest="--latest"
+          [[ "${{ needs.prepare.outputs.prerelease }}" == true ]] && { pre="--prerelease"; latest="--latest=false"; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+            gh release edit "$TAG" --notes-file notes.md --draft=false $pre $latest
+          else
+            gh release create "$TAG" assets/* --title "OpenPacketLab $TAG" --notes-file notes.md --verify-tag $pre $latest
+          fi
       - name: Render package manifests
         run: node scripts/opl.mjs manifests "$VERSION" --assets assets
-      - name: Publish the release
-        run: gh release edit "$TAG" --draft=false --latest
-      - name: Commit updated manifests to main
+      - name: Commit updated manifests and the AltStore source to main
+        if: needs.prepare.outputs.prerelease == 'false'
         run: |
+          git fetch origin main && git checkout -B main origin/main
+          node scripts/opl.mjs manifests "$VERSION" --assets assets
+          node scripts/release-assets.mjs altstore --version "$VERSION" --dir assets --notes notes.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packaging
@@ -194,7 +348,8 @@ jobs:
           path: packaging/dist
 
   homebrew:
-    needs: publish
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.prerelease == 'false'
     name: Homebrew tap
     runs-on: ubuntu-latest
     env:
@@ -220,7 +375,8 @@ jobs:
         run: echo "::notice::Set the HOMEBREW_TAP_TOKEN secret to update the Homebrew tap automatically."
 
   aur:
-    needs: publish
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.prerelease == 'false'
     name: AUR (openpacketlab-bin)
     runs-on: ubuntu-latest
     env:
@@ -243,7 +399,8 @@ jobs:
         run: echo "::notice::Set the AUR_SSH_KEY secret to publish openpacketlab-bin to the AUR."
 
   winget:
-    needs: publish
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.prerelease == 'false'
     name: winget
     runs-on: windows-latest
     env:
@@ -253,14 +410,15 @@ jobs:
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: Lin8x.OpenPacketLab
-          installers-regex: '_x64_en-US\.msi$|_arm64-setup\.exe$'
+          installers-regex: 'Windows-x64\.msi$|Windows-arm64-setup\.exe$'
           release-tag: ${{ env.TAG }}
           token: ${{ secrets.WINGET_TOKEN }}
       - if: env.WINGET_TOKEN == ''
         run: echo "::notice::Set the WINGET_TOKEN secret to submit releases to winget-pkgs."
 
   chocolatey:
-    needs: publish
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.prerelease == 'false'
     name: Chocolatey
     runs-on: windows-latest
     env:

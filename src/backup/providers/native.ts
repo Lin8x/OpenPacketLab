@@ -9,6 +9,7 @@ export function folderProvider(root: string): Provider {
   const full = (p: string) => (p ? `${root.replace(/[\\/]+$/, "")}/${p}` : root);
   return {
     put: (path, data) => native("backup_folder_write", { path: full(path), contents: data }),
+    get: (path) => native<string>("backup_folder_read", { path: full(path) }),
     list: async (folder) => (await native<string[]>("backup_folder_list", { path: full(folder) })).map((name) => ({ name })),
     remove: (path) => native("backup_folder_remove", { path: full(path) }),
     test: async () => {
@@ -81,6 +82,12 @@ function browserFolderProvider(key: string): Provider {
       const w = await f.createWritable();
       await w.write(data);
       await w.close();
+    },
+    async get(path) {
+      const [d, name] = split(path);
+      const h = await dir(d, false);
+      if (!h) throw new Error(`${path} isn't there.`);
+      return (await (await h.getFileHandle(name)).getFile()).text();
     },
     async list(folder) {
       const h = await dir(folder, false);

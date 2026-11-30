@@ -1,4 +1,5 @@
 mod backup;
+mod update;
 
 use std::sync::Mutex;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -22,11 +23,14 @@ fn startup_file(state: tauri::State<StartupFile>) -> Option<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    update::cleanup();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_opl_native::init())
+        .manage(update::Staged::default())
         .manage(StartupFile(Mutex::new(project_arg(std::env::args()))))
         .invoke_handler(tauri::generate_handler![
             startup_file,
@@ -34,6 +38,7 @@ pub fn run() {
             backup::secrets_save,
             backup::backup_folder_write,
             backup::backup_folder_list,
+            backup::backup_folder_read,
             backup::backup_folder_remove,
             backup::backup_sftp_test,
             backup::backup_sftp_put,
@@ -49,7 +54,26 @@ pub fn run() {
             backup::backup_rclone_test,
             backup::oauth_listen,
             backup::oauth_wait,
+            update::update_install_info,
+            update::update_check,
+            update::update_download,
+            update::update_install,
+            update::update_run_command,
+            update::update_restart,
+            update::update_open_terminal,
+            update::update_verify_self,
+            update::update_snapshot_save,
+            update::update_snapshot_load,
         ]);
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(mobile)]
+    let builder = builder.setup(|app| {
+        use tauri_plugin_opl_native::NativeExt;
+        update::set_mobile_source(&app.native().install_source().unwrap_or_default());
+        Ok(())
+    });
 
     let app = builder
         .build(tauri::generate_context!())

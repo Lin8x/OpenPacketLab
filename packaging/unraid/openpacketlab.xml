@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!-- Unraid Community Applications template. Add the URL of this file under Docker > Template repositories. -->
+<Container version="2">
+  <Name>OpenPacketLab</Name>
+  <Repository>ghcr.io/lin8x/openpacketlab:latest</Repository>
+  <Registry>https://github.com/Lin8x/OpenPacketLab/pkgs/container/openpacketlab</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Lin8x/OpenPacketLab/issues</Support>
+  <Project>https://github.com/Lin8x/OpenPacketLab</Project>
+  <Overview>Open-source network simulator and teaching lab in the browser. Optional sync of your labs between devices. No account required to use the app.</Overview>
+  <Category>Tools: Network:Other Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/packaging/unraid/openpacketlab.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png</Icon>
+  <ExtraParams>--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true</ExtraParams>
+  <Config Name="Web UI port" Target="8080" Default="8080" Mode="tcp" Description="Port for the web app" Type="Port" Display="always" Required="true">8080</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/openpacketlab" Mode="rw" Description="Accounts and synced labs. Owned by UID 65532." Type="Path" Display="always" Required="true">/mnt/user/appdata/openpacketlab</Config>
+  <Config Name="Sync" Target="OPL_SYNC" Default="true" Description="Sync labs between your devices through this server" Type="Variable" Display="always" Required="false">true</Config>
+  <Config Name="Sign-ups" Target="OPL_SIGNUP" Default="first|open|closed" Description="first: only the first account (the admin)" Type="Variable" Display="always" Required="false">first</Config>
+  <Config Name="Updates" Target="OPL_UPDATE" Default="notify|off" Description="Unraid updates containers itself; notify only shows new releases in the app" Type="Variable" Display="advanced" Required="false">notify</Config>
+</Container>

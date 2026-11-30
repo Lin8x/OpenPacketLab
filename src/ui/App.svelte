@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { sync } from "../sync/client.svelte";
   import { onMount } from "svelte";
   import { app } from "./state.svelte";
   import { prefs } from "./prefs.svelte";
   import { backups } from "./storage";
   import { onDesktopOpenFile } from "./platform";
   import { backupManager } from "../backup/manager.svelte";
+  import { updater } from "../update/updater.svelte";
+  import { logger } from "./log";
+  import { startBackground } from "./mobile";
   import { actions, deleteSelection, duplicateSelection, saveProject, openProject, openRecent, newProject, selectAll, zoom, zoomToFit } from "./actions";
   import Toolbar from "./components/Toolbar.svelte";
   import Library from "./components/Library.svelte";
@@ -60,7 +64,12 @@
 
     // Scheduled backups to external destinations.
     backupManager.onResult = (d, r) => {
-      if (!r.ok) app.toast(`Backup to ${d.name} failed. ${r.message}`, "error");
+      if (!r.ok) {
+        app.toast(`Backup to ${d.name} failed. ${r.message}`, "error");
+        // The second failure in a row also gets a system notification, if the user allowed them.
+        if (backupManager.state(d.id).failures === 2 && typeof Notification !== "undefined" && Notification.permission === "granted")
+          new Notification("OpenPacketLab backup failing", { body: `Backups to ${d.name} failed twice. ${r.message}`.slice(0, 200), tag: `backup-${d.id}` });
+      }
       else if (r.trigger === "manual" && r.files) app.toast(`Backed up to ${d.name}`, "success");
     };
     backupManager.start({
@@ -81,6 +90,44 @@
         return out;
       },
     });
+
+    // Sync with the user's server, when they turned it on.
+    sync.start({
+      current: () => (app.net.devices.size ? { id: app.projectId, project: app.snapshot() } : null),
+      replace: (id, project) => {
+        const view = { ...app.view };
+        app.restore(project, true);
+        app.projectId = id;
+        app.view = view;
+        app.dirty = false;
+      },
+      notify: (text) => app.toast(text),
+    });
+
+    // In-app updates: migrations after an update, then scheduled checks.
+    updater.beforeInstall = async () => {
+      if (app.dirty && app.net.devices.size) {
+        await app.backupNow("Before updating");
+        if (app.filePath) await saveProject(false);
+      }
+      return true;
+    };
+    updater.start().then(() => {
+      const m = updater.migrated;
+      if (m?.rolledBack) app.toast(`The update couldn't convert your data, so it was restored. ${m.rolledBack}`, "error");
+      else if (m?.from && m.from !== __APP_VERSION__) app.toast(`Updated to ${__APP_VERSION__}`, "success");
+      if (m) logger.info("startup", { from: m.from, migrations: m.ran });
+      startBackground(
+        async () => {
+          await backupManager.tick();
+          await sync.syncNow();
+          await updater.runDue();
+        },
+        { minutes: 60, wifiOnly: prefs.mobileWifiOnly, chargingOnly: prefs.mobileChargingOnly },
+      );
+    });
+    window.addEventListener("error", (e) => logger.error("uncaught", { message: e.message }));
+    window.addEventListener("unhandledrejection", (e) => logger.error("unhandled rejection", { message: String(e.reason) }));
 
     let unlistenOpen = () => {};
     onDesktopOpenFile((path) => openRecent(path)).then((u) => (unlistenOpen = u));

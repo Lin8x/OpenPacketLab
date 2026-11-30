@@ -1,0 +1,24 @@
+{
+  "name": "OpenPacketLab",
+  "identifier": "io.github.lin8x.openpacketlab.source",
+  "subtitle": "Free, open-source network simulator",
+  "description": "Official source for OpenPacketLab. Updated by the release workflow on every release.",
+  "iconURL": "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png",
+  "website": "https://github.com/Lin8x/OpenPacketLab",
+  "tintColor": "#38456C",
+  "apps": [
+    {
+      "name": "OpenPacketLab",
+      "bundleIdentifier": "io.github.lin8x.openpacketlab",
+      "developerName": "OpenPacketLab contributors",
+      "subtitle": "Build and simulate computer networks",
+      "localizedDescription": "Build topologies with routers, switches, PCs and servers, configure them through an IOS-style command line or a settings panel, and watch every packet in simulation mode. No account required.",
+      "iconURL": "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png",
+      "tintColor": "#38456C",
+      "category": "education",
+      "appPermissions": { "entitlements": [], "privacy": {} },
+      "versions": []
+    }
+  ],
+  "news": []
+}

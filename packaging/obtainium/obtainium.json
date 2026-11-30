@@ -1,0 +1,7 @@
+{
+  "id": "io.github.lin8x.openpacketlab",
+  "url": "https://github.com/Lin8x/OpenPacketLab",
+  "author": "Lin8x",
+  "name": "OpenPacketLab",
+  "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"apkFilterRegEx\":\"^OpenPacketLab\\\\.apk$\",\"verifyLatestTag\":true}"
+}

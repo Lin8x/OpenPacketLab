@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="OpenPacketLab">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d91"/><stop offset="1" stop-color="#1f7ae0"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="24" fill="url(#bg)"/>
+  <g stroke="#9cc7ff" stroke-width="3" fill="none" opacity=".8">
+    <path d="M120 70 L250 120 L120 170 M250 120 L380 120 M380 120 L470 60 M380 120 L470 180"/>
+    <path d="M620 70 L760 120 L620 170 M760 120 L860 120" stroke-dasharray="6 8"/>
+  </g>
+  <g fill="#fff">
+    <rect x="100" y="52" width="40" height="36" rx="7"/><rect x="100" y="152" width="40" height="36" rx="7"/>
+    <circle cx="250" cy="120" r="24"/><rect x="356" y="104" width="48" height="32" rx="8"/>
+    <rect x="452" y="44" width="36" height="32" rx="6"/><rect x="452" y="164" width="36" height="32" rx="6"/>
+  </g>
+  <g fill="#ffd166"><rect x="302" y="112" width="20" height="14" rx="3"/><rect x="420" y="80" width="16" height="12" rx="3"/></g>
+  <text x="540" y="112" fill="#fff" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="46" font-weight="700">OpenPacketLab</text>
+  <text x="542" y="150" fill="#d6e7ff" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20">Build networks. Watch every packet.</text>
+</svg>

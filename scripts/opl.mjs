@@ -49,7 +49,7 @@ function nextVersion(spec) {
   die(`Not a version: ${spec}. Use x.y.z, major, minor or patch.`);
 }
 
-/** Writes the version to every file that carries it. */
+/** Sets the version. It lives in package.json only. */
 function setVersion(v) {
   const pkg = JSON.parse(read("package.json"));
   pkg.version = v;
@@ -62,17 +62,7 @@ function setVersion(v) {
     write("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
   }
 
-  const conf = JSON.parse(read("src-tauri/tauri.conf.json"));
-  conf.version = v;
-  write("src-tauri/tauri.conf.json", JSON.stringify(conf, null, 2) + "\n");
-
-  write("src-tauri/Cargo.toml", read("src-tauri/Cargo.toml").replace(/^version = ".*"$/m, `version = "${v}"`));
-  if (fs.existsSync(rel("src-tauri/Cargo.lock"))) {
-    write(
-      "src-tauri/Cargo.lock",
-      read("src-tauri/Cargo.lock").replace(/(\[\[package\]\]\nname = "openpacketlab"\nversion = )".*"/, `$1"${v}"`),
-    );
-  }
+  // tauri.conf.json reads the version from package.json, and Cargo.toml's version is unused.
 }
 
 /** Returns the CHANGELOG section for a version (or Unreleased). */
@@ -84,6 +74,12 @@ function changelogSection(v) {
   const rest = text.slice(m.index + m[0].length);
   const end = rest.search(/^## /m);
   return (end < 0 ? rest : rest.slice(0, end)).trim();
+}
+
+/** Android versionCode, the same formula Tauri uses: major * 1000000 + minor * 1000 + patch. */
+function versionCode(v) {
+  const [a, b, c] = v.split("-")[0].split(".").map(Number);
+  return a * 1000000 + b * 1000 + c;
 }
 
 function sha256(file) {
@@ -246,7 +242,7 @@ const commands = {
 
   version: {
     args: "<version|patch|minor|major>",
-    desc: "Set the version in package.json, tauri.conf.json and Cargo.toml",
+    desc: "Set the version (kept in package.json)",
     run([spec]) {
       if (!spec) return console.log(currentVersion());
       const v = nextVersion(spec);
@@ -280,7 +276,10 @@ const commands = {
       }
       run("git add -A");
       run(`git commit -m "Release v${v}"`);
-      run(`git tag -a v${v} -m "OpenPacketLab v${v}"`);
+      // A signed tag when git has a signing key (GPG or SSH: git config user.signingkey).
+      const signing = out("git config --get user.signingkey");
+      if (!signing) console.log("  (unsigned tag: set git config user.signingkey to sign release tags)");
+      run(`git tag ${signing ? "-s" : "-a"} v${v} -m "OpenPacketLab v${v}"`);
       if (args.includes("--no-push")) {
         console.log(yellow(`\nTagged v${v} locally. Push with: git push origin main v${v}`));
         return;
@@ -302,17 +301,19 @@ const commands = {
 
 ### Download
 
-| Platform | File |
+| Platform | Download |
 | --- | --- |
-| macOS (Apple silicon and Intel) | [OpenPacketLab_${v}_universal.dmg](${base}/OpenPacketLab_${v}_universal.dmg) or \`brew install --cask lin8x/tap/openpacketlab\` |
-| Windows x64 | [Installer (.exe)](${base}/OpenPacketLab_${v}_x64-setup.exe), [MSI](${base}/OpenPacketLab_${v}_x64_en-US.msi) |
-| Windows ARM64 | [Installer (.exe)](${base}/OpenPacketLab_${v}_arm64-setup.exe) |
-| Linux x86_64 | [.deb](${base}/OpenPacketLab_${v}_amd64.deb), [.rpm](${base}/OpenPacketLab-${v}-1.x86_64.rpm), [AppImage](${base}/OpenPacketLab_${v}_amd64.AppImage) |
-| Linux ARM64 | [.deb](${base}/OpenPacketLab_${v}_arm64.deb), [.rpm](${base}/OpenPacketLab-${v}-1.aarch64.rpm), [AppImage](${base}/OpenPacketLab_${v}_aarch64.AppImage) |
+| macOS (Apple silicon and Intel) | [OpenPacketLab-macOS.dmg](${base}/OpenPacketLab-macOS.dmg), or \`brew install --cask lin8x/tap/openpacketlab\` |
+| Windows x64 | [Installer (.exe)](${base}/OpenPacketLab-Windows-x64-setup.exe), [MSI](${base}/OpenPacketLab-Windows-x64.msi), [Portable (.zip)](${base}/OpenPacketLab-Windows-x64-portable.zip) |
+| Windows ARM64 | [Installer (.exe)](${base}/OpenPacketLab-Windows-arm64-setup.exe), [Portable (.zip)](${base}/OpenPacketLab-Windows-arm64-portable.zip) |
+| Linux x86_64 | [AppImage](${base}/OpenPacketLab-Linux-x86_64.AppImage), [.deb](${base}/OpenPacketLab-Linux-x86_64.deb), [.rpm](${base}/OpenPacketLab-Linux-x86_64.rpm), [.tar.gz](${base}/OpenPacketLab-Linux-x86_64.tar.gz) |
+| Linux ARM64 | [AppImage](${base}/OpenPacketLab-Linux-aarch64.AppImage), [.deb](${base}/OpenPacketLab-Linux-aarch64.deb), [.rpm](${base}/OpenPacketLab-Linux-aarch64.rpm), [.tar.gz](${base}/OpenPacketLab-Linux-aarch64.tar.gz) |
+| Linux and macOS, one line | \`curl -fsSL ${base}/install.sh \| bash\` |
+| Windows, one line | \`irm ${base}/install.ps1 \| iex\` |
 | Docker / Portainer | \`docker run -p 8080:8080 ghcr.io/lin8x/openpacketlab:${v}\` |
-| Any browser (self-host) | [OpenPacketLab_${v}_web.zip](${base}/OpenPacketLab_${v}_web.zip) |
+| Any browser (self-host) | [OpenPacketLab-web.zip](${base}/OpenPacketLab-web.zip) |
 
-Checksums are in SHA256SUMS.txt.`);
+Every file is listed in [SHA256SUMS](${base}/SHA256SUMS), signed with the OpenPacketLab release key ([SHA256SUMS.asc](${base}/SHA256SUMS.asc)). See [Verifying downloads](https://github.com/Lin8x/OpenPacketLab/blob/main/docs/verify.md).`);
     },
   },
 
@@ -327,7 +328,7 @@ Checksums are in SHA256SUMS.txt.`);
       if (assets) for (const f of fs.readdirSync(assets)) if (fs.statSync(path.join(assets, f)).isFile()) sums.set(f, sha256(path.join(assets, f)));
       const missing = new Set();
       const render = (text) =>
-        text.replaceAll("{{VERSION}}", v).replace(/\{\{SHA256:([^}]+)\}\}/g, (_, name) => {
+        text.replaceAll("{{VERSION_CODE}}", String(versionCode(v))).replaceAll("{{VERSION}}", v).replace(/\{\{SHA256:([^}]+)\}\}/g, (_, name) => {
           if (sums.has(name)) return sums.get(name);
           missing.add(name);
           return "0".repeat(64);

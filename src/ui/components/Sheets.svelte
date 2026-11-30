@@ -7,6 +7,10 @@
   import { isTauri, mod, exportText, basename } from "../platform";
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
+  import AboutUpdates from "./AboutUpdates.svelte";
+  import SyncSettings from "./SyncSettings.svelte";
+  import { sync } from "../../sync/client.svelte";
+  import { isMobileApp, isIOS } from "../mobile";
 
   const VERSION = __APP_VERSION__;
   let list = $state<BackupMeta[]>([]);
@@ -36,6 +40,16 @@
   async function exportBackup(b: BackupMeta) {
     const data = await backups.load(b.id);
     if (data) exportText(data, `${b.name}-${new Date(b.time).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.opl`, "application/json");
+  }
+
+  async function openSynced(id: string) {
+    const p = await sync.project(id);
+    if (!p) return;
+    if (app.dirty && app.net.devices.size) await app.backupNow("Before opening a synced lab");
+    app.restore(p);
+    app.projectId = id;
+    app.dirty = false;
+    app.sheet = null;
   }
 
   function fmtSize(n: number) {
@@ -85,6 +99,14 @@
               <button class="resume" onclick={() => restoreBackup(lastSession!)}>
                 <Icon name="history" size={15} />Resume “{lastSession.name}” <span class="muted">· {new Date(lastSession.time).toLocaleString()}</span>
               </button>
+            {/if}
+            {#if sync.labs.some((l) => l.id !== app.projectId)}
+              <div class="recent">
+                <div class="section-title">Synced labs</div>
+                {#each sync.labs.filter((l) => l.id !== app.projectId).slice(0, 6) as l (l.id)}
+                  <button class="rec" onclick={() => openSynced(l.id)}><Icon name="doc" size={14} />{l.name}<span class="muted">{new Date(l.modified).toLocaleDateString()}</span></button>
+                {/each}
+              </div>
             {/if}
             {#if isTauri && prefs.recent.length}
               <div class="recent">
@@ -170,9 +192,24 @@
         <div class="section-title">Backups</div>
         <div class="group">
           <div class="row"><span class="label">Autosave every</span><select class="field" bind:value={prefs.autosaveSeconds} onchange={savePrefs}><option value={15}>15 seconds</option><option value={30}>30 seconds</option><option value={60}>1 minute</option><option value={300}>5 minutes</option></select></div>
+          {#if isMobileApp}
+            <div class="row"><span class="label">Back up only on Wi-Fi</span><input type="checkbox" class="switch" bind:checked={prefs.mobileWifiOnly} onchange={savePrefs} /></div>
+            <div class="row"><span class="label">Back up only while charging</span><input type="checkbox" class="switch" bind:checked={prefs.mobileChargingOnly} onchange={savePrefs} /></div>
+            <div class="row"><span class="muted small">{isIOS ? "iOS decides when background backups run, usually a few times a day. Missed backups run when you open the app." : "Android runs background backups about every hour when it can. Missed backups run when you open the app."}</span></div>
+          {/if}
           <div class="row"><span class="label">Autosaves to keep per lab</span><select class="field" bind:value={prefs.backupCount} onchange={savePrefs}><option value={10}>10</option><option value={30}>30</option><option value={100}>100</option></select></div>
         </div>
+        <div class="section-title">Sync</div>
+        <div class="group">
+          <div class="row"><span class="label">{sync.connected ? `On: ${sync.saved?.user} on ${sync.saved?.server.replace(/^https?:\/\//, "")}` : "Off"}{#if sync.conflicts.length}<br /><span class="muted small">{sync.conflicts.length} clashing change{sync.conflicts.length > 1 ? "s" : ""} to look at</span>{/if}</span><button class="btn" onclick={() => (app.sheet = "sync")}>{sync.connected ? "Manage…" : "Set up…"}</button></div>
+        </div>
+        <div class="section-title">About and updates</div>
+        <div class="group">
+          <div class="row"><span class="label">Version {VERSION}</span><button class="btn" onclick={() => (app.sheet = "about")}>About and updates…</button></div>
+        </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
+      {:else if app.sheet === "sync"}
+        <SyncSettings />
       {:else if app.sheet === "project"}
         <h2>Project</h2>
         <div class="group">
@@ -211,16 +248,28 @@
         </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "about"}
-        <div class="about">
-          <img class="logo-img" src="./icon.svg" alt="" width="84" height="84" />
-          <h2>OpenPacketLab</h2>
-          <p class="muted">Version {VERSION}</p>
-          <p>A free, open-source network simulator for learning and teaching. Licensed under the Apache License 2.0.</p>
-          <p class="muted small">OpenPacketLab is an independent project and is not affiliated with Cisco Systems or Apple. Command syntax follows widely taught industry conventions so skills carry over to real equipment.</p>
-          <a class="btn" href="https://github.com/Lin8x/OpenPacketLab" target="_blank" rel="noreferrer"><Icon name="github" size={15} />Source code</a>
-        </div>
+        <AboutUpdates />
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Close</button></div>
       {/if}
+    </div>
+  </div>
+{/if}
+
+{#if app.passwordRequest}
+  {@const req = app.passwordRequest}
+  <div class="scrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+    <form onsubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("pw") as HTMLInputElement).value; app.passwordRequest = null; req.resolve(v); }}>
+      <h2 id="pw-title">Password</h2>
+      <p class="muted">{req.message}</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="field" style="width:100%" name="pw" type="password" autocomplete="current-password" aria-label="Password" autofocus />
+      <div class="foot">
+        <span style="flex:1"></span>
+        <button type="button" class="btn" onclick={() => { app.passwordRequest = null; req.resolve(null); }}>Cancel</button>
+        <button type="submit" class="btn primary">Open</button>
+      </div>
+    </form>
     </div>
   </div>
 {/if}
@@ -430,18 +479,6 @@
   }
   .bmain span {
     font-size: 11px;
-  }
-  .about {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .about h2 {
-    margin-top: 14px;
-  }
-  .about a {
-    text-decoration: none;
   }
   @media (max-width: 760px) {
     .welcome {

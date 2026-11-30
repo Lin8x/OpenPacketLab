@@ -1,0 +1,60 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenPacketLab server",
+    "version": "1",
+    "description": "Sync labs between your devices. Authenticate with `Authorization: Bearer <device token>` from signup, login or sso. Request bodies may be gzip-compressed (Content-Encoding: gzip)."
+  },
+  "components": {
+    "securitySchemes": { "device": { "type": "http", "scheme": "bearer" } },
+    "schemas": {
+      "Error": { "type": "object", "properties": { "error": { "type": "string" } } },
+      "Credentials": {
+        "type": "object",
+        "required": ["name", "password"],
+        "properties": { "name": { "type": "string" }, "password": { "type": "string", "minLength": 8 }, "device": { "type": "string", "description": "A name for this device, shown in the linked devices list" } }
+      },
+      "Session": {
+        "type": "object",
+        "properties": { "token": { "type": "string", "description": "Shown once; store it on the device" }, "device": { "type": "string" }, "user": { "$ref": "#/components/schemas/User" } }
+      },
+      "User": { "type": "object", "properties": { "id": { "type": "integer" }, "name": { "type": "string" }, "admin": { "type": "boolean" } } },
+      "Device": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "created": { "type": "integer" }, "lastSeen": { "type": "integer" }, "current": { "type": "boolean" } }
+      },
+      "Op": {
+        "type": "object",
+        "required": ["id", "lab", "entity", "key", "field", "hlc", "node"],
+        "description": "One field change. See src/sync/ops.ts.",
+        "properties": {
+          "id": { "type": "string" }, "lab": { "type": "string" }, "entity": { "enum": ["lab", "device", "link", "note"] },
+          "key": { "type": "string" }, "field": { "type": "string" }, "value": {}, "hlc": { "type": "string" }, "node": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/healthz": { "get": { "summary": "The process is up", "responses": { "200": { "description": "ok" } } } },
+    "/readyz": { "get": { "summary": "The database answers", "responses": { "200": { "description": "ready" }, "503": { "description": "not ready" } } } },
+    "/metrics": { "get": { "summary": "Prometheus metrics (Bearer OPL_METRICS_TOKEN when set)", "responses": { "200": { "description": "text exposition format" } } } },
+    "/api/v1/info": { "get": { "summary": "What this server offers", "responses": { "200": { "description": "name, version, sync, signup, sso, api" } } } },
+    "/api/v1/auth/signup": { "post": { "summary": "Create an account and link this device", "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } } }, "responses": { "200": { "description": "", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } }, "403": { "description": "sign-ups closed" }, "409": { "description": "name taken" } } } },
+    "/api/v1/auth/login": { "post": { "summary": "Sign in and link this device", "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } } }, "responses": { "200": { "description": "", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } }, "401": { "description": "wrong name or password" } } } },
+    "/api/v1/auth/sso": { "post": { "summary": "Link this device using the SSO proxy's user header", "responses": { "200": { "description": "", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } } } } },
+    "/api/v1/auth/logout": { "post": { "security": [{ "device": [] }], "summary": "Sign this device out", "responses": { "204": { "description": "" } } } },
+    "/api/v1/me": { "get": { "security": [{ "device": [] }], "summary": "The account and device of this token", "responses": { "200": { "description": "" } } } },
+    "/api/v1/devices": { "get": { "security": [{ "device": [] }], "summary": "Linked devices", "responses": { "200": { "description": "", "content": { "application/json": { "schema": { "type": "object", "properties": { "devices": { "type": "array", "items": { "$ref": "#/components/schemas/Device" } } } } } } } } } },
+    "/api/v1/devices/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "delete": { "security": [{ "device": [] }], "summary": "Sign a device out (revoke its token)", "responses": { "204": { "description": "" }, "404": { "description": "" } } },
+      "patch": { "security": [{ "device": [] }], "summary": "Rename a device", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" } } } } } }, "responses": { "204": { "description": "" } } }
+    },
+    "/api/v1/sync/push": { "post": { "security": [{ "device": [] }], "summary": "Store ops (idempotent by op ID, at most 5000 per request)", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "ops": { "type": "array", "items": { "$ref": "#/components/schemas/Op" } } } } } } }, "responses": { "200": { "description": "received and newly stored counts" } } } },
+    "/api/v1/sync/pull": { "get": { "security": [{ "device": [] }], "summary": "Ops stored after `since`, oldest first", "parameters": [{ "name": "since", "in": "query", "schema": { "type": "integer" } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 1000 } }], "responses": { "200": { "description": "", "content": { "application/json": { "schema": { "type": "object", "properties": { "ops": { "type": "array", "items": { "$ref": "#/components/schemas/Op" } }, "next": { "type": "integer" } } } } } } } } },
+    "/api/server/update": {
+      "get": { "summary": "Whether a newer server release exists", "responses": { "200": { "description": "version, image, latest, canUpdate, command" } } },
+      "post": { "security": [{ "device": [] }], "summary": "Update the container now (admin, OPL_UPDATE=auto, Docker socket mounted)", "responses": { "200": { "description": "started" }, "403": { "description": "" } } }
+    }
+  }
+}

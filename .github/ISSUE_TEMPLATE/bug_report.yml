@@ -1,0 +1,43 @@
+name: Something isn't working
+description: A bug, a crash, or something that behaves differently from a real network.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For security problems, please use [private reporting](https://github.com/Lin8x/OpenPacketLab/security/advisories/new) instead.
+        *Settings > About and updates > Copy diagnostics* copies the details below without any of your lab data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: Steps, commands you typed, or attach a small .opl lab.
+      placeholder: |
+        1. Open the "OSPF" sample
+        2. On R1, run `show ip route`
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: Platform and how you installed it
+      placeholder: "Windows 11, installer (.exe)  /  Docker on Unraid  /  Android, Obtainium"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Paste what *Copy diagnostics* copied (optional).
+      render: json

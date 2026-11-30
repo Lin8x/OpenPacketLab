@@ -3,6 +3,8 @@
   import { isMac, isTauri, mod } from "../platform";
   import { saveProject, openProject, newProject, importFile, exportLab, exportAllLabs, exportConfigs } from "../actions";
   import Icon from "./Icon.svelte";
+  import { updater } from "../../update/updater.svelte";
+  import { backupManager } from "../../backup/manager.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -45,7 +47,7 @@
           <hr />
           <button role="menuitem" onclick={() => { menu = false; app.palette = true; }}>All Commands…<kbd>{mod}K</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "prefs"; }}>Settings…<kbd>{mod},</kbd></button>
-          <button role="menuitem" onclick={() => { menu = false; app.sheet = "about"; }}>About OpenPacketLab</button>
+          <button role="menuitem" onclick={() => { menu = false; app.sheet = "about"; }}>About and updates</button>
         </div>
       {/if}
     </div>
@@ -64,6 +66,16 @@
   </div>
 
   <div class="right" data-tauri-drag-region>
+    {#if backupManager.failing.length}
+      <button class="btn update failing" onclick={() => (app.sheet = "backups")} title="Backups to {backupManager.failing.map((d) => d.name).join(', ')} keep failing">
+        <Icon name="warning" size={14} />Backup failing
+      </button>
+    {/if}
+    {#if updater.available}
+      <button class="btn update" onclick={() => (app.sheet = "about")} title="Version {updater.available.version} is available">
+        <Icon name="download" size={14} />{updater.status === "ready" ? "Update ready" : "Update available"}
+      </button>
+    {/if}
     <div class="segmented mode" role="radiogroup" aria-label="Mode">
       <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} />Realtime</button>
       <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} onclick={() => app.setMode("simulation")}><Icon name="play" size={15} />Simulation</button>
@@ -169,5 +181,16 @@
     .tl {
       display: none;
     }
+  }
+  .update {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent, #0a84ff);
+    color: #fff;
+    gap: 5px;
+  }
+  .update.failing {
+    background: var(--danger, #c62828);
   }
 </style>
