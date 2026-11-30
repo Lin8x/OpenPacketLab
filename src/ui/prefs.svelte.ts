@@ -17,6 +17,9 @@ interface Prefs {
   accent: string;
   recent: { name: string; path: string; time: number }[];
   updates: UpdatePrefs;
+  /** Mobile: only run scheduled backups and sync on Wi-Fi / while charging. */
+  mobileWifiOnly: boolean;
+  mobileChargingOnly: boolean;
 }
 
 const defaults: Prefs = {
@@ -32,6 +35,8 @@ const defaults: Prefs = {
   accent: "blue",
   recent: [],
   updates: { ...UPDATE_DEFAULTS },
+  mobileWifiOnly: false,
+  mobileChargingOnly: false,
 };
 
 function load(): Prefs {

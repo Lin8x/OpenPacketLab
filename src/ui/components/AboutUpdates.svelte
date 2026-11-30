@@ -33,7 +33,11 @@
       case "portal":
         return "Update now";
       case "handoff":
-        return info.kind === "snap" ? "Open the Snap Store" : "Open a terminal to update";
+        return ({ snap: "Open the Snap Store", "f-droid": "Update in F-Droid", obtainium: "Update in Obtainium", "ios-sideload": "Update in SideStore / AltStore" } as Record<string, string>)[info.kind] ?? "Open a terminal to update";
+      case "store":
+        return `Open ${info.label}`;
+      case "apk":
+        return updater.status === "ready" ? "Install update" : "Update now";
       case "reload":
         return updater.status === "ready" ? "Reload to update" : "Update now";
       default:
@@ -87,7 +91,8 @@
         {:else if updater.status === "installing"}Installing…
         {:else if updater.status === "running"}Updating with {info?.label}…
         {:else if updater.status === "done"}Updated. Restart to use the new version.
-        {:else if info?.method === "handoff"}{info.label} installs updates itself.
+        {:else if info?.method === "handoff" || info?.method === "store"}{info.label} installs updates.
+        {:else if info?.method === "apk"}Android will ask you to confirm the update.
         {:else if info?.method === "server" && info.command}This server updates with Docker.{/if}
       </span>
       {#if updater.status === "done"}

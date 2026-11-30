@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
   import AboutUpdates from "./AboutUpdates.svelte";
+  import { isMobileApp, isIOS } from "../mobile";
 
   const VERSION = __APP_VERSION__;
   let list = $state<BackupMeta[]>([]);
@@ -171,6 +172,11 @@
         <div class="section-title">Backups</div>
         <div class="group">
           <div class="row"><span class="label">Autosave every</span><select class="field" bind:value={prefs.autosaveSeconds} onchange={savePrefs}><option value={15}>15 seconds</option><option value={30}>30 seconds</option><option value={60}>1 minute</option><option value={300}>5 minutes</option></select></div>
+          {#if isMobileApp}
+            <div class="row"><span class="label">Back up only on Wi-Fi</span><input type="checkbox" class="switch" bind:checked={prefs.mobileWifiOnly} onchange={savePrefs} /></div>
+            <div class="row"><span class="label">Back up only while charging</span><input type="checkbox" class="switch" bind:checked={prefs.mobileChargingOnly} onchange={savePrefs} /></div>
+            <div class="row"><span class="muted small">{isIOS ? "iOS decides when background backups run, usually a few times a day. Missed backups run when you open the app." : "Android runs background backups about every hour when it can. Missed backups run when you open the app."}</span></div>
+          {/if}
           <div class="row"><span class="label">Autosaves to keep per lab</span><select class="field" bind:value={prefs.backupCount} onchange={savePrefs}><option value={10}>10</option><option value={30}>30</option><option value={100}>100</option></select></div>
         </div>
         <div class="section-title">About and updates</div>

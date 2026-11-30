@@ -12,13 +12,15 @@ import { prefs, savePrefs } from "../ui/prefs.svelte";
 import { nextCheckIn, compareVersions, type UpdatePrefs } from "./schedule";
 import { takeSnapshot, runStartupMigrations, type Snapshot } from "./migrate";
 
-export type Method = "updater" | "replace" | "command" | "portal" | "handoff" | "reload" | "server" | "store" | "none";
+export type Method = "updater" | "replace" | "command" | "portal" | "handoff" | "apk" | "reload" | "server" | "store" | "none";
 
 export interface InstallInfo {
   kind: string;
   method: Method;
   label: string;
   command: string | null;
+  /** Store page or deep link for hand-off and store updates. */
+  url?: string | null;
   version: string;
   keys: boolean;
 }
@@ -54,6 +56,7 @@ interface Backend {
 }
 
 const REPO = "Lin8x/OpenPacketLab";
+const ALTSTORE_SOURCE = "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/packaging/altstore/source.json";
 const VERSION = __APP_VERSION__;
 
 // ---------------------------------------------------------------------------------------------
@@ -84,9 +87,14 @@ async function desktopBackend(): Promise<Backend> {
     },
     async handoff() {
       const info = await invoke<InstallInfo>("update_install_info");
-      if (info.kind === "snap") {
+      if (info.url) {
         const { openUrl } = await import("@tauri-apps/plugin-opener");
-        await openUrl("snap://openpacketlab").catch(() => openUrl("https://snapcraft.io/openpacketlab"));
+        const fallback: Record<string, string> = {
+          snap: "https://snapcraft.io/openpacketlab",
+          "ios-sideload": "altstore://source?url=" + encodeURIComponent(ALTSTORE_SOURCE),
+          obtainium: "https://github.com/Lin8x/OpenPacketLab/releases/latest",
+        };
+        await openUrl(info.url).catch(() => (fallback[info.kind] ? openUrl(fallback[info.kind]) : Promise.reject(new Error(`Couldn't open ${info.url}`))));
       } else {
         await invoke("update_open_terminal");
       }
@@ -242,9 +250,15 @@ class Updater {
     this.timer = setTimeout(() => this.automatic(), Math.min(wait, 2 ** 31 - 1));
   }
 
+  /** Runs a due check now (mobile background wake-ups). */
+  async runDue() {
+    const s = this.settings;
+    if (s.auto && s.interval !== "manual" && (!s.lastCheck || Date.now() - s.lastCheck > 12 * 3600_000)) await this.automatic();
+  }
+
   private async automatic() {
     await this.check(true);
-    if (this.available && this.settings.mode === "download" && ["updater", "replace", "reload"].includes(this.info?.method ?? "")) await this.download();
+    if (this.available && this.settings.mode === "download" && ["updater", "replace", "reload", "apk"].includes(this.info?.method ?? "")) await this.download();
     this.schedule();
   }
 
@@ -295,7 +309,7 @@ class Updater {
         this.status = "done";
         return;
       }
-      if (m === "handoff") {
+      if (m === "handoff" || m === "store") {
         await this.backend.handoff!();
         this.status = "idle";
         return;
@@ -325,7 +339,7 @@ class Updater {
   }
 
   get canReinstallPrevious() {
-    return !!this.backend?.previous && ["updater", "replace"].includes(this.info?.method ?? "");
+    return !!this.backend?.previous && ["updater", "replace", "apk"].includes(this.info?.method ?? "");
   }
 }
 

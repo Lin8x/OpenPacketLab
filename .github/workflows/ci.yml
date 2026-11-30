@@ -103,6 +103,70 @@ jobs:
       - run: tests/release/installer.test.sh release
       - run: bash -n scripts/*.sh
 
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+      - run: npm ci
+      - name: Build (debug-signed for CI)
+        run: NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/android.sh
+      - name: Check the APK
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt2" dump badging release/OpenPacketLab.apk | grep -E "package:|native-code|uses-permission"
+          "$bt/apksigner" verify --print-certs release/OpenPacketLab.apk | head -3
+          ls -la release/OpenPacketLab.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: release/OpenPacketLab.apk
+          retention-days: 7
+
+  ios:
+    name: iOS (.ipa and Xcode project)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios
+      - run: npm ci
+      - run: ./scripts/ios.sh ipa
+      - run: ./scripts/ios.sh xcode
+      - name: The Xcode zip builds with Xcode alone (signing disabled)
+        run: ./scripts/ios.sh check-xcode
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: |
+            release/OpenPacketLab-iOS.ipa
+            release/OpenPacketLab-iOS-Xcode.zip
+          retention-days: 7
+
   backup-destinations:
     name: Backup destinations (S3, WebDAV, SFTP, FTP)
     runs-on: ubuntu-22.04

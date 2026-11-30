@@ -1,0 +1,48 @@
+# F-Droid metadata (submit to https://gitlab.com/fdroid/fdroiddata as metadata/io.github.lin8x.openpacketlab.yml).
+# F-Droid builds from source with its own key; inside an F-Droid build the app hands updates to
+# F-Droid instead of updating itself.
+Categories:
+  - Science & Education
+License: Apache-2.0
+AuthorName: OpenPacketLab contributors
+SourceCode: https://github.com/Lin8x/OpenPacketLab
+IssueTracker: https://github.com/Lin8x/OpenPacketLab/issues
+Changelog: https://github.com/Lin8x/OpenPacketLab/blob/main/CHANGELOG.md
+
+AutoName: OpenPacketLab
+Summary: Build and simulate computer networks
+Description: |-
+  A free, open-source network simulator for learning and teaching networking. Build topologies
+  with routers, switches, PCs and servers, configure them through an IOS-style command line or a
+  settings panel, and watch every packet in simulation mode. No account, no tracking.
+
+RepoType: git
+Repo: https://github.com/Lin8x/OpenPacketLab.git
+
+Builds:
+  - versionName: '{{VERSION}}'
+    versionCode: {{VERSION_CODE}}
+    commit: v{{VERSION}}
+    subdir: src-tauri/gen/android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y npm
+    output: build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+    srclibs:
+      - rustup@1.28.2
+    prebuild:
+      - cd ../../../..
+      - npm ci
+    build:
+      - cd ../../../..
+      - $$rustup$$/rustup-init.sh -y --profile minimal
+      - source $HOME/.cargo/env
+      - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - export NDK_HOME=$$NDK$$
+      - npx tauri android build --apk --target aarch64 armv7 x86_64
+    ndk: r27c
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: '{{VERSION}}'
+CurrentVersionCode: {{VERSION_CODE}}

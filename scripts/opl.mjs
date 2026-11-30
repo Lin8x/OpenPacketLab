@@ -76,6 +76,12 @@ function changelogSection(v) {
   return (end < 0 ? rest : rest.slice(0, end)).trim();
 }
 
+/** Android versionCode, the same formula Tauri uses: major * 1000000 + minor * 1000 + patch. */
+function versionCode(v) {
+  const [a, b, c] = v.split("-")[0].split(".").map(Number);
+  return a * 1000000 + b * 1000 + c;
+}
+
 function sha256(file) {
   return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
@@ -319,7 +325,7 @@ Every file is listed in [SHA256SUMS](${base}/SHA256SUMS), signed with the OpenPa
       if (assets) for (const f of fs.readdirSync(assets)) if (fs.statSync(path.join(assets, f)).isFile()) sums.set(f, sha256(path.join(assets, f)));
       const missing = new Set();
       const render = (text) =>
-        text.replaceAll("{{VERSION}}", v).replace(/\{\{SHA256:([^}]+)\}\}/g, (_, name) => {
+        text.replaceAll("{{VERSION_CODE}}", String(versionCode(v))).replaceAll("{{VERSION}}", v).replace(/\{\{SHA256:([^}]+)\}\}/g, (_, name) => {
           if (sums.has(name)) return sums.get(name);
           missing.add(name);
           return "0".repeat(64);

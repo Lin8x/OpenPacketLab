@@ -15,6 +15,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
+#[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
 
 type Res<T> = Result<T, String>;
@@ -24,6 +25,11 @@ pub const REPO: &str = "Lin8x/OpenPacketLab";
 pub const RELEASE_KEY: &str = include_str!("../../docs/release-key.asc");
 /// The public key of the updater signature (minisign format, base64). Empty in development builds.
 const UPDATER_PUBKEY: &str = include_str!("../updater.pub");
+/// SHA-256 of the official Android signing certificate (written by scripts/keys.sh).
+const ANDROID_CERT: &str = include_str!("../../docs/android-cert.sha256");
+/// The AltStore / SideStore source, kept in the repo and updated on every release.
+pub const ALTSTORE_SOURCE: &str =
+    "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/packaging/altstore/source.json";
 /// Asset that lists the SHA-256 of the installed program for every package type.
 const BINARIES_ASSET: &str = "BINARIES.sha256";
 
@@ -58,6 +64,14 @@ pub enum Kind {
     Snap,
     Aur,
     Nix,
+    /// Android, installed from OpenPacketLab.apk (or adb).
+    Apk,
+    FDroid,
+    Obtainium,
+    PlayStore,
+    IosAppStore,
+    IosTestFlight,
+    IosSideload,
 }
 
 /// How an update is installed for a kind of install.
@@ -74,6 +88,10 @@ pub enum Method {
     Portal,
     /// The app can't update itself: it opens the store page or a terminal with the command.
     Handoff,
+    /// The app downloads and verifies the APK, then the Android installer installs it.
+    Apk,
+    /// An app store installs updates (App Store, TestFlight, Play): the app opens its page.
+    Store,
     /// Development build: no updates.
     None,
 }
@@ -87,7 +105,9 @@ impl Kind {
             Portable | Tarball => Method::Replace,
             Brew | Scoop | Chocolatey | AptRepo | DnfRepo | ZypperRepo => Method::Command,
             Flatpak => Method::Portal,
-            Snap | Aur | Nix => Method::Handoff,
+            Snap | Aur | Nix | FDroid | Obtainium | IosSideload => Method::Handoff,
+            Apk => Method::Apk,
+            PlayStore | IosAppStore | IosTestFlight => Method::Store,
         }
     }
 
@@ -113,6 +133,13 @@ impl Kind {
             Snap => "Snap",
             Aur => "AUR",
             Nix => "Nix",
+            Apk => "Android app (.apk)",
+            FDroid => "F-Droid",
+            Obtainium => "Obtainium",
+            PlayStore => "Google Play",
+            IosAppStore => "App Store",
+            IosTestFlight => "TestFlight",
+            IosSideload => "Sideloaded (AltStore / SideStore)",
         }
     }
 
@@ -130,6 +157,22 @@ impl Kind {
             Snap => "sudo snap refresh openpacketlab",
             Aur => "yay -Syu openpacketlab-bin",
             Nix => "nix profile upgrade openpacketlab",
+            _ => return None,
+        })
+    }
+
+    /// What the app opens for a hand-off or store update.
+    pub fn url(self) -> Option<String> {
+        use Kind::*;
+        let enc = |s: &str| s.replace(':', "%3A").replace('/', "%2F");
+        Some(match self {
+            Snap => "snap://openpacketlab".into(),
+            FDroid => "https://f-droid.org/packages/io.github.lin8x.openpacketlab/".into(),
+            Obtainium => "obtainium://add/https://github.com/Lin8x/OpenPacketLab".into(),
+            PlayStore => "market://details?id=io.github.lin8x.openpacketlab".into(),
+            IosAppStore => "itms-apps://apps.apple.com/search?term=OpenPacketLab".into(),
+            IosTestFlight => "itms-beta://".into(),
+            IosSideload => format!("sidestore://source?url={}", enc(ALTSTORE_SOURCE)),
             _ => return None,
         })
     }
@@ -187,9 +230,34 @@ fn marker(name: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// The install kind on Android and iOS, worked out once at start from the installer.
+static MOBILE_KIND: std::sync::OnceLock<Kind> = std::sync::OnceLock::new();
+
+/// Called at start on mobile with what the native code reports.
+#[cfg_attr(desktop, allow(dead_code))]
+pub fn set_mobile_source(source: &str) {
+    let kind = match source {
+        "org.fdroid.fdroid"
+        | "org.fdroid.basic"
+        | "com.looker.droidify"
+        | "com.machiav3lli.fdroid" => Kind::FDroid,
+        s if s.starts_with("dev.imranr.obtainium") => Kind::Obtainium,
+        "com.android.vending" => Kind::PlayStore,
+        "appstore" => Kind::IosAppStore,
+        "testflight" => Kind::IosTestFlight,
+        "sideload" => Kind::IosSideload,
+        _ if cfg!(target_os = "ios") => Kind::IosSideload,
+        _ => Kind::Apk,
+    };
+    let _ = MOBILE_KIND.set(kind);
+}
+
 pub fn detect() -> Kind {
     if cfg!(debug_assertions) {
         return Kind::Dev;
+    }
+    if cfg!(mobile) {
+        return *MOBILE_KIND.get().unwrap_or(&Kind::Dev);
     }
     detect_release()
 }
@@ -298,6 +366,7 @@ pub struct InstallInfo {
     method: Method,
     label: &'static str,
     command: Option<&'static str>,
+    url: Option<String>,
     version: String,
     os: &'static str,
     arch: &'static str,
@@ -313,6 +382,7 @@ pub fn update_install_info<R: Runtime>(app: AppHandle<R>) -> InstallInfo {
         method: kind.method(),
         label: kind.label(),
         command: kind.command(),
+        url: kind.url(),
         version: app.package_info().version.to_string(),
         os: std::env::consts::OS,
         arch: std::env::consts::ARCH,
@@ -321,7 +391,9 @@ pub fn update_install_info<R: Runtime>(app: AppHandle<R>) -> InstallInfo {
 }
 
 fn has_keys() -> bool {
-    RELEASE_KEY.contains("BEGIN PGP PUBLIC KEY BLOCK") && !UPDATER_PUBKEY.trim().is_empty()
+    // Mobile builds only need the GPG key; the updater key is for the desktop updater.
+    RELEASE_KEY.contains("BEGIN PGP PUBLIC KEY BLOCK")
+        && (cfg!(mobile) || !UPDATER_PUBKEY.trim().is_empty())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -525,7 +597,10 @@ pub struct Staged(Mutex<Option<StagedUpdate>>);
 pub struct StagedUpdate {
     version: String,
     bytes: Vec<u8>,
+    #[cfg(desktop)]
     update: Option<tauri_plugin_updater::Update>,
+    /// Android: where the verified APK was written.
+    path: Option<PathBuf>,
 }
 
 #[derive(Serialize, Clone)]
@@ -549,6 +624,7 @@ pub async fn update_download<R: Runtime>(
     let sums = verified_sums(&tag).await?;
     let mut downloaded = 0u64;
     let staged = match kind.method() {
+        #[cfg(desktop)]
         Method::Updater => {
             let allow_older = allow_older.unwrap_or(false);
             let endpoint = release_url(&tag, "latest.json")
@@ -595,6 +671,7 @@ pub async fn update_download<R: Runtime>(
                 version: update.version.clone(),
                 bytes,
                 update: Some(update),
+                path: None,
             }
         }
         Method::Replace => {
@@ -611,7 +688,33 @@ pub async fn update_download<R: Runtime>(
             StagedUpdate {
                 version: tag.trim_start_matches('v').to_string(),
                 bytes,
+                #[cfg(desktop)]
                 update: None,
+                path: None,
+            }
+        }
+        Method::Apk => {
+            let asset = "OpenPacketLab.apk";
+            let bytes = get_bytes(&release_url(&tag, asset)).await?;
+            let n = bytes.len() as u64;
+            let _ = app.emit(
+                "update-progress",
+                Progress {
+                    downloaded: n,
+                    total: Some(n),
+                },
+            );
+            check_in_sums(&sums, asset, &bytes)?;
+            let dir = app.path().app_cache_dir().map_err(err("Cache folder"))?;
+            std::fs::create_dir_all(&dir).map_err(err("Cache folder"))?;
+            let path = dir.join(asset);
+            std::fs::write(&path, &bytes).map_err(err("Saving the update"))?;
+            StagedUpdate {
+                version: tag.trim_start_matches('v').to_string(),
+                bytes: Vec::new(),
+                #[cfg(desktop)]
+                update: None,
+                path: Some(path),
             }
         }
         _ => {
@@ -637,12 +740,24 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>) -> Res<()> {
         .map_err(err("State"))?
         .take()
         .ok_or("Download the update first.")?;
-    match staged.update {
-        Some(update) => update
-            .install(&staged.bytes)
-            .map_err(err("Install failed"))?,
-        None => replace_files(detect(), &staged.bytes)?,
+    if let Some(path) = staged.path.clone() {
+        // Android: the system installer takes over and restarts the app when it's done.
+        use tauri_plugin_opl_native::NativeExt;
+        let status = app.native().install_apk(&path.to_string_lossy())?;
+        if status == "permission-needed" {
+            *app.state::<Staged>().0.lock().map_err(err("State"))? = Some(staged);
+            return Err("Allow OpenPacketLab to install apps in the screen that just opened, then press Update now again.".into());
+        }
+        return Ok(());
     }
+    #[cfg(desktop)]
+    if let Some(update) = staged.update {
+        update
+            .install(&staged.bytes)
+            .map_err(err("Install failed"))?;
+        app.restart();
+    }
+    replace_files(detect(), &staged.bytes)?;
     app.restart();
 }
 
@@ -927,8 +1042,33 @@ pub async fn update_verify_self<R: Runtime>(app: AppHandle<R>) -> Verification {
             "This is a development build. Official builds carry the release key.".into(),
         );
     }
-    if matches!(kind, Kind::Flatpak | Kind::Snap | Kind::Nix) {
+    if matches!(
+        kind,
+        Kind::Flatpak
+            | Kind::Snap
+            | Kind::Nix
+            | Kind::FDroid
+            | Kind::PlayStore
+            | Kind::IosAppStore
+            | Kind::IosTestFlight
+    ) {
         return v("store", format!("Built and signed by {}.", kind.label()));
+    }
+    if kind == Kind::IosSideload {
+        return v("store", "Sideloaded: iOS re-signs the app with your own Apple ID. Check the .ipa with verify.sh before installing it.".into());
+    }
+    if matches!(kind, Kind::Apk | Kind::Obtainium) {
+        use tauri_plugin_opl_native::NativeExt;
+        let official = ANDROID_CERT.trim().replace(':', "").to_uppercase();
+        return match app.native().signing_cert() {
+            Ok(c) if !official.is_empty() && c.replace(':', "").eq_ignore_ascii_case(&official) => v(
+                "official",
+                format!("Matches the official OpenPacketLab key. Certificate SHA-256 {}", ANDROID_CERT.trim()),
+            ),
+            Ok(c) if official.is_empty() => v("unknown", format!("This build doesn't know the official certificate. Signed with {c}")),
+            Ok(c) => v("mismatch", format!("This app is NOT signed with the official OpenPacketLab certificate (it's signed with {c}). Uninstall it and install OpenPacketLab.apk from GitHub.")),
+            Err(e) => v("unknown", format!("Not checked: {e}")),
+        };
     }
     let tag = format!("v{}", app.package_info().version);
     let result: Res<bool> = async {

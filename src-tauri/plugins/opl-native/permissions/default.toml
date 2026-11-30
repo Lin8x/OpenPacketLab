@@ -1,0 +1,3 @@
+[default]
+description = "Everything OpenPacketLab's own native code offers."
+permissions = ["allow-install-source", "allow-signing-cert", "allow-install-apk", "allow-schedule-background"]

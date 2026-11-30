@@ -7,6 +7,7 @@
   import { backupManager } from "../backup/manager.svelte";
   import { updater } from "../update/updater.svelte";
   import { logger } from "./log";
+  import { startBackground } from "./mobile";
   import { actions, deleteSelection, duplicateSelection, saveProject, openProject, openRecent, newProject, selectAll, zoom, zoomToFit } from "./actions";
   import Toolbar from "./components/Toolbar.svelte";
   import Library from "./components/Library.svelte";
@@ -97,6 +98,13 @@
       if (m?.rolledBack) app.toast(`The update couldn't convert your data, so it was restored. ${m.rolledBack}`, "error");
       else if (m?.from && m.from !== __APP_VERSION__) app.toast(`Updated to ${__APP_VERSION__}`, "success");
       if (m) logger.info("startup", { from: m.from, migrations: m.ran });
+      startBackground(
+        async () => {
+          await backupManager.tick();
+          await updater.runDue();
+        },
+        { minutes: 60, wifiOnly: prefs.mobileWifiOnly, chargingOnly: prefs.mobileChargingOnly },
+      );
     });
     window.addEventListener("error", (e) => logger.error("uncaught", { message: e.message }));
     window.addEventListener("unhandledrejection", (e) => logger.error("unhandled rejection", { message: String(e.reason) }));

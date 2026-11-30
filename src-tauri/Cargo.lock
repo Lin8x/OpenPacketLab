@@ -3849,7 +3849,7 @@ dependencies = [
 
 [[package]]
 name = "openpacketlab"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "dirs",
  "flate2",
@@ -3868,6 +3868,7 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-http",
  "tauri-plugin-opener",
+ "tauri-plugin-opl-native",
  "tauri-plugin-updater",
  "tokio",
  "webpki-roots",
@@ -6469,6 +6470,16 @@ dependencies = [
  "url",
  "windows",
  "zbus",
+]
+
+[[package]]
+name = "tauri-plugin-opl-native"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

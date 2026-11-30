@@ -49,8 +49,11 @@ jobs:
         env:
           GPG: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
           UPDATER: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          ANDROID: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           missing=0
+          [[ -n "$ANDROID" ]] || { echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Run ./scripts/keys.sh"; missing=1; }
+          grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' docs/android-cert.sha256 || { echo "::error::docs/android-cert.sha256 is missing. Commit the files keys.sh wrote."; missing=1; }
           [[ -n "$GPG" ]] || { echo "::error::RELEASE_GPG_PRIVATE_KEY is not set. Run ./scripts/keys.sh"; missing=1; }
           [[ -n "$UPDATER" ]] || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set. Run ./scripts/keys.sh"; missing=1; }
           grep -q "BEGIN PGP PUBLIC KEY BLOCK" docs/release-key.asc || { echo "::error::docs/release-key.asc has no key. Commit the files keys.sh wrote."; missing=1; }
@@ -137,6 +140,96 @@ jobs:
           name: web
           path: release/*
 
+  android:
+    needs: prepare
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+      - run: npm ci
+      - name: Build and sign with the release keystore
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/android.sh
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - name: The APK carries the official certificate
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          got="$("$bt/apksigner" verify --print-certs release/OpenPacketLab.apk | awk -F': ' '/SHA-256 digest/ {print toupper($2); exit}')"
+          [[ "$got" == "$(tr -d ':\n' < docs/android-cert.sha256)" ]] || { echo "::error::APK certificate $got doesn't match docs/android-cert.sha256"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: release/OpenPacketLab.apk
+
+  ios:
+    needs: prepare
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios
+      - run: npm ci
+      - run: ./scripts/ios.sh ipa
+      - run: ./scripts/ios.sh xcode
+      - name: The Xcode zip builds cleanly with signing disabled
+        run: ./scripts/ios.sh check-xcode
+      - name: TestFlight (when Apple secrets exist)
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          if [[ -z "$IOS_CERTIFICATE_P12" || -z "$ASC_KEY" ]]; then
+            echo "::notice::Apple secrets not set: the .ipa is unsigned for AltStore / SideStore. See docs/building.md to enable TestFlight."
+            exit 0
+          fi
+          ./scripts/ios.sh testflight
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: |
+            release/OpenPacketLab-iOS.ipa
+            release/OpenPacketLab-iOS-Xcode.zip
+
   docker:
     needs: prepare
     name: Container image
@@ -181,7 +274,7 @@ jobs:
         run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/openpacketlab@${{ steps.push.outputs.digest }}"
 
   publish:
-    needs: [prepare, desktop, web, docker]
+    needs: [prepare, desktop, web, android, ios, docker]
     name: Sign and publish the release
     runs-on: ubuntu-latest
     env:
@@ -239,11 +332,12 @@ jobs:
           fi
       - name: Render package manifests
         run: node scripts/opl.mjs manifests "$VERSION" --assets assets
-      - name: Commit updated manifests to main
+      - name: Commit updated manifests and the AltStore source to main
         if: needs.prepare.outputs.prerelease == 'false'
         run: |
           git fetch origin main && git checkout -B main origin/main
           node scripts/opl.mjs manifests "$VERSION" --assets assets
+          node scripts/release-assets.mjs altstore --version "$VERSION" --dir assets --notes notes.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packaging

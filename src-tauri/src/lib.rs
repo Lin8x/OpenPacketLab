@@ -29,7 +29,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opl_native::init())
         .manage(update::Staged::default())
         .manage(StartupFile(Mutex::new(project_arg(std::env::args()))))
         .invoke_handler(tauri::generate_handler![
@@ -64,6 +64,15 @@ pub fn run() {
             update::update_snapshot_save,
             update::update_snapshot_load,
         ]);
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(mobile)]
+    let builder = builder.setup(|app| {
+        use tauri_plugin_opl_native::NativeExt;
+        update::set_mobile_source(&app.native().install_source().unwrap_or_default());
+        Ok(())
+    });
 
     let app = builder
         .build(tauri::generate_context!())

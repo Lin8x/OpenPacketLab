@@ -1,0 +1,1 @@
+-keep class io.github.lin8x.openpacketlab.native.** { *; }

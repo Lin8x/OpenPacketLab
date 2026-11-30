@@ -208,9 +208,36 @@ function metadata() {
   console.log(`✓ latest.json (${Object.keys(platforms).length} updater targets), BINARIES.sha256 (${lines.length}), SHA256SUMS (${sums.length} files)`);
 }
 
+/** Adds the new .ipa to the AltStore / SideStore source (packaging/altstore/source.json). */
+function altstore() {
+  const version = opt("version") ?? die("--version is required");
+  const dir = path.resolve(opt("dir") ?? die("--dir is required"));
+  const notesFile = opt("notes");
+  const ipa = path.join(dir, "OpenPacketLab-iOS.ipa");
+  if (!fs.existsSync(ipa)) die("No OpenPacketLab-iOS.ipa in " + dir);
+  const file = path.join(ROOT, "packaging", "altstore", "source.json");
+  const src = JSON.parse(fs.readFileSync(file, "utf8"));
+  const app = src.apps[0];
+  const [a, b, c] = version.split("-")[0].split(".").map(Number);
+  const entry = {
+    version: version.split("-")[0],
+    buildVersion: String(a * 1000000 + b * 1000 + c),
+    date: new Date().toISOString().slice(0, 10),
+    localizedDescription: notesFile && fs.existsSync(notesFile) ? fs.readFileSync(notesFile, "utf8").split("### Download")[0].trim() : `OpenPacketLab ${version}`,
+    downloadURL: `https://github.com/${REPO}/releases/download/v${version}/OpenPacketLab-iOS.ipa`,
+    size: fs.statSync(ipa).size,
+    minOSVersion: "14.0",
+    sha256: sha256(fs.readFileSync(ipa)),
+  };
+  app.versions = [entry, ...app.versions.filter((x) => x.version !== entry.version)].slice(0, 20);
+  fs.writeFileSync(file, JSON.stringify(src, null, 2) + "\n");
+  console.log(`✓ AltStore source has ${entry.version}`);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const cmd = args[0];
   if (cmd === "bundle") bundle();
   else if (cmd === "metadata") metadata();
+  else if (cmd === "altstore") altstore();
   else die("Usage: release-assets.mjs bundle|metadata [options]");
 }
