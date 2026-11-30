@@ -1,6 +1,7 @@
 // User-facing commands shared by the toolbar, menus, palette and shortcuts.
 
 import { app } from "./state.svelte";
+import { openCheatsheet } from "../cheatsheet/store.svelte";
 import { prefs, savePrefs } from "./prefs.svelte";
 import { backupManager } from "../backup/manager.svelte";
 import { openProjectFile, openImportFile, saveProjectFile, readPath, isTauri, basename, exportText } from "./platform";
@@ -281,6 +282,7 @@ export function actions(): Action[] {
     { id: "export-configs", title: "Export All Device Configurations", group: "File", icon: "download", run: exportConfigs },
     { id: "project", title: "Project Info…", group: "File", icon: "info", run: () => void (app.sheet = "project") },
     { id: "welcome", title: "Show Welcome & Sample Labs", group: "File", icon: "sparkle", run: () => void (app.sheet = "welcome") },
+    { id: "cheatsheet", title: "Command Cheatsheet (IOS, Windows, Linux, macOS)", group: "Help", icon: "terminal", run: () => openCheatsheet() },
     { id: "undo", title: "Undo", group: "Edit", shortcut: "Z", icon: "undo", run: () => app.undo() },
     { id: "redo", title: "Redo", group: "Edit", shortcut: "⇧Z", icon: "redo", run: () => app.redo() },
     { id: "dup", title: "Duplicate Selection", group: "Edit", shortcut: "D", icon: "duplicate", run: duplicateSelection },
