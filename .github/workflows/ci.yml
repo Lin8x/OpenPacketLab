@@ -206,6 +206,20 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Two devices syncing through the server (API and browsers)
+        working-directory: .
+        run: |
+          npm ci
+          npm run build
+          cargo build --release --locked --manifest-path server/Cargo.toml
+          npx vitest run tests/sync-server.test.ts
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/e2e/sync.mjs
 
   docker:
     name: Docker image

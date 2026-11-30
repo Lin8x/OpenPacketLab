@@ -8,6 +8,8 @@
   import Icon from "./Icon.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
   import AboutUpdates from "./AboutUpdates.svelte";
+  import SyncSettings from "./SyncSettings.svelte";
+  import { sync } from "../../sync/client.svelte";
   import { isMobileApp, isIOS } from "../mobile";
 
   const VERSION = __APP_VERSION__;
@@ -38,6 +40,16 @@
   async function exportBackup(b: BackupMeta) {
     const data = await backups.load(b.id);
     if (data) exportText(data, `${b.name}-${new Date(b.time).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.opl`, "application/json");
+  }
+
+  async function openSynced(id: string) {
+    const p = await sync.project(id);
+    if (!p) return;
+    if (app.dirty && app.net.devices.size) await app.backupNow("Before opening a synced lab");
+    app.restore(p);
+    app.projectId = id;
+    app.dirty = false;
+    app.sheet = null;
   }
 
   function fmtSize(n: number) {
@@ -87,6 +99,14 @@
               <button class="resume" onclick={() => restoreBackup(lastSession!)}>
                 <Icon name="history" size={15} />Resume “{lastSession.name}” <span class="muted">· {new Date(lastSession.time).toLocaleString()}</span>
               </button>
+            {/if}
+            {#if sync.labs.some((l) => l.id !== app.projectId)}
+              <div class="recent">
+                <div class="section-title">Synced labs</div>
+                {#each sync.labs.filter((l) => l.id !== app.projectId).slice(0, 6) as l (l.id)}
+                  <button class="rec" onclick={() => openSynced(l.id)}><Icon name="doc" size={14} />{l.name}<span class="muted">{new Date(l.modified).toLocaleDateString()}</span></button>
+                {/each}
+              </div>
             {/if}
             {#if isTauri && prefs.recent.length}
               <div class="recent">
@@ -179,11 +199,17 @@
           {/if}
           <div class="row"><span class="label">Autosaves to keep per lab</span><select class="field" bind:value={prefs.backupCount} onchange={savePrefs}><option value={10}>10</option><option value={30}>30</option><option value={100}>100</option></select></div>
         </div>
+        <div class="section-title">Sync</div>
+        <div class="group">
+          <div class="row"><span class="label">{sync.connected ? `On: ${sync.saved?.user} on ${sync.saved?.server.replace(/^https?:\/\//, "")}` : "Off"}{#if sync.conflicts.length}<br /><span class="muted small">{sync.conflicts.length} clashing change{sync.conflicts.length > 1 ? "s" : ""} to look at</span>{/if}</span><button class="btn" onclick={() => (app.sheet = "sync")}>{sync.connected ? "Manage…" : "Set up…"}</button></div>
+        </div>
         <div class="section-title">About and updates</div>
         <div class="group">
           <div class="row"><span class="label">Version {VERSION}</span><button class="btn" onclick={() => (app.sheet = "about")}>About and updates…</button></div>
         </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
+      {:else if app.sheet === "sync"}
+        <SyncSettings />
       {:else if app.sheet === "project"}
         <h2>Project</h2>
         <div class="group">

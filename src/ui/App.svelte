@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sync } from "../sync/client.svelte";
   import { onMount } from "svelte";
   import { app } from "./state.svelte";
   import { prefs } from "./prefs.svelte";
@@ -85,6 +86,19 @@
       },
     });
 
+    // Sync with the user's server, when they turned it on.
+    sync.start({
+      current: () => (app.net.devices.size ? { id: app.projectId, project: app.snapshot() } : null),
+      replace: (id, project) => {
+        const view = { ...app.view };
+        app.restore(project, true);
+        app.projectId = id;
+        app.view = view;
+        app.dirty = false;
+      },
+      notify: (text) => app.toast(text),
+    });
+
     // In-app updates: migrations after an update, then scheduled checks.
     updater.beforeInstall = async () => {
       if (app.dirty && app.net.devices.size) {
@@ -101,6 +115,7 @@
       startBackground(
         async () => {
           await backupManager.tick();
+          await sync.syncNow();
           await updater.runDue();
         },
         { minutes: 60, wifiOnly: prefs.mobileWifiOnly, chargingOnly: prefs.mobileChargingOnly },

@@ -89,7 +89,7 @@ class AppState {
 
   windows = $state<DeviceWindowState[]>([]);
   toasts = $state<Toast[]>([]);
-  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts">("welcome");
+  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts" | "sync">("welcome");
   palette = $state(false);
   showLibrary = $state(true);
   showInspector = $state(true);

@@ -170,8 +170,12 @@ function webBackend(): Backend {
     async install() {
       if (server?.latest) {
         if (!server.canUpdate) throw new Error(`Run this on the server: ${server.command}`);
-        const r = await fetch("./api/server/update", { method: "POST" });
-        if (!r.ok) throw new Error(await r.text());
+        // Only the server's admin may update it: send this device's sync token for this server.
+        const { sync } = await import("../sync/client.svelte");
+        const mine = sync.saved && sync.saved.server === location.origin ? sync.saved : null;
+        if (!mine?.admin) throw new Error(`Sign in to sync on this server as its admin to update from here, or run: ${server.command}`);
+        const r = await fetch("./api/server/update", { method: "POST", headers: { authorization: `Bearer ${mine.token}` } });
+        if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `The server answered ${r.status}`);
         // The server restarts; reload once it's back.
         for (let i = 0; i < 120; i++) {
           await new Promise((ok) => setTimeout(ok, 2000));
