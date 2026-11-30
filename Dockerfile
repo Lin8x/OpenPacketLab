@@ -45,8 +45,10 @@ RUN apk add --no-cache cargo musl-dev
 WORKDIR /src
 COPY package.json ./
 COPY server/ server/
-RUN cd server && RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked \
- && mkdir -p /out && cp target/release/openpacketlab-server /out/
+# An explicit --target keeps crt-static off the proc-macros, which must stay dynamic.
+RUN t=$(rustc -vV | sed -n 's/^host: //p') && cd server \
+ && RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$t" \
+ && mkdir -p /out && cp "target/$t/release/openpacketlab-server" /out/
 
 FROM cross AS server-amd64
 FROM cross AS server-arm64
