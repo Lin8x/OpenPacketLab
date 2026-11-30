@@ -12,7 +12,7 @@ export const cheatsheet = $state<{ open: boolean; id: string | null; preset: Che
 
 /** Opens the cheatsheet, optionally at an entry or with filters preset (e.g. from a switch's CLI). */
 export function openCheatsheet(id?: string, preset?: CheatPreset) {
-  cheatsheet.id = id && entry(id) ? id : preset ? null : cheatsheet.id;
+  cheatsheet.id = id && entry(id) ? entry(id)!.id : preset ? null : cheatsheet.id;
   cheatsheet.preset = preset ?? null;
   cheatsheet.open = true;
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Lab } from "./helpers";
 import { CliSession } from "../src/engine/cli/session";
 import { HostPrompt } from "../src/engine/cli/hostcmd";
-import { ENTRIES, entry, search, type Entry } from "../src/cheatsheet";
+import { ENTRIES, ALIASES, entry, search, type Entry } from "../src/cheatsheet";
+import { LESSONS } from "../src/learn";
 import type { Router } from "../src/engine/devices/router";
 import type { Switch } from "../src/engine/devices/switch";
 
@@ -93,6 +94,12 @@ describe("command cheatsheet", () => {
     expect(count("linux")).toBeGreaterThan(20);
     expect(count("macos")).toBeGreaterThan(8);
     expect(ENTRIES.filter((e) => e.device === "switch").length).toBeGreaterThan(25);
+  });
+
+  it("links to real lessons, and every lesson command opens an entry", () => {
+    for (const [a, id] of Object.entries(ALIASES)) expect(entry(id) && entry(a)?.id, `alias ${a}`).toBe(id);
+    for (const e of ENTRIES) for (const l of e.lessons ?? []) expect(LESSONS.has(l), `${e.id} → lesson ${l}`).toBe(true);
+    for (const l of LESSONS.values()) for (const c of l.commands ?? []) expect(entry(c), `lesson ${l.id} → ${c}`).toBeTruthy();
   });
 
   it("searches syntax, titles and explanations", () => {

@@ -20,8 +20,18 @@
   import Sheets from "./components/Sheets.svelte";
   import Palette from "./components/Palette.svelte";
   import Toasts from "./components/Toasts.svelte";
-  import { cheatsheet, closeCheatsheet } from "../cheatsheet/store.svelte";
+  import { cheatsheet, closeCheatsheet, openCheatsheet, cheatsheetHas, lessonLinks as cheatLessonLinks } from "../cheatsheet/store.svelte";
+  import { crossLinks } from "../learn/links";
+  import { LESSONS } from "../learn";
+  import Learn from "./components/learn/Learn.svelte";
+  import { learn, openLesson } from "../learn/store.svelte";
   import LabGuide from "./components/LabGuide.svelte";
+
+  // Learn section <-> command cheatsheet links.
+  crossLinks.openCheatsheet = (id) => openCheatsheet(id);
+  crossLinks.cheatsheetHas = cheatsheetHas;
+  cheatLessonLinks.open = (id) => openLesson(id);
+  cheatLessonLinks.title = (id) => LESSONS.get(id)?.title;
 
   // Theme -----------------------------------------------------------------
   $effect(() => {
@@ -143,6 +153,8 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    // The Learn view handles its own keys (Esc closes it); keep editor shortcuts away from the canvas behind it.
+    if (learn.open) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable], .terminal");
     const mod = e.metaKey || e.ctrlKey;
@@ -222,6 +234,7 @@
   <Sheets />
   {#if cheatsheet.open}{#await import("./components/Cheatsheet.svelte") then m}<m.default />{/await}{/if}
   {#if app.palette}<Palette />{/if}
+  <Learn />
   <Toasts />
 </div>
 

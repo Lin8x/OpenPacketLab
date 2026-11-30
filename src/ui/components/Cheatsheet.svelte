@@ -24,6 +24,11 @@
     if (cheatsheet.id && !results.some((r) => r.id === cheatsheet.id) && results.length && (q || category)) cheatsheet.id = results[0].id;
   });
 
+  // When opened at an entry (e.g. from a lesson), show it in the list too.
+  $effect(() => {
+    if (cheatsheet.id) queueMicrotask(() => document.getElementById(`cs-${cheatsheet.id}`)?.scrollIntoView({ block: "nearest" }));
+  });
+
   function pick(id: string) {
     cheatsheet.id = id;
     detailEl?.scrollTo({ top: 0 });

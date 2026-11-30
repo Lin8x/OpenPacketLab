@@ -10,8 +10,20 @@ export const ENTRIES: Entry[] = [...IOS, ...WINDOWS, ...LINUX, ...MACOS];
 
 const byId = new Map(ENTRIES.map((e) => [e.id, e]));
 
+/** Other names lessons and labs use for an entry. */
+export const ALIASES: Record<string, string> = {
+  netstat: "netstat-windows", arp: "arp-windows", "arp-a": "arp-windows", "show-ip-arp": "show-arp", ifconfig: "ifconfig-linux",
+  "switchport-trunk-native-vlan": "switchport-trunk-native", "switchport-trunk-allowed-vlan": "switchport-trunk-allowed",
+  "spanning-tree-vlan-root": "spanning-tree-vlan-priority", "show-ip-route-ospf": "show-ip-route", "no-switchport": "ip-routing",
+  "network-area": "router-ospf", "show-standby-brief": "standby", "ip-dhcp-excluded-address": "ip-dhcp-pool",
+  "ip-nat-inside": "ip-nat-inside-outside", "ip-nat-outside": "ip-nat-inside-outside", "ip-nat-inside-source": "ip-nat-overload",
+  "show-ntp-status": "ntp-server", "show-logging": "logging-host", "transport-input-ssh": "line-vty", ssh: "ssh-windows",
+  "access-list": "access-list-standard", "ip-access-list-extended": "ip-access-list-named", ping: "ping-windows", route: "route-print",
+  "show-crypto-ipsec-sa": "show-crypto-isakmp-sa", "radius-server": "aaa-new-model",
+};
+
 export function entry(id: string): Entry | undefined {
-  return byId.get(id);
+  return byId.get(id) ?? byId.get(ALIASES[id]);
 }
 
 export function categories(platform: Platform | "all"): string[] {
