@@ -10,6 +10,8 @@
   import HostConfig from "./HostConfig.svelte";
   import ServerServices from "./ServerServices.svelte";
   import Physical from "./Physical.svelte";
+  import { openCheatsheet } from "../../cheatsheet/store.svelte";
+  import { Router } from "../../engine/devices/router";
 
   let { win }: { win: DeviceWindowState } = $props();
   const dev = $derived((app.tick, app.device(win.id)));
@@ -64,6 +66,9 @@
       <span class="t">{dev.hostname}</span>
       <span class="muted m">{dev.model}</span>
       <div class="spacer"></div>
+      {#if (win.tab === "cli" && dev instanceof IosDevice) || (win.tab === "desktop" && dev instanceof Host)}
+        <button class="btn plain cmds" title="Command cheatsheet" onclick={() => openCheatsheet(undefined, dev instanceof IosDevice ? { platform: "ios", device: dev instanceof Router ? "router" : "switch" } : { platform: "windows" })}><Icon name="terminal" size={14} />Commands</button>
+      {/if}
       <div class="segmented">
         {#each tabs as [id, label]}
           <button class:on={win.tab === id} onclick={() => (win.tab = id)}>{label}</button>
@@ -94,6 +99,11 @@
 {/if}
 
 <style>
+  .cmds {
+    font-size: 12px;
+    gap: 4px;
+    padding: 3px 8px;
+  }
   .win {
     position: fixed;
     display: flex;

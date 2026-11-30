@@ -5,6 +5,7 @@
   import Icon from "./Icon.svelte";
   import { updater } from "../../update/updater.svelte";
   import { backupManager } from "../../backup/manager.svelte";
+  import { openCheatsheet } from "../../cheatsheet/store.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -35,6 +36,7 @@
           <button role="menuitem" onclick={() => { menu = false; newProject(); }}>New Lab<kbd>{mod}N</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; openProject(); }}>Open…<kbd>{mod}O</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "welcome"; }}>Sample Labs…</button>
+          <button role="menuitem" onclick={() => { menu = false; openCheatsheet(); }}>Command Cheatsheet…</button>
           <hr />
           <button role="menuitem" onclick={() => { menu = false; saveProject(); }}>Save<kbd>{mod}S</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; saveProject(true); }}>Save As…<kbd>⇧{mod}S</kbd></button>
@@ -80,6 +82,7 @@
       <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} />Realtime</button>
       <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} onclick={() => app.setMode("simulation")}><Icon name="play" size={15} />Simulation</button>
     </div>
+    <button class="btn plain icon" title="Command cheatsheet" aria-label="Command cheatsheet" onclick={() => openCheatsheet()}><Icon name="terminal" /></button>
     <button class="btn plain icon" title="Search commands ({mod}K)" aria-label="Search commands" onclick={() => (app.palette = true)}><Icon name="search" /></button>
     <button class="btn plain icon" title="Inspector" aria-label="Toggle inspector" onclick={() => (app.showInspector = !app.showInspector)}><Icon name="inspector" /></button>
   </div>

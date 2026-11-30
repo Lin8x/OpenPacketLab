@@ -20,6 +20,7 @@
   import Sheets from "./components/Sheets.svelte";
   import Palette from "./components/Palette.svelte";
   import Toasts from "./components/Toasts.svelte";
+  import { cheatsheet, closeCheatsheet } from "../cheatsheet/store.svelte";
 
   // Theme -----------------------------------------------------------------
   $effect(() => {
@@ -174,7 +175,8 @@
     }
     if (typing) return;
     if (e.key === "Escape") {
-      if (app.palette) app.palette = false;
+      if (cheatsheet.open) closeCheatsheet();
+      else if (app.palette) app.palette = false;
       else if (app.sheet) app.sheet = null;
       else {
         app.tool = "select";
@@ -216,6 +218,7 @@
     <DeviceWindow win={w} />
   {/each}
   <Sheets />
+  {#if cheatsheet.open}{#await import("./components/Cheatsheet.svelte") then m}<m.default />{/await}{/if}
   {#if app.palette}<Palette />{/if}
   <Toasts />
 </div>

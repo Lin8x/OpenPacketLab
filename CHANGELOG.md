@@ -6,6 +6,9 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Command cheatsheet: 170+ Cisco IOS router and switch, Windows, Linux and macOS networking commands, each with an explanation, example, sample output, a diagram and Network+/CCNA tags. Search, filter by platform, device and exam, and see which commands work in OpenPacketLab's CLI. Open it from the toolbar, the File menu, the command palette or the Commands button in a device's CLI.
+
 ## [0.1.1] - 2026-11-30
 
 ## [0.1.0] - 2026-11-30
