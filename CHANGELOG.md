@@ -19,3 +19,17 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Release workflow, package manifests and the `opl` dev tool.
 - Backup destinations with independent schedules: folders and drives, SMB/NFS shares, S3 and compatible storage, Google Drive, OneDrive, Dropbox, WebDAV, SFTP, FTP/FTPS, HTTP endpoints and rclone. Retention per lab, skip when unchanged, catch-up of missed runs and a run history.
 - New app icon.
+- Apps for Android and iPhone/iPad (Tauri 2 mobile), and the web app installs as an offline PWA.
+- Optional sync between devices through a self-hosted OpenPacketLab server: works offline with a queue of changes, keeps the newer change when two devices clash and lists the other so you can choose it, and shows linked devices you can remove.
+- The OpenPacketLab server (Rust): serves the web app and sync, optional single sign-on through a reverse proxy, sign-in rate limits, `/healthz`, `/readyz`, Prometheus metrics, a REST API with OpenAPI, and an admin CLI.
+- In-app updates on every platform, with daily checks, stable and beta channels, notify or download-then-ask, package-manager commands, a backup before updating and reinstalling the previous version.
+- Release verification: signed `SHA256SUMS`, cosign signatures, SBOMs, the APK certificate fingerprint, `scripts/verify.sh` and a check of your copy in the About screen.
+- One-line installers for Linux, macOS and Windows that verify downloads, install per user and take `--uninstall`.
+- Backups can be compressed and encrypted (`.oplbackup`, AES-256-GCM with Argon2id), are test-restored before sending and read back after, and support monthly and cron schedules, presets, GFS retention, notifications on repeated failures and a check of the latest backup.
+- Report a problem opens a GitHub issue with diagnostics you can read first.
+- Docs for installing, updating, backups, self-hosting, privacy, verifying and building; security policy, code of conduct and issue templates.
+
+### Changed
+- The Docker image now runs the OpenPacketLab server instead of nginx: about 8 MB, no shell, non-root, with a healthcheck and a `/data` volume. Existing `docker run` commands and `docker-compose.yml` still work.
+- Release files have the same names in every release, so download links always point at the newest version.
+- Android package for the native plugin is now `io.github.lin8x.openpacketlab.oplnative`.
