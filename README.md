@@ -115,6 +115,19 @@ Free. No account. No ads. Pick your device to see the ways to install it. File n
   <a href="#docker-and-self-hosting"><img src="docs/images/get-docker.svg" height="60" alt="Run it with Docker"></a>
 </p>
 
+Or with a package manager or app store:
+
+<p align="center">
+  <a href="#homebrew"><img src="docs/images/get-homebrew.svg" height="60" alt="Install with Homebrew"></a>
+  <a href="#scoop"><img src="docs/images/get-scoop.svg" height="60" alt="Install with Scoop"></a>
+  <a href="#windows-stores"><img src="docs/images/store-winget.svg" height="60" alt="Coming soon to winget"></a>
+  <a href="#windows-stores"><img src="docs/images/store-chocolatey.svg" height="60" alt="Coming soon to Chocolatey"></a>
+  <a href="#linux-app-stores"><img src="docs/images/store-flathub.svg" height="60" alt="Coming soon to Flathub"></a>
+  <a href="#linux-app-stores"><img src="docs/images/store-snap.svg" height="60" alt="Coming soon to the Snap Store"></a>
+  <a href="#linux-app-stores"><img src="docs/images/store-aur.svg" height="60" alt="Coming soon to the AUR (Arch Linux)"></a>
+  <a href="#android-fdroid"><img src="docs/images/store-fdroid.svg" height="60" alt="Coming soon to F-Droid"></a>
+</p>
+
 ## Windows
 
 For Windows 10 or 11 (x64 or ARM). Pick one:
@@ -161,11 +174,10 @@ For macOS 10.15 or newer, on Apple silicon or Intel (one universal app). Pick on
 </p>
 
 - **From GitHub:** download [`OpenPacketLab-macOS.dmg`](https://github.com/Lin8x/OpenPacketLab/releases/latest/download/OpenPacketLab-macOS.dmg), open it, and drag **OpenPacketLab** to **Applications**. It isn't notarized yet, so your Mac may say it can't check the app the first time: open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/OpenPacketLab.app`.
-- <a id="homebrew"></a>**With Homebrew:** this repository is also a Homebrew tap. Open Terminal and paste this:
+- <a id="homebrew"></a>**With Homebrew:** open Terminal and paste this:
 
   ```bash
-  brew tap lin8x/openpacketlab https://github.com/Lin8x/OpenPacketLab
-  brew install --cask openpacketlab
+  brew install --cask lin8x/tap/openpacketlab
   ```
 
   To update: `brew upgrade --cask openpacketlab` (or from the app). To remove it: `brew uninstall --cask openpacketlab`.

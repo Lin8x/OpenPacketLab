@@ -51,8 +51,7 @@ Download `OpenPacketLab-macOS.dmg` (Apple silicon and Intel), open it and drag t
 Applications. Or:
 
 ```sh
-brew tap lin8x/openpacketlab https://github.com/Lin8x/OpenPacketLab
-brew install --cask openpacketlab
+brew install --cask lin8x/tap/openpacketlab
 ```
 
 Until the app is notarized, macOS may say it can't check the app. Open **System Settings >
