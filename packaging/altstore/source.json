@@ -16,8 +16,22 @@
       "iconURL": "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png",
       "tintColor": "#38456C",
       "category": "education",
-      "appPermissions": { "entitlements": [], "privacy": {} },
-      "versions": []
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "0.1.1",
+          "buildVersion": "1001",
+          "date": "2026-11-30",
+          "localizedDescription": "See CHANGELOG.md for details.",
+          "downloadURL": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.1/OpenPacketLab-iOS.ipa",
+          "size": 5636579,
+          "minOSVersion": "14.0",
+          "sha256": "a9d3c1e0d2dd00cd3b479488fa7d88b5a0b1997d018e1f5c2fd3e032e6bbfc84"
+        }
+      ]
     }
   ],
   "news": []
