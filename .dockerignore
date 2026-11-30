@@ -6,3 +6,4 @@ src-tauri/gen
 .github
 packaging
 *.log
+server/target

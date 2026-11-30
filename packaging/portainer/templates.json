@@ -1,0 +1,17 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 3,
+      "title": "OpenPacketLab",
+      "description": "Open-source network simulator and teaching lab, with optional sync between your devices",
+      "categories": ["Tools", "Education"],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png",
+      "repository": { "url": "https://github.com/Lin8x/OpenPacketLab", "stackfile": "compose.yaml" },
+      "env": [
+        { "name": "OPL_PORT", "label": "Port", "default": "8080" }
+      ]
+    }
+  ]
+}

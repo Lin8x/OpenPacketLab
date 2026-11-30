@@ -9,3 +9,4 @@ src-tauri/gen/schemas/
 release-artifacts/
 coverage/
 packaging/dist/
+server/target/

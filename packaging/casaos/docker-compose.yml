@@ -1,0 +1,44 @@
+# CasaOS: App Store > Custom install > Import, and paste this file.
+name: openpacketlab
+services:
+  openpacketlab:
+    image: ghcr.io/lin8x/openpacketlab:latest
+    restart: unless-stopped
+    ports:
+      - target: 8080
+        published: "8080"
+        protocol: tcp
+    environment:
+      OPL_SYNC: "true"
+      OPL_SIGNUP: "first"
+      OPL_UPDATE: "notify"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/openpacketlab
+        target: /data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    x-casaos:
+      envs:
+        - container: OPL_SIGNUP
+          description: { en_us: "Who can create accounts: first, open or closed" }
+      ports:
+        - container: "8080"
+          description: { en_us: "Web UI" }
+      volumes:
+        - container: /data
+          description: { en_us: "Accounts and synced labs" }
+x-casaos:
+  architectures: [amd64, arm64, arm]
+  main: openpacketlab
+  author: OpenPacketLab contributors
+  category: Developer
+  description: { en_us: "Open-source network simulator and teaching lab. Optional sync between your devices." }
+  developer: OpenPacketLab
+  icon: https://raw.githubusercontent.com/Lin8x/OpenPacketLab/main/public/icons/icon-512.png
+  tagline: { en_us: "Build and test networks in your browser" }
+  title: { en_us: OpenPacketLab }
+  port_map: "8080"
+  index: /

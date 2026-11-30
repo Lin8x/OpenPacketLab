@@ -1,0 +1,49 @@
+# Traefik with Let's Encrypt in front of OpenPacketLab:
+#   docker compose -f traefik.compose.yaml up -d
+services:
+  traefik:
+    image: traefik:v3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=you@example.com
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks: [proxy]
+
+  openpacketlab:
+    image: ghcr.io/lin8x/openpacketlab:latest
+    restart: unless-stopped
+    environment:
+      OPL_TRUSTED_PROXIES: "172.30.0.0/24"
+      # With Authelia or Authentik forward auth, add the middleware below and:
+      # OPL_AUTH_HEADER: "Remote-User"
+    volumes: [openpacketlab-data:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.opl.rule=Host(`lab.example.com`)
+      - traefik.http.routers.opl.entrypoints=websecure
+      - traefik.http.routers.opl.tls.certresolver=le
+      - traefik.http.services.opl.loadbalancer.server.port=8080
+      # - traefik.http.routers.opl.middlewares=authelia@docker
+    networks: [proxy]
+
+networks:
+  proxy:
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
+
+volumes:
+  letsencrypt:
+  openpacketlab-data:

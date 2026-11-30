@@ -1,6 +1,10 @@
-# OpenPacketLab for Docker Compose and Portainer stacks.
+# Kept for existing Portainer stacks and scripts that point at docker-compose.yml.
+# compose.yaml is the same file; new setups can use either.
+# OpenPacketLab for Docker Compose, Portainer, TrueNAS and other compose-based hosts.
+#   docker compose up -d        then open http://localhost:8080
 # Portainer: Stacks > Add stack > Repository, URL https://github.com/Lin8x/OpenPacketLab,
-# compose path docker-compose.yml. Or paste this file into the Web editor.
+# compose path compose.yaml (docker-compose.yml still works). Or paste this file into the editor.
+# All settings: docs/self-hosting.md
 services:
   openpacketlab:
     image: ghcr.io/lin8x/openpacketlab:latest
@@ -8,10 +12,24 @@ services:
     restart: unless-stopped
     ports:
       - "${OPL_PORT:-8080}:8080"
+    environment:
+      # Sync labs between your devices through this server. The first account becomes the admin.
+      OPL_SYNC: "true"
+      OPL_SIGNUP: "first" # first | open | closed
+      # Updates: off (no outbound requests) | notify (show new releases) | auto (update from the
+      # app; also uncomment the Docker socket below).
+      OPL_UPDATE: "notify"
+      # Behind a reverse proxy: its address, so rate limits see real client addresses.
+      # OPL_TRUSTED_PROXIES: "172.16.0.0/12"
+      # Single sign-on through oauth2-proxy, Authelia or Authentik: the header with the user name.
+      # OPL_AUTH_HEADER: "Remote-User"
+    volumes:
+      - openpacketlab-data:/data
+      # - /var/run/docker.sock:/var/run/docker.sock # only for OPL_UPDATE=auto
+    # group_add: ["${DOCKER_GID:-999}"] # with the socket: the group that owns it (stat -c %g /var/run/docker.sock)
     read_only: true
     tmpfs:
       - /tmp
-      - /var/cache/nginx
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -19,4 +37,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 64M
+          memory: 128M
+
+volumes:
+  openpacketlab-data:
