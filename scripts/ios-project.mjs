@@ -39,8 +39,8 @@ for (let i = 0; i < lines.length; i++) {
   out.push(lines[i]);
   if (lines[i].trim() === "base:") {
     const pad = " ".repeat(indent(lines[i]) + 2);
-    out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphoneos*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
-    out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64-sim/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
+    out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphoneos*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
+    out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64-sim/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
     out.push(`${pad}EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64`);
     out.push(`${pad}MARKETING_VERSION: "${version.split("-")[0]}"`);
     out.push(`${pad}CURRENT_PROJECT_VERSION: "${build}"`);
