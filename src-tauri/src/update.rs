@@ -204,6 +204,7 @@ fn exe() -> PathBuf {
         .unwrap_or_default()
 }
 
+#[allow(dead_code)] // used on Linux only
 fn succeeds(cmd: &str, args: &[&str]) -> bool {
     std::process::Command::new(cmd)
         .args(args)
@@ -262,7 +263,7 @@ pub fn detect() -> Kind {
     detect_release()
 }
 
-#[allow(unreachable_code)]
+#[allow(unreachable_code, unused_variables)]
 fn detect_release() -> Kind {
     let exe = exe();
     let path = exe.to_string_lossy().to_lowercase().replace('\\', "/");
