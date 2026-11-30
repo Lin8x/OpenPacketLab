@@ -2,7 +2,7 @@
 // base Device class. Everything runs in simulated milliseconds.
 
 import { generateMac, reserveMac, type MAC } from "./addr";
-import { protocolOf, summarize, type EthernetFrame } from "./packets";
+import { frameBytes, protocolOf, summarize, type EthernetFrame } from "./packets";
 
 export type Media = "copper" | "fiber" | "serial" | "console" | "wireless";
 export type CableType = "straight" | "crossover" | "fiber" | "serial" | "console" | "wireless";
@@ -102,10 +102,57 @@ function less(x: SchedEvent, y: SchedEvent) {
 // ---------------------------------------------------------------------------
 // Ports and links
 
+/** Interface counters, as shown by `show interfaces` and `netstat -e`. */
+export interface PortStats {
+  inPackets: number;
+  inBytes: number;
+  inBroadcasts: number;
+  outPackets: number;
+  outBytes: number;
+  inErrors: number;
+  crc: number;
+  runts: number;
+  giants: number;
+  inputDrops: number;
+  outErrors: number;
+  collisions: number;
+  lateCollisions: number;
+  resets: number;
+  lastClear: number;
+}
+
+export function newStats(time = 0): PortStats {
+  return { inPackets: 0, inBytes: 0, inBroadcasts: 0, outPackets: 0, outBytes: 0, inErrors: 0, crc: 0, runts: 0, giants: 0, inputDrops: 0, outErrors: 0, collisions: 0, lateCollisions: 0, resets: 0, lastClear: time };
+}
+
+export type SpeedSetting = "auto" | 10 | 100 | 1000;
+export type DuplexSetting = "auto" | "full" | "half";
+
+/**
+ * Physical cable problems a lab can put on a link. Each one corrupts a share
+ * of frames (FCS/CRC errors), the way real damaged or out-of-spec cabling does.
+ */
+export type LinkFault = "emi" | "attenuation" | "bad-termination" | "crosstalk";
+
+export const LINK_FAULTS: Record<LinkFault, { label: string; description: string; every: number; runts: boolean }> = {
+  emi: { label: "Interference (EMI)", description: "Unshielded cable run next to power lines or fluorescent lights. Some frames arrive corrupted (CRC errors).", every: 5, runts: false },
+  attenuation: { label: "Too long (attenuation)", description: "Copper run longer than 100 m. The signal is too weak by the far end, so frames fail their CRC check.", every: 4, runts: false },
+  "bad-termination": { label: "Bad termination", description: "Poorly crimped or untwisted connector. Frames are cut short (runts) or fail their CRC check.", every: 3, runts: true },
+  crosstalk: { label: "Crosstalk (split pair)", description: "Wires paired incorrectly in the connector, so signals bleed between pairs (NEXT). CRC errors and runts.", every: 4, runts: true },
+};
+
 export class Port {
   link?: Link;
   adminUp = true;
   description = "";
+  /** Configured speed and duplex (interface `speed` / `duplex`). */
+  speedSetting: SpeedSetting = "auto";
+  duplexSetting: DuplexSetting = "auto";
+  /** Shared-media ports (hubs) can only run half duplex. */
+  halfOnly = false;
+  /** Largest IP packet the interface accepts, in bytes (`mtu` / `system mtu`). */
+  mtu = 1500;
+  stats: PortStats = newStats();
   /** For switch ports: spanning tree forwarding state. Others: always "forwarding". */
   stpState: "disabled" | "blocking" | "listening" | "learning" | "forwarding" = "forwarding";
 
@@ -130,6 +177,13 @@ export class Port {
     return !!this.link && this.link.isUp && this.adminUp;
   }
 
+  /** Operating speed (Mbps) and duplex after auto-negotiation. */
+  get oper(): { speed: number; duplex: "full" | "half" } {
+    if (!this.link) return { speed: this.speed, duplex: this.halfOnly ? "half" : "full" };
+    const n = negotiate(this.link);
+    return this === this.link.a ? n.a : n.b;
+  }
+
   /** Light colour shown at this end of the link. */
   get light(): "green" | "amber" | "red" | "off" {
     if (!this.link) return "off";
@@ -140,6 +194,11 @@ export class Port {
 }
 
 export class Link {
+  /** Physical cable problem, if a lab put one on this link. */
+  fault?: LinkFault;
+  /** Frames carried, used to make impairments deterministic. */
+  frames = 0;
+
   constructor(
     public id: string,
     public a: Port,
@@ -151,6 +210,17 @@ export class Link {
     return cableWorks(this.cable, this.a, this.b);
   }
 
+  /** Both ends are forced to different speeds: the link stays down. */
+  get speedMismatch(): boolean {
+    return negotiate(this).speedMismatch;
+  }
+
+  /** Copper link whose two ends ended up with different duplex settings. */
+  get duplexMismatch(): boolean {
+    const n = negotiate(this);
+    return !n.speedMismatch && n.a.duplex !== n.b.duplex;
+  }
+
   get isUp(): boolean {
     return (
       this.compatible &&
@@ -159,7 +229,8 @@ export class Link {
       this.a.device.powered &&
       this.b.device.powered &&
       this.a.device.portPhysicallyUp(this.a) &&
-      this.b.device.portPhysicallyUp(this.b)
+      this.b.device.portPhysicallyUp(this.b) &&
+      !this.speedMismatch
     );
   }
 
@@ -174,6 +245,78 @@ export class Link {
   other(p: Port): Port {
     return p === this.a ? this.b : this.a;
   }
+}
+
+/**
+ * Ethernet auto-negotiation (802.3u/ab) with parallel detection. A port
+ * negotiates only when both speed and duplex are "auto". When the other end
+ * is hard-coded, a negotiating port can still sense the speed but not the
+ * duplex, so it falls back to half duplex at 10/100 Mbps — the classic
+ * cause of a duplex mismatch.
+ */
+export function negotiate(link: Link): { a: { speed: number; duplex: "full" | "half" }; b: { speed: number; duplex: "full" | "half" }; speedMismatch: boolean } {
+  const { a, b } = link;
+  if (link.cable !== "straight" && link.cable !== "crossover") {
+    const sp = Math.min(a.speed, b.speed);
+    return { a: { speed: sp, duplex: "full" }, b: { speed: sp, duplex: "full" }, speedMismatch: false };
+  }
+  const hw = Math.min(a.speed, b.speed);
+  const neg = (p: Port) => p.speedSetting === "auto" && p.duplexSetting === "auto";
+  const forced = (p: Port) => (p.speedSetting === "auto" ? hw : Math.min(p.speedSetting, p.speed));
+  const dup = (p: Port, sp: number, setting: DuplexSetting): "full" | "half" => (p.halfOnly ? "half" : setting === "auto" ? (sp >= 1000 ? "full" : "half") : setting);
+  if (neg(a) && neg(b)) {
+    const d = a.halfOnly || b.halfOnly ? "half" : "full";
+    return { a: { speed: hw, duplex: d }, b: { speed: hw, duplex: d }, speedMismatch: false };
+  }
+  if (neg(a) !== neg(b)) {
+    const n = neg(a) ? a : b;
+    const f = neg(a) ? b : a;
+    const sp = forced(f);
+    const fo = { speed: sp, duplex: dup(f, sp, f.duplexSetting) };
+    const no = { speed: sp, duplex: dup(n, sp, "auto") };
+    const mism = sp > n.speed || sp > f.speed;
+    return n === a ? { a: no, b: fo, speedMismatch: mism } : { a: fo, b: no, speedMismatch: mism };
+  }
+  const sa = forced(a);
+  const sb = forced(b);
+  return { a: { speed: sa, duplex: dup(a, sa, a.duplexSetting) }, b: { speed: sb, duplex: dup(b, sb, b.duplexSetting) }, speedMismatch: sa !== sb };
+}
+
+/**
+ * What a handheld cable tester / TDR would report for a link. Copper only
+ * reports wiring and length; fiber and serial get a short summary.
+ */
+export function testCable(link: Link): { pass: boolean; lines: string[] } {
+  const lines: string[] = [];
+  if (link.cable === "wireless") return { pass: true, lines: ["Wireless association: nothing to test."] };
+  if (link.cable === "fiber") {
+    if (!link.fault) return { pass: true, lines: ["Light level OK (-3.1 dBm). Connectors clean.", "PASS"] };
+  }
+  if (link.cable === "serial" || link.cable === "console") return { pass: true, lines: ["Serial/console cable: continuity OK.", "PASS"] };
+  const len = link.fault === "attenuation" ? 142 : 18 + (link.id.charCodeAt(link.id.length - 1) % 40);
+  lines.push(`Length: ${len} m${len > 100 ? " (exceeds the 100 m limit for twisted pair)" : ""}`);
+  const works = cableWorks(link.cable, link.a, link.b);
+  if (link.cable === "straight" || link.cable === "crossover") {
+    lines.push(`Wiring: ${link.cable === "straight" ? "T568B to T568B (straight-through)" : "T568A to T568B (crossover)"}`);
+    if (!works) lines.push(`Ends: ${link.a.device.hostname} and ${link.b.device.hostname} need a ${link.cable === "straight" ? "crossover" : "straight-through"} cable here (TX/RX transposed).`);
+  }
+  switch (link.fault) {
+    case "emi":
+      lines.push("Noise: high level of external interference (EMI) detected on all pairs.");
+      break;
+    case "attenuation":
+      lines.push("Attenuation: insertion loss over the limit at 100 MHz.");
+      break;
+    case "bad-termination":
+      lines.push("Wiremap: pair 3-6 open at 0.4 m from the far end (bad termination).");
+      break;
+    case "crosstalk":
+      lines.push("Wiremap: split pair 3-6 / 4-5. NEXT (near-end crosstalk) FAIL.");
+      break;
+  }
+  const pass = works && !link.fault && len <= 100;
+  lines.push(pass ? "PASS" : "FAIL");
+  return { pass, lines };
 }
 
 export function mediaForCable(c: CableType): Media {
@@ -443,7 +586,9 @@ export class Network {
   transmit(port: Port, frame: EthernetFrame) {
     const link = port.link;
     if (!link || !port.isUp) return;
-    if (this.inFlight.size >= this.maxInFlight) {
+    // Spanning tree BPDUs still get through (switches prioritise them), so
+    // turning STP back on can end a storm.
+    if (this.inFlight.size >= this.maxInFlight && frame.type !== "stp") {
       if (!this.stormWarning) {
         this.stormWarning = true;
         port.device.log("%SIM-4-STORM: Too many frames in flight, possible broadcast storm. Frames are being discarded.");
@@ -451,6 +596,9 @@ export class Network {
       return;
     }
     const peer = link.other(port);
+    const bytes = frameBytes(frame);
+    port.stats.outPackets++;
+    port.stats.outBytes += bytes;
     const tx: Transmission = {
       id: ++this.txSeq,
       time: this.time,
@@ -478,12 +626,62 @@ export class Network {
           this.emit({ type: "delivered", tx });
           return;
         }
+        const damaged = this.impair(link, port, peer, frame, bytes);
+        if (damaged) {
+          tx.status = "lost";
+          this.emit({ type: "delivered", tx });
+          if (peer.device.powered) peer.device.drop(frame, damaged);
+          return;
+        }
+        peer.stats.inPackets++;
+        peer.stats.inBytes += bytes;
+        if (frame.dst === "ff:ff:ff:ff:ff:ff") peer.stats.inBroadcasts++;
         tx.status = "delivered";
         this.emit({ type: "delivered", tx });
         if (peer.device.powered) peer.device.receive(peer, frame);
       },
     };
     this.heap.push(ev);
+  }
+
+  /**
+   * Physical-layer problems on the way across a link. Returns why the frame
+   * was destroyed, or undefined if it arrived intact. Updates the error
+   * counters at both ends the way real interfaces do.
+   */
+  private impair(link: Link, from: Port, to: Port, frame: EthernetFrame, bytes: number): string | undefined {
+    link.frames++;
+    if (link.duplexMismatch && link.frames % 4 === 0) {
+      const n = negotiate(link);
+      const half = n.a.duplex === "half" ? link.a : link.b;
+      const full = link.other(half);
+      half.stats.collisions++;
+      half.stats.lateCollisions++;
+      if (from === half) half.stats.outErrors++;
+      full.stats.runts++;
+      full.stats.crc++;
+      full.stats.inErrors++;
+      return `Late collision: duplex mismatch between ${link.a.device.hostname} ${link.a.short} (${n.a.duplex}) and ${link.b.device.hostname} ${link.b.short} (${n.b.duplex})`;
+    }
+    if (link.fault) {
+      const f = LINK_FAULTS[link.fault];
+      if (link.frames % f.every === 0) {
+        to.stats.inErrors++;
+        const runt = f.runts && Math.floor(link.frames / f.every) % 2 === 1;
+        if (runt) to.stats.runts++;
+        else to.stats.crc++;
+        return runt ? `Runt: frame cut short by the cable (${f.label.toLowerCase()})` : `CRC error: frame corrupted on the cable (${f.label.toLowerCase()})`;
+      }
+    }
+    if (to.media === "copper" || to.media === "fiber") {
+      const limit = to.mtu + 18 + (frame.vlan !== undefined ? 4 : 0);
+      if (bytes > limit) {
+        to.stats.giants++;
+        to.stats.inErrors++;
+        return `Giant: ${bytes}-byte frame is larger than ${to.short} accepts (MTU ${to.mtu})`;
+      }
+    }
+    return undefined;
   }
 
   recordDrop(d: Device, frame: EthernetFrame, reason: string) {

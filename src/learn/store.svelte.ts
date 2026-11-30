@@ -1,5 +1,6 @@
 // Open/closed state and progress for the Learn section.
 import { MODULES, LESSONS } from "./index";
+import { lessonLinks } from "../ui/lessonLinks";
 
 const KEY = "opl.learn.v1";
 
@@ -68,3 +69,6 @@ export function openLesson(id?: string | null) {
 export function closeLearn() {
   learn.open = false;
 }
+
+// Lets lab guides link to lessons without importing the Learn section.
+lessonLinks.register({ has: (id) => LESSONS.has(id), open: (id) => openLesson(id) });

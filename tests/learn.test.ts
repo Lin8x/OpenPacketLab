@@ -22,11 +22,11 @@ describe("learn content", () => {
     for (const l of all) for (const r of l.related ?? []) expect(LESSONS.has(r), `${l.id} → ${r}`).toBe(true);
   });
 
-  it("links to at least one built-in lab where it promises one", () => {
-    // Lab ids can refer to labs added later; the UI hides missing ones. Make sure
-    // the existing samples are reachable from at least one lesson.
+  it("links only to labs that exist, and every lab is linked from a lesson", () => {
+    const ids = new Set(SAMPLES.map((s) => s.id));
+    for (const l of all) for (const id of l.labs ?? []) expect(ids.has(id), `${l.id} → ${id}`).toBe(true);
     const linked = new Set(all.flatMap((l) => l.labs ?? []));
-    for (const s of SAMPLES.slice(0, 7)) expect(linked.has(s.id), s.id).toBe(true);
+    for (const s of SAMPLES) expect(linked.has(s.id), s.id).toBe(true);
   });
 
   it("has a well-formed quiz in every lesson", () => {

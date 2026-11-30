@@ -117,19 +117,38 @@ export function showInterfaces(dev: IosDevice, only?: string): string {
       const mask = dev instanceof Router ? dev.cfg.interfaces[n]?.mask : n.startsWith("Vlan") ? (dev as Switch).cfg.svis[Number(n.slice(4))]?.mask : (dev as Switch).cfg.ports[n]?.mask;
       if (mask) out.push(`  Internet address is ${s.ip}/${maskToPrefix(mask)}`);
     }
-    const bw = p ? (p.speed >= 1 ? p.speed * 1000 : 1544) : 8000000;
-    out.push(`  MTU 1500 bytes, BW ${bw} Kbit/sec, DLY ${p && p.speed >= 1000 ? 10 : p?.media === "serial" ? 20000 : 100} usec,`);
-    out.push(`     reliability 255/255, txload 1/255, rxload 1/255`);
+    const op = p && p.media !== "serial" ? p.oper : undefined;
+    const bw = p ? (p.speed >= 1 ? (op && p.link ? op.speed : p.speed) * 1000 : 1544) : 8000000;
+    const st = p?.stats;
+    const rel = st && st.inPackets + st.inErrors > 0 ? Math.max(1, Math.round(255 * (1 - st.inErrors / (st.inPackets + st.inErrors)))) : 255;
+    out.push(`  MTU ${p?.mtu ?? 1500} bytes, BW ${bw} Kbit/sec, DLY ${p && p.speed >= 1000 ? 10 : p?.media === "serial" ? 20000 : 100} usec,`);
+    out.push(`     reliability ${rel}/255, txload 1/255, rxload 1/255`);
     if (n.startsWith("Serial")) {
       const r = dev as Router;
       out.push(`  Encapsulation ${(r.cfg.interfaces[n]?.encapsulation ?? "hdlc").toUpperCase()}, loopback not set, keepalive set (10 sec)`);
       if (p?.link) out.push(`  ${r.isDce(p) ? "DCE" : "DTE"} V.35, clock rate ${r.cfg.interfaces[n]?.clockRate ?? "not set"}`);
     } else if (p && !n.startsWith("Vlan")) {
       out.push(`  Encapsulation ARPA, loopback not set`);
-      out.push(`  ${p.speed === 1000 ? "Full-duplex, 1000Mb/s" : "Full-duplex, 100Mb/s"}, media type is ${p.media === "fiber" ? "SFP" : "RJ45"}`);
+      const o = p.oper;
+      const auto = p.speedSetting === "auto" && p.duplexSetting === "auto";
+      out.push(`  ${o.duplex === "full" ? "Full" : "Half"}-duplex, ${o.speed}Mb/s, media type is ${p.media === "fiber" ? "SFP" : "RJ45"}${auto && p.media === "copper" ? " (auto)" : ""}`);
     }
-    out.push(`  Last input never, output never, output hang never`);
+    out.push(`  Last input ${st && st.inPackets ? "00:00:01" : "never"}, output ${st && st.outPackets ? "00:00:01" : "never"}, output hang never`);
+    out.push(`  Last clearing of "show interface" counters ${st && st.lastClear ? fmtAgo(dev, st.lastClear) : "never"}`);
+    out.push(`  Input queue: 0/75/${st?.inputDrops ?? 0}/0 (size/max/drops/flushes); Total output drops: 0`);
     out.push(`  Queueing strategy: fifo`);
+    if (st) {
+      out.push(`     ${st.inPackets} packets input, ${st.inBytes} bytes, 0 no buffer`);
+      out.push(`     Received ${st.inBroadcasts} broadcasts (0 multicasts)`);
+      out.push(`     ${st.runts} runts, ${st.giants} giants, 0 throttles`);
+      out.push(`     ${st.inErrors} input errors, ${st.crc} CRC, 0 frame, 0 overrun, 0 ignored`);
+      out.push(`     0 watchdog, 0 multicast, 0 pause input`);
+      out.push(`     ${st.outPackets} packets output, ${st.outBytes} bytes, 0 underruns`);
+      out.push(`     ${st.outErrors} output errors, ${st.collisions} collisions, ${st.resets} interface resets`);
+      out.push(`     0 unknown protocol drops`);
+      out.push(`     0 babbles, ${st.lateCollisions} late collision, 0 deferred`);
+      out.push(`     0 lost carrier, 0 no carrier, 0 pause output`);
+    }
   }
   return out.join("\n") || "% Invalid interface";
 }
@@ -406,6 +425,21 @@ export function showPortSecurity(sw: Switch, port?: string): string {
   return lines.join("\n");
 }
 
+function fmtAgo(dev: IosDevice, t: number): string {
+  const sec = Math.max(0, Math.floor(((dev.net?.time ?? 0) - t) / 1000));
+  return `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor(sec / 60) % 60).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+/** `show interfaces counters errors` (switches) — one line per port. */
+export function showCountersErrors(dev: IosDevice): string {
+  const ports = dev.ports.filter((p) => p.media !== "console");
+  const a = [`${pad("Port", 10)}${pad("Align-Err", 12)}${pad("FCS-Err", 12)}${pad("Xmit-Err", 12)}${pad("Rcv-Err", 12)}${pad("UnderSize", 12)}OutDiscards`];
+  for (const p of ports) a.push(`${pad(p.short, 10)}${pad(0, 12)}${pad(p.stats.crc, 12)}${pad(p.stats.outErrors, 12)}${pad(p.stats.inErrors, 12)}${pad(p.stats.runts, 12)}0`);
+  a.push("", `${pad("Port", 10)}${pad("Single-Col", 12)}${pad("Multi-Col", 12)}${pad("Late-Col", 12)}${pad("Excess-Col", 12)}${pad("Carri-Sen", 12)}${pad("Runts", 8)}Giants`);
+  for (const p of ports) a.push(`${pad(p.short, 10)}${pad(p.stats.collisions - p.stats.lateCollisions, 12)}${pad(0, 12)}${pad(p.stats.lateCollisions, 12)}${pad(0, 12)}${pad(0, 12)}${pad(p.stats.runts, 8)}${p.stats.giants}`);
+  return a.join("\n");
+}
+
 export function showInterfacesStatus(sw: Switch): string {
   const lines = [`${pad("Port", 10)}${pad("Name", 19)}${pad("Status", 13)}${pad("Vlan", 11)}${pad("Duplex", 7)}${pad("Speed", 7)}Type`];
   for (const p of sw.ports) {
@@ -413,7 +447,10 @@ export function showInterfacesStatus(sw: Switch): string {
     const c = sw.portCfg(p);
     const status = c.errDisabled ? "err-disabled" : c.shutdown ? "disabled" : p.isUp ? "connected" : "notconnect";
     const vlan = sw.opMode(p) === "trunk" ? "trunk" : sw.opMode(p) === "routed" ? "routed" : String(c.accessVlan);
-    lines.push(`${pad(p.short, 10)}${pad(c.description.slice(0, 18), 19)}${pad(status, 13)}${pad(vlan, 11)}${pad(p.isUp ? "a-full" : "auto", 7)}${pad(p.isUp ? `a-${p.speed}` : "auto", 7)}${p.media === "fiber" ? "1000BaseSX SFP" : p.speed === 1000 ? "10/100/1000BaseTX" : "10/100BaseTX"}`);
+    const o = p.oper;
+    const dx = p.duplexSetting !== "auto" ? p.duplexSetting : p.isUp ? `a-${o.duplex}` : "auto";
+    const sp = p.speedSetting !== "auto" ? String(p.speedSetting) : p.isUp ? `a-${o.speed}` : "auto";
+    lines.push(`${pad(p.short, 10)}${pad(c.description.slice(0, 18), 19)}${pad(status, 13)}${pad(vlan, 11)}${pad(dx, 7)}${pad(sp, 7)}${p.media === "fiber" ? "1000BaseSX SFP" : p.speed === 1000 ? "10/100/1000BaseTX" : "10/100BaseTX"}`);
   }
   return lines.join("\n");
 }
@@ -550,7 +587,8 @@ export function runningConfig(dev: IosDevice): string {
       if (i.nat) out.push(` ip nat ${i.nat}`);
       if (i.ospfCost) out.push(` ip ospf cost ${i.ospfCost}`);
       const p = dev.port(name);
-      if (p && p.media === "copper") out.push(" duplex auto", " speed auto");
+      if (i.mtu && i.mtu !== 1500) out.push(` mtu ${i.mtu}`);
+      if (p && p.media === "copper") out.push(` duplex ${i.duplex ?? "auto"}`, ` speed ${i.speed ?? "auto"}`);
       if (i.clockRate) out.push(` clock rate ${i.clockRate}`);
       if (i.shutdown) out.push(" shutdown");
       out.push("!");
@@ -602,6 +640,8 @@ export function runningConfig(dev: IosDevice): string {
         if (i.portfast) out.push(" spanning-tree portfast");
         if (i.bpduguard) out.push(" spanning-tree bpduguard enable");
       }
+      if (i.speed !== "auto") out.push(` speed ${i.speed}`);
+      if (i.duplex !== "auto") out.push(` duplex ${i.duplex}`);
       if (i.channelGroup) out.push(` channel-group ${i.channelGroup} mode active`);
       if (i.shutdown) out.push(" shutdown");
       out.push("!");
