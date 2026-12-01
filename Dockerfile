@@ -59,7 +59,7 @@ FROM native AS server-s390x
 FROM server-${TARGETARCH} AS server
 
 # The data directory, owned by the unprivileged user the server runs as.
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS rootfs
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS rootfs
 RUN mkdir -p /rootfs/data /rootfs/etc /rootfs/tmp && chown 65532:65532 /rootfs/data && chmod 1777 /rootfs/tmp \
  && echo "nonroot:x:65532:65532:nonroot:/data:/sbin/nologin" > /rootfs/etc/passwd \
  && echo "nonroot:x:65532:" > /rootfs/etc/group
