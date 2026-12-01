@@ -302,6 +302,6 @@
     font: 600 18px var(--font-display);
   }
   .warn {
-    color: var(--danger, #d70015);
+    color: var(--red);
   }
 </style>

@@ -71,7 +71,7 @@
     all: unset;
     flex: 1;
     font-size: 12px;
-    color: var(--text, inherit);
+    color: var(--label);
   }
   .cats {
     display: flex;

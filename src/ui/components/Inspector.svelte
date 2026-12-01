@@ -320,7 +320,7 @@
   }
   .fault summary {
     cursor: pointer;
-    color: var(--muted, #888);
+    color: var(--secondary);
   }
   .fault .field {
     margin: 6px 0;

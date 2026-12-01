@@ -166,7 +166,7 @@
     align-items: center;
   }
   .error {
-    color: var(--danger, #c62828);
+    color: var(--red);
     margin: 8px 0 0;
   }
   .conflict {

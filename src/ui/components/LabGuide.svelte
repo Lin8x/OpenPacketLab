@@ -78,10 +78,11 @@
     max-height: calc(100% - 70px);
     display: flex;
     flex-direction: column;
-    background: var(--panel, #fff);
-    border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+    background: var(--elevated);
+    border: 1px solid var(--separator);
     border-radius: 12px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--shadow);
+    color: var(--label);
     z-index: 20;
     font-size: 13px;
   }
@@ -90,7 +91,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 10px 8px 14px;
-    border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+    border-bottom: 1px solid var(--separator);
   }
   header b {
     flex: 1;
@@ -111,7 +112,7 @@
     margin: 6px 0;
     padding: 8px 10px;
     border-radius: 8px;
-    background: var(--hover, rgba(0, 0, 0, 0.04));
+    background: var(--fill);
     line-height: 1.45;
   }
   .tags {
@@ -123,8 +124,8 @@
     font-size: 11px;
     padding: 1px 7px;
     border-radius: 99px;
-    background: var(--accent-soft, rgba(0, 122, 255, 0.12));
-    color: var(--accent, #007aff);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .tasks {
     margin: 4px 0 8px;
@@ -157,7 +158,7 @@
     background: none;
     border: 0;
     padding: 0;
-    color: var(--accent, #007aff);
+    color: var(--accent);
     cursor: pointer;
     font: inherit;
   }
@@ -174,12 +175,12 @@
     gap: 6px;
     padding: 6px 12px;
     border-radius: 99px;
-    border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
-    background: var(--panel, #fff);
+    border: 1px solid var(--separator);
+    background: var(--elevated);
     color: inherit;
     font: inherit;
     font-size: 13px;
     cursor: pointer;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--shadow-sm);
   }
 </style>

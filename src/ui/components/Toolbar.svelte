@@ -197,6 +197,6 @@
     gap: 5px;
   }
   .update.failing {
-    background: var(--danger, #c62828);
+    background: var(--red);
   }
 </style>
