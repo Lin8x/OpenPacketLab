@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-01
+
 ### Fixed
 - Simulation: pings that were still waiting when you switched to simulation mode, or when you pressed Restart after changing the network, were lost, so Play only said "No more events". They are now sent again at the start of the new run.
 - The simulation bar wraps onto a second line in narrow windows instead of cutting off the Protocols button.
