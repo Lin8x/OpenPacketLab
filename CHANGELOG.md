@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-01
+
 ### Added
 - Simulation mode can go back in time: step back (Shift+Space), restart from the beginning, drag the timeline slider to any step, or double-click an event (or use Rewind here / Jump here) to go to the moment it was sent. Pings, terminal commands and fast-forwards you made are recorded and replay exactly, so the same frames come back each time. After a rewind, later events stay listed (dimmed) and stepping forward replays them; doing something new from an earlier point starts a new branch. Changing the network itself (GUI edits, power, cabling) turns rewinding off until you press Restart, which begins a new run from the current setup.
 
