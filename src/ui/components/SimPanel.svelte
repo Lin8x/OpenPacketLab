@@ -8,7 +8,9 @@
   let listEl: HTMLDivElement | undefined = $state();
 
   const events = $derived(app.events);
-  const selected = $derived(events.find((e) => e.id === app.selectedEvent));
+  const future = $derived(app.futureEvents);
+  const selected = $derived(events.find((e) => e.id === app.selectedEvent) ?? future.find((e) => e.id === app.selectedEvent));
+  const selectedIsFuture = $derived(!!selected && !events.includes(selected));
   const layers = $derived(selected?.tx ? describeLayers(selected.tx.frame) : selected?.drop ? describeLayers(selected.drop.frame) : []);
 
   $effect(() => {
@@ -44,7 +46,8 @@
   <div class="grip" onpointerdown={resize} role="separator" aria-orientation="horizontal"></div>
   <div class="bar">
     <div class="ctl">
-      <button class="btn plain icon" title="Reset simulation" aria-label="Reset simulation" onclick={() => app.resetSimulation()}><Icon name="reset" /></button>
+      <button class="btn plain icon" title={app.simStale ? "Restart: begin a new run from the current setup" : "Restart from the beginning (pings and commands play again)"} aria-label="Restart from the beginning" disabled={!app.simStale && app.simStep === 0} onclick={() => app.restartSimulation()}><Icon name="start" /></button>
+      <button class="btn plain icon" title="Step back (Shift+Space)" aria-label="Step back" disabled={!app.canRewind || app.simStep === 0} onclick={() => app.stepBack()}><Icon name="back" /></button>
       <button class="btn primary icon play" title={app.playing ? "Pause" : "Play"} aria-label={app.playing ? "Pause" : "Play"} onclick={() => (app.playing = !app.playing)}><Icon name={app.playing ? "pause" : "play"} fill={!app.playing} /></button>
       <button class="btn plain icon" title="Step forward (Space)" aria-label="Step forward" onclick={() => app.step()}><Icon name="step" /></button>
       <label class="speed" title="Playback speed">
@@ -53,9 +56,20 @@
         <span class="mono">{app.speed}×</span>
       </label>
     </div>
-    <div class="time mono">{(app.tick, (app.net.time / 1000).toFixed(3))} s</div>
+    <div class="mid">
+      <div class="time mono">{(app.tick, (app.net.time / 1000).toFixed(3))} s</div>
+      {#if app.simStale}
+        <span class="muted small" title="A change to the network can't be replayed. Restart begins a new run from the current setup.">Rewind off: network changed</span>
+      {:else if app.simSteps > 0}
+        <label class="scrub" title="Drag to jump to any step of this run">
+          <input type="range" min="0" max={app.simSteps} step="1" value={app.simStep} onchange={(e) => app.goToStep(Number(e.currentTarget.value))} aria-label="Timeline position" />
+          <span class="mono small">Step {app.simStep}/{app.simSteps}</span>
+        </label>
+      {/if}
+    </div>
     <div class="ctl">
       <span class="muted">{events.length} events</span>
+      <button class="btn" title="Clear the event list and start a new run from the current setup, forgetting recorded pings and commands" onclick={() => app.resetSimulation()}><Icon name="reset" size={15} />Clear</button>
       <div class="fwrap">
         <button class="btn" onclick={() => (showFilters = !showFilters)}><Icon name="filter" size={15} />Protocols ({app.filters.size})</button>
         {#if showFilters}
@@ -85,12 +99,21 @@
           <thead><tr><th>Time (s)</th><th>From</th><th>To</th><th>Type</th><th>Info</th></tr></thead>
           <tbody>
             {#each events as e (e.id)}
-              <tr class:sel={app.selectedEvent === e.id} onclick={() => (app.selectedEvent = e.id)}>
+              <tr class:sel={app.selectedEvent === e.id} onclick={() => (app.selectedEvent = e.id)} ondblclick={() => app.canRewind && app.rewindTo(e.id)}>
                 <td class="mono">{(e.time / 1000).toFixed(3)}</td>
                 <td>{name(e.from)}</td>
                 <td>{e.status === "dropped" ? "✕ dropped" : name(e.to)}</td>
                 <td><span class="proto">{e.proto}</span></td>
                 <td class="info" title={e.info}>{e.info}{e.status === "lost" ? " (lost: link down)" : ""}</td>
+              </tr>
+            {/each}
+            {#each future as e (e.id)}
+              <tr class="ahead" class:sel={app.selectedEvent === e.id} title="Ahead of the current point. Step forward to replay it, or double-click to jump here." onclick={() => (app.selectedEvent = e.id)} ondblclick={() => app.rewindTo(e.id)}>
+                <td class="mono">{(e.time / 1000).toFixed(3)}</td>
+                <td>{name(e.from)}</td>
+                <td>{e.status === "dropped" ? "✕ dropped" : name(e.to)}</td>
+                <td><span class="proto">{e.proto}</span></td>
+                <td class="info" title={e.info}>{e.info}</td>
               </tr>
             {/each}
           </tbody>
@@ -99,6 +122,7 @@
         <div class="emptyl muted">
           <p><b>Simulation mode</b> pauses time so you can follow every frame.</p>
           <p>Send a ping with the Ping tool, or run a command on a device, then press <kbd>Space</kbd> or ▶ to step through the events.</p>
+          <p>Go back with ◀| (<kbd>Shift</kbd>+<kbd>Space</kbd>), restart with ⏮, or double-click an event to rewind to it.</p>
         </div>
       {/if}
     </div>
@@ -107,6 +131,9 @@
         <div class="pduhead">
           <span class="proto">{selected.proto}</span>
           <span class="muted">{name(selected.from)}{selected.status === "dropped" ? "" : ` → ${name(selected.to)}`}</span>
+          {#if app.canRewind && selected.step !== app.simStep}
+            <button class="btn jump" title="Rebuild the run up to the moment this frame was sent" onclick={() => app.rewindTo(selected.id)}><Icon name={selectedIsFuture ? "step" : "back"} size={14} />{selectedIsFuture ? "Jump here" : "Rewind here"}</button>
+          {/if}
         </div>
         {#if selected.status === "dropped"}<div class="drop"><Icon name="warning" size={15} />{selected.info}</div>{/if}
         {#each layers as l}
@@ -148,7 +175,7 @@
     justify-content: space-between;
     padding: 6px 10px;
     border-bottom: 0.5px solid var(--separator);
-    gap: 10px;
+    gap: 16px;
   }
   .ctl {
     display: flex;
@@ -168,12 +195,42 @@
     color: var(--secondary);
   }
   .speed input {
-    width: 90px;
+    width: 70px;
     accent-color: var(--accent);
   }
   .time {
     font-size: 15px;
     font-weight: 500;
+    white-space: nowrap;
+  }
+  .mid {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+  }
+  .scrub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--secondary);
+  }
+  .scrub span,
+  .ctl > .muted {
+    white-space: nowrap;
+  }
+  .scrub input {
+    width: 90px;
+    accent-color: var(--accent);
+  }
+  tr.ahead td {
+    opacity: 0.45;
+  }
+  tr.ahead.sel td {
+    opacity: 1;
+  }
+  .jump {
+    margin-left: auto;
   }
   .body {
     flex: 1;

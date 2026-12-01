@@ -210,12 +210,12 @@
       {:else if app.sheet === "project"}
         <h2>Project</h2>
         <div class="group">
-          <div class="row"><span class="label">Name</span><input class="field" style="width:260px" bind:value={app.name} oninput={() => app.markDirty()} /></div>
+          <div class="row"><span class="label">Name</span><input class="field" style="width:260px" bind:value={app.name} oninput={() => app.markDirty(true)} /></div>
           <div class="row"><span class="label">Created</span><span class="value">{new Date(app.created).toLocaleString()}</span></div>
           <div class="row"><span class="label">File</span><span class="value">{app.filePath ?? "Not saved to a file"}</span></div>
         </div>
         <div class="section-title">Description</div>
-        <textarea class="field" style="width:100%;min-height:110px" bind:value={app.description} oninput={() => app.markDirty()} placeholder="Instructions or notes for this lab"></textarea>
+        <textarea class="field" style="width:100%;min-height:110px" bind:value={app.description} oninput={() => app.markDirty(true)} placeholder="Instructions or notes for this lab"></textarea>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "import" && app.importReport}
         {@const r = app.importReport}

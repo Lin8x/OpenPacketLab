@@ -115,23 +115,42 @@ export function macDashed(mac: MAC): string {
   return mac.toUpperCase().replace(/:/g, "-");
 }
 
-let macCounter = 1;
-const usedMacs = new Set<string>();
+export interface MacState {
+  counter: number;
+  used: Set<string>;
+}
+
+const globalMacs: MacState = { counter: 1, used: new Set() };
+let macs = globalMacs;
+
+/**
+ * Runs `fn` with its own MAC allocator so rebuilt networks get the same
+ * addresses every time (see engine/replay.ts).
+ */
+export function withMacState<T>(state: MacState, fn: () => T): T {
+  const prev = macs;
+  macs = state;
+  try {
+    return fn();
+  } finally {
+    macs = prev;
+  }
+}
 
 /** Generates a locally administered unicast MAC. */
 export function generateMac(): MAC {
   for (;;) {
     const r = Math.floor(Math.random() * 0xffffff);
-    const n = macCounter++;
+    const n = macs.counter++;
     const bytes = [0x02, 0x50, (r >> 16) & 255, (r >> 8) & 255, (n >> 8) & 255, n & 255];
     const mac = bytes.map((b) => b.toString(16).padStart(2, "0")).join(":");
-    if (!usedMacs.has(mac)) {
-      usedMacs.add(mac);
+    if (!macs.used.has(mac)) {
+      macs.used.add(mac);
       return mac;
     }
   }
 }
 
 export function reserveMac(mac: MAC) {
-  usedMacs.add(mac);
+  macs.used.add(mac);
 }

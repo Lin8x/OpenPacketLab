@@ -171,7 +171,7 @@
           </div>
         </div>
       {:else if appId === "cmd"}
-        <Terminal session={app.promptFor(host)} />
+        {#key app.promptFor(host)}<Terminal session={app.promptFor(host)} />{/key}
       {:else if appId === "web"}
         <div class="browser">
           <form class="urlbar" onsubmit={(e) => { e.preventDefault(); go(); }}>
@@ -190,7 +190,7 @@
         </div>
       {:else if appId === "term"}
         {#if consoleTarget}
-          <Terminal session={app.cliFor(consoleTarget)} />
+          {#key app.cliFor(consoleTarget)}<Terminal session={app.cliFor(consoleTarget)} />{/key}
         {:else}
           <div class="pad muted">Connect this computer's port to a router or switch Console port with a console cable to use the terminal.</div>
         {/if}

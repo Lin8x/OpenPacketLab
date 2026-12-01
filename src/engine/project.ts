@@ -158,16 +158,25 @@ export function validateProject(data: unknown): ProjectFile {
   return p;
 }
 
+export interface LoadOptions {
+  /** Simulated clock to start the network at (default 0). */
+  time?: number;
+  /** Called for each device after its config is loaded, before it boots. */
+  prepare?: (d: Device) => void;
+}
+
 /** Builds a fresh network from a project file. */
-export function loadProject(data: unknown): { net: Network; project: ProjectFile } {
+export function loadProject(data: unknown, opts: LoadOptions = {}): { net: Network; project: ProjectFile } {
   const project = validateProject(data);
   const net = new Network();
+  net.time = opts.time ?? 0;
   for (const r of project.devices) {
     const d = createDevice(r.kind, r.id, String((r.config as { hostname?: string }).hostname ?? r.id), r.variant);
     d.x = r.x;
     d.y = r.y;
     d.load(r.config);
     d.powered = r.powered !== false;
+    opts.prepare?.(d);
     net.add(d);
   }
   for (const l of project.links) {

@@ -78,7 +78,7 @@
     <div class="content">
       {#if win.tab === "cli" && dev instanceof IosDevice}
         {#if dev.powered}
-          <Terminal session={app.cliFor(dev)} />
+          {#key app.cliFor(dev)}<Terminal session={app.cliFor(dev)} />{/key}
         {:else}
           <div class="off muted"><Icon name="power" size={28} />This device is turned off.</div>
         {/if}

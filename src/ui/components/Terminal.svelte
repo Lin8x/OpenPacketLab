@@ -67,7 +67,7 @@
   }
 
   function submit(line: string) {
-    session.input(line);
+    app.termOp(session, "input", line);
     typed = "";
     caret = 0;
     histIdx = -1;
@@ -84,7 +84,7 @@
     if ((e.ctrlKey && (e.key === "c" || e.key === "C")) || (e.ctrlKey && e.shiftKey && e.key === "^")) {
       if (busy || !window.getSelection()?.toString()) {
         e.preventDefault();
-        session.abort();
+        app.termOp(session, "abort");
         queue = [];
         if (!busy && typed) {
           session.write(`${typed}^C\n${session.prompt()}`);
@@ -97,7 +97,7 @@
     }
     if (e.ctrlKey && (e.key === "z" || e.key === "Z")) {
       e.preventDefault();
-      session.end?.();
+      if (session.end) app.termOp(session, "end");
       typed = "";
       text = session.buffer;
       return;

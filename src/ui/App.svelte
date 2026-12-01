@@ -204,7 +204,8 @@
       deleteSelection();
     } else if (e.key === " " && app.mode === "simulation") {
       e.preventDefault();
-      app.step();
+      if (e.shiftKey) app.stepBack();
+      else app.step();
     } else if (e.key === "v") app.tool = "select";
     else if (e.key === "c") app.tool = "connect";
     else if (e.key === "n") app.tool = "note";

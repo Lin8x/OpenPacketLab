@@ -71,6 +71,7 @@ A place to **build a network and watch it work**.
 
 **Simulation mode**
 - Pause time and step through every event, or play at an adjustable speed
+- Step back, restart from the beginning, or jump to any event or point on the timeline; pings and commands you ran replay exactly
 - Filter by protocol, inspect each packet layer by layer, and see why frames were dropped
 - Animated envelopes on the canvas, one-click test pings (PDUs) with pass/fail status
 

@@ -76,7 +76,7 @@
       app.notes.push({ id, x: p.x, y: p.y, text: "", color: "yellow" });
       editingNote = id;
       app.tool = "select";
-      app.markDirty();
+      app.markDirty(true);
       return;
     }
     app.selectedLink = null;
@@ -117,7 +117,7 @@
       }
       drag.lx = p.x;
       drag.ly = p.y;
-      app.markDirty();
+      app.markDirty(true);
     }
   }
 
@@ -399,7 +399,7 @@
           <foreignObject width={n.w ?? 220} height={n.h ?? 110}>
             {#if editingNote === n.id}
               <!-- svelte-ignore a11y_autofocus -->
-              <textarea class="notetext {n.color}" bind:value={n.text} autofocus onblur={() => { editingNote = null; if (!n.text.trim()) app.notes = app.notes.filter((x) => x.id !== n.id); app.markDirty(); }} onpointerdown={(e) => e.stopPropagation()}></textarea>
+              <textarea class="notetext {n.color}" bind:value={n.text} autofocus onblur={() => { editingNote = null; if (!n.text.trim()) app.notes = app.notes.filter((x) => x.id !== n.id); app.markDirty(true); }} onpointerdown={(e) => e.stopPropagation()}></textarea>
             {:else}
               <div class="notetext {n.color}">{n.text || "Double-click to edit"}</div>
             {/if}

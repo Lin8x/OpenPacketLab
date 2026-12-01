@@ -200,6 +200,22 @@ export function nextUid(): number {
 }
 
 let ipIdCounter = 1;
+
+/** Frame and IP id counters, saved and restored by engine/replay.ts. */
+export interface PacketCounters {
+  uid: number;
+  ipId: number;
+}
+
+export function getPacketCounters(): PacketCounters {
+  return { uid: uidCounter, ipId: ipIdCounter };
+}
+
+export function setPacketCounters(c: PacketCounters) {
+  uidCounter = c.uid;
+  ipIdCounter = c.ipId;
+}
+
 export function nextIpId(): number {
   ipIdCounter = (ipIdCounter + 1) & 0xffff;
   return ipIdCounter;
