@@ -173,14 +173,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     padding: 6px 10px;
     border-bottom: 0.5px solid var(--separator);
-    gap: 16px;
+    gap: 6px 16px;
   }
   .ctl {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex: none;
+  }
+  .ctl:last-child {
+    margin-left: auto;
   }
   .play {
     border-radius: 50%;

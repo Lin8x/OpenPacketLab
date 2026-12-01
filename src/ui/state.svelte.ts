@@ -299,8 +299,9 @@ class AppState {
 
   /** Starts a fresh run from the current setup, discarding the recorded one. */
   resetSimulation() {
-    if (this.mode === "simulation") this.beginTimeline();
-    else {
+    if (this.mode === "simulation") {
+      this.beginTimeline({ pdus: this.pdus.filter((p) => p.status !== "pending").map((p) => ({ ...p })), resend: [] });
+    } else {
       this.events = [];
       this.selectedEvent = null;
       for (const d of this.net.devices.values()) clearCaches(d);
@@ -314,8 +315,12 @@ class AppState {
   restartSimulation() {
     if (this.mode !== "simulation") return;
     if (!this.tl || this.tl.stale) {
-      this.beginTimeline();
-      this.toast("Started a new run from the current setup.");
+      // Start over from the current setup, sending this run's pings again.
+      const old = this.tl;
+      const carry = old ? { pdus: structuredClone(old.pdus), resend: old.entries.filter((e) => e.kind === "pdu") } : undefined;
+      this.beginTimeline(carry);
+      this.playing = false;
+      this.toast(carry?.resend.length ? "Started a new run from the current setup. Your pings will be sent again." : "Started a new run from the current setup.");
       return;
     }
     this.goToStep(0);
@@ -395,7 +400,12 @@ class AppState {
   }
 
   /** Captures the current setup as the start of a new run and rebuilds the network from it. */
-  private beginTimeline() {
+  private beginTimeline(carry?: { pdus: UserPdu[]; resend: TimelineInput[] }) {
+    // Pings still waiting for an answer would die with the old network, so
+    // they are sent again at the start of the new run.
+    const all = structuredClone($state.snapshot(this.pdus)) as UserPdu[];
+    const pdus = carry?.pdus ?? all.filter((p) => p.status !== "pending");
+    const resend = carry?.resend ?? all.filter((p) => p.status === "pending").map((p): TimelineInput => ({ kind: "pdu", src: p.src, dst: p.dst }));
     const delays: Record<string, number> = {};
     for (const d of this.net.devices.values()) if (d instanceof Switch) delays[d.id] = d.forwardDelay;
     const terms: TermCarry[] = [];
@@ -406,11 +416,11 @@ class AppState {
       at: this.net.time,
       seed: Math.floor(Math.random() * 0x7fffffff),
       delays,
-      pdus: structuredClone($state.snapshot(this.pdus)) as UserPdu[],
+      pdus,
       pduSeq: this.pduSeq,
       eventSeq: this.eventSeq,
       terms,
-      entries: [],
+      entries: resend,
       cursor: 0,
       stale: false,
     };
@@ -419,6 +429,7 @@ class AppState {
     this.replaying = true;
     try {
       this.rebuild();
+      this.det!.run(() => this.applyUntil(0));
     } finally {
       this.replaying = false;
     }
@@ -487,7 +498,11 @@ class AppState {
   /** Records a user input on the timeline (dropping any undone future) and applies it. */
   private record(e: TimelineInput): Transmission[] | undefined {
     const tl = this.live();
-    if (!tl) return this.applyEntry(e);
+    if (!tl) {
+      // Keep pings sent after a change so Restart can send them again.
+      if (this.mode === "simulation" && this.tl?.stale && e.kind === "pdu") this.tl.entries.push(e);
+      return this.applyEntry(e);
+    }
     if (tl.cursor < tl.entries.length) {
       tl.entries.length = tl.cursor;
       this.futureEvents = [];
