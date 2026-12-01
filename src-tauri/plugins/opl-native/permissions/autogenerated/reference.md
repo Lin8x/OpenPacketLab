@@ -8,6 +8,8 @@ Everything OpenPacketLab's own native code offers.
 - `allow-signing-cert`
 - `allow-install-apk`
 - `allow-schedule-background`
+- `allow-register-listener`
+- `allow-remove-listener`
 
 ## Permission Table
 
@@ -66,6 +68,58 @@ Enables the install_source command without any pre-configured scope.
 <td>
 
 Denies the install_source command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:allow-register-listener`
+
+</td>
+<td>
+
+Enables the register_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:deny-register-listener`
+
+</td>
+<td>
+
+Denies the register_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:allow-remove-listener`
+
+</td>
+<td>
+
+Enables the remove_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:deny-remove-listener`
+
+</td>
+<td>
+
+Denies the remove_listener command without any pre-configured scope.
 
 </td>
 </tr>
