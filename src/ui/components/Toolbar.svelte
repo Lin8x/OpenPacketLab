@@ -82,10 +82,10 @@
     {/if}
     <button class="btn plain learn" onclick={() => openLesson()} title="Lessons for Network+ and CCNA"><Icon name="graduation" size={17} /><span class="tl">Learn</span></button>
     <div class="segmented mode" role="radiogroup" aria-label="Mode">
-      <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} />Realtime</button>
-      <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} onclick={() => app.setMode("simulation")}><Icon name="play" size={15} />Simulation</button>
+      <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} title="Realtime" onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} /><span class="ml">Realtime</span></button>
+      <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} title="Simulation" onclick={() => app.setMode("simulation")}><Icon name="play" size={15} /><span class="ml">Simulation</span></button>
     </div>
-    <button class="btn plain icon" title="Command cheatsheet" aria-label="Command cheatsheet" onclick={() => openCheatsheet()}><Icon name="terminal" /></button>
+    <button class="btn plain icon cheat" title="Command cheatsheet" aria-label="Command cheatsheet" onclick={() => openCheatsheet()}><Icon name="terminal" /></button>
     <button class="btn plain icon" title="Search commands ({mod}K)" aria-label="Search commands" onclick={() => (app.palette = true)}><Icon name="search" /></button>
     <button class="btn plain icon" title="Inspector" aria-label="Toggle inspector" onclick={() => (app.showInspector = !app.showInspector)}><Icon name="inspector" /></button>
   </div>
@@ -93,11 +93,12 @@
 
 <style>
   .toolbar {
-    height: var(--toolbar-h);
+    min-height: var(--toolbar-h);
     flex: none;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    column-gap: 8px;
     padding: 0 10px;
     background: var(--surface);
     backdrop-filter: saturate(180%) blur(20px);
@@ -109,12 +110,21 @@
   .toolbar.inset {
     padding-left: 84px;
   }
+  /* Left and right grow equally from zero so the tools stay centred when there
+     is room, but never shrink below their contents, so nothing overlaps. */
   .left,
   .right {
+    flex: 1 0 0;
     display: flex;
     align-items: center;
     gap: 4px;
-    min-width: 0;
+    min-height: 44px;
+  }
+  .left {
+    min-width: max-content;
+  }
+  .right {
+    min-width: max-content;
   }
   .right {
     justify-content: flex-end;
@@ -186,6 +196,39 @@
   @media (max-width: 1100px) {
     .tl {
       display: none;
+    }
+  }
+  /* Narrow windows: drop labels and buttons that are also in the File menu. */
+  @media (max-width: 900px) {
+    .ml,
+    .learn,
+    .cheat {
+      display: none;
+    }
+    .name {
+      max-width: 140px;
+    }
+  }
+  @media (max-width: 640px) {
+    .sub {
+      display: none;
+    }
+    .name {
+      max-width: 90px;
+    }
+    .right {
+      gap: 4px;
+    }
+    /* Phones: the tools move to a second row instead of running off screen. */
+    .left {
+      min-width: 0;
+    }
+    .mid {
+      order: 3;
+      flex: 1 0 100%;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 6px;
     }
   }
   .update {

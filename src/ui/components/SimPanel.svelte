@@ -68,10 +68,10 @@
       {/if}
     </div>
     <div class="ctl">
-      <span class="muted">{events.length} events</span>
-      <button class="btn" title="Clear the event list and start a new run from the current setup, forgetting recorded pings and commands" onclick={() => app.resetSimulation()}><Icon name="reset" size={15} />Clear</button>
+      <span class="muted count">{events.length} events</span>
+      <button class="btn" title="Clear the event list and start a new run from the current setup, forgetting recorded pings and commands" aria-label="Clear" onclick={() => app.resetSimulation()}><Icon name="reset" size={15} /><span class="bl">Clear</span></button>
       <div class="fwrap">
-        <button class="btn" onclick={() => (showFilters = !showFilters)}><Icon name="filter" size={15} />Protocols ({app.filters.size})</button>
+        <button class="btn" title="Choose which protocols to show" aria-label="Protocols ({app.filters.size})" onclick={() => (showFilters = !showFilters)}><Icon name="filter" size={15} /><span class="bl">Protocols </span>({app.filters.size})</button>
         {#if showFilters}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -159,6 +159,7 @@
     background: var(--surface-solid);
     border-top: 0.5px solid var(--separator);
     position: relative;
+    container: sim / inline-size;
   }
   .grip {
     position: absolute;
@@ -182,10 +183,25 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: none;
+    flex-wrap: wrap;
+    min-width: 0;
   }
   .ctl:last-child {
     margin-left: auto;
+  }
+  /* The panel sits between the library and the inspector, so it can be much
+     narrower than the window. Drop the button labels before wrapping further. */
+  @container sim (max-width: 720px) {
+    .bl,
+    .count {
+      display: none;
+    }
+    .bar {
+      gap: 6px 10px;
+    }
+    .speed input {
+      width: 50px;
+    }
   }
   .play {
     border-radius: 50%;
