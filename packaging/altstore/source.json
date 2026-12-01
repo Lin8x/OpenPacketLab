@@ -22,6 +22,16 @@
       },
       "versions": [
         {
+          "version": "0.1.3",
+          "buildVersion": "1003",
+          "date": "2026-12-01",
+          "localizedDescription": "### Added\n- Simulation mode can go back in time: step back (Shift+Space), restart from the beginning, drag the timeline slider to any step, or double-click an event (or use Rewind here / Jump here) to go to the moment it was sent. Pings, terminal commands and fast-forwards you made are recorded and replay exactly, so the same frames come back each time. After a rewind, later events stay listed (dimmed) and stepping forward replays them; doing something new from an earlier point starts a new branch. Changing the network itself (GUI edits, power, cabling) turns rewinding off until you press Restart, which begins a new run from the current setup.\n\n### Changed\n- Entering simulation mode, and the Clear button (formerly Reset), rebuild the network from its configuration and let it settle (spanning tree, routing, DHCP) before the run starts, with ARP caches and MAC tables empty. The simulation clock may jump forward by up to two minutes when you switch modes.",
+          "downloadURL": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.3/OpenPacketLab-iOS.ipa",
+          "size": 5789417,
+          "minOSVersion": "14.0",
+          "sha256": "0089737607b3378933b8ff33365b027ea3cdd5f56a9a84dc2ce07aa1f517f393"
+        },
+        {
           "version": "0.1.2",
           "buildVersion": "1002",
           "date": "2026-11-30",
