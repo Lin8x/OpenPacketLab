@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
 ### Added
 - Export Lab and Export All Labs ask for a passphrase and encrypt the file by default, with an Export unencrypted button. Encrypted exports open with File > Open or Import like an encrypted backup.
 - A passphrase strength meter on backup and export passphrases. Weak ones need a second press to use.
