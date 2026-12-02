@@ -3,12 +3,13 @@
 #   ./scripts/release.sh            release the version in package.json (or the next patch if it's already out)
 #   ./scripts/release.sh 1.2.0      release a specific version (or: patch, minor, major)
 #
-# It refuses on a branch other than main or with uncommitted changes (except the public key files
-# keys.sh writes, which it commits), pulls main, installs dependencies, runs every check, sets the
+# It refuses on a branch other than main or with uncommitted changes, fast-forwards main
+# (git pull --ff-only; it stops if that fails, and never merges, resets or forces), installs dependencies, runs every check, sets the
 # version everywhere, dates CHANGELOG.md, commits, tags vX.Y.Z (signed if git has a signing key)
 # and pushes. GitHub Actions then builds the macOS, Windows and
 # Linux installers, the web zip and the multi-arch Docker image, and publishes the GitHub release.
 # If the GitHub CLI (gh) is installed and signed in, this waits for that build and prints the link.
+# At the end it runs ./scripts/status.sh to show local, main and the release side by side.
 #
 # Options:  --dry           do everything locally but don't push (prints how to push or undo)
 #           --skip-checks   skip the type check, tests and builds
@@ -24,7 +25,7 @@ for a in "$@"; do
     --skip-checks) checks=0 ;;
     --no-wait) wait=0 ;;
     --ci) ci=1 ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "Unknown option: $a" ;;
     *) target="$a" ;;
   esac
@@ -44,19 +45,18 @@ step "Preparing"
 [[ "$(git rev-parse --abbrev-ref HEAD)" == main ]] || die "Switch to main first: git checkout main"
 [[ -s docs/release-key.fingerprint ]] || die "There's no release key yet. Run ./scripts/keys.sh first."
 
-# Only the public key files keys.sh writes are committed for you. Anything else has to be committed
-# (or stashed) first, so half-finished work never ends up in a release by accident.
+# Never release half-finished work, and never merge, reset or force anything to get up to date.
 if [[ -n "$(git status --porcelain)" ]]; then
-  changed="$(git status --porcelain --untracked-files=all | cut -c4- | sed 's/.* -> //')"
-  keys_re='^(docs/release-key\.(asc|fingerprint)|docs/android-cert\.sha256|src-tauri/updater\.pub)$'
-  other="$(grep -Ev "$keys_re" <<<"$changed" || true)"
-  [[ -z "$other" ]] || die "You have uncommitted changes. Commit or stash them, then run this again:
-$(sed 's/^/  /' <<<"$other")"
-  echo "Committing the release public keys:"; sed 's/^/  /' <<<"$changed"
-  run git add -- $changed
-  run git commit -q -m "Publish the release public keys"
+  die "You have uncommitted changes. Commit or stash them, then run this again:
+$(git status --short | sed 's/^/  /')"
 fi
-run git pull --rebase --quiet origin main
+echo "${D}\$ git pull --ff-only origin main${N}"
+if ! git -c advice.diverging=false pull --ff-only --quiet origin main; then
+  die "Couldn't fast-forward main to origin/main, so nothing was changed.
+  Your main and GitHub's main have different commits (or the pull hit a conflict).
+  See what differs:  git log --oneline --left-right main...origin/main
+  Then bring them together yourself (for example git pull --rebase), and run this again."
+fi
 run git fetch --tags --quiet origin
 
 if [[ -z "$target" ]]; then
@@ -76,6 +76,7 @@ if (( dry )); then
   warn "Dry run: v$v is committed and tagged locally only."
   echo "  Push it:  git push origin main v$v"
   echo "  Undo it:  git tag -d v$v && git reset --hard HEAD~1"
+  echo; "$ROOT/scripts/status.sh" --no-fetch || true
   exit 0
 fi
 
@@ -95,9 +96,13 @@ if (( wait )) && have gh && gh auth status >/dev/null 2>&1; then
     ok "Release published: $repo/releases/tag/v$v"
     echo "  Docker:  docker pull ghcr.io/lin8x/openpacketlab:$v"
   else
+    "$ROOT/scripts/status.sh" || true
     die "The release build failed or could not be followed: $repo/actions/workflows/release.yml"
   fi
 else
   echo "  Follow the build: $repo/actions/workflows/release.yml"
   echo "  When it finishes: $repo/releases/tag/v$v"
 fi
+
+step "Status"
+"$ROOT/scripts/status.sh" || true

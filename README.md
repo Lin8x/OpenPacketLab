@@ -14,7 +14,7 @@ A free network simulator for learning and teaching networking.<br>No account, no
 
 <br>
 
-<a href="#windows"><img src="docs/images/get-windows.svg" height="56" alt="Get it for Windows"></a> <a href="#mac"><img src="docs/images/get-mac.svg" height="56" alt="Get it for macOS"></a> <a href="#linux"><img src="docs/images/get-linux.svg" height="56" alt="Get it for Linux"></a><br><a href="#android"><img src="docs/images/get-android.svg" height="56" alt="Get it for Android"></a> <a href="#iphone-and-ipad"><img src="docs/images/get-iphone.svg" height="56" alt="Use it on iPhone or iPad"></a> <a href="#docker-and-self-hosting"><img src="docs/images/get-docker.svg" height="56" alt="Run it with Docker"></a>
+<a href="#windows"><img src="docs/images/get-windows.svg" height="56" alt="Get it for Windows"></a> <a href="#mac"><img src="docs/images/get-mac.svg" height="56" alt="Get it for macOS"></a> <a href="#linux"><img src="docs/images/get-linux.svg" height="56" alt="Get it for Linux"></a><br><a href="#android"><img src="docs/images/get-android.svg" height="56" alt="Get it for Android"></a> <a href="#iphone-and-ipad"><img src="docs/images/get-iphone.svg" height="56" alt="Use it on iPhone or iPad"></a> <a href="#docker-and-self-hosting"><img src="docs/images/get-docker.svg" height="56" alt="Run it with Docker"></a><br><a href="https://github.com/Lin8x/OpenPacketLab/releases"><img src="docs/images/get-releases.svg" height="56" alt="All releases and downloads"></a>
 
 </div>
 
@@ -114,6 +114,10 @@ Free. No account. No ads. Pick your device to see the ways to install it. File n
   <a href="#iphone-and-ipad"><img src="docs/images/get-iphone.svg" height="60" alt="Use it on iPhone or iPad"></a>
   <a href="#in-your-browser"><img src="docs/images/get-web.svg" height="60" alt="Open it in your browser"></a>
   <a href="#docker-and-self-hosting"><img src="docs/images/get-docker.svg" height="60" alt="Run it with Docker"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Lin8x/OpenPacketLab/releases"><img src="docs/images/get-releases.svg" height="60" alt="All releases and downloads"></a>
 </p>
 
 Or with a package manager or app store:

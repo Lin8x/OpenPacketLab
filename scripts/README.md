@@ -17,8 +17,9 @@ Plain bash scripts for testing and releasing. Run them from anywhere.
 | `./scripts/size.sh` | Show the web bundle size |
 | `./scripts/docker.sh [up\|pull\|down\|logs\|test]` | Run or smoke-test the container |
 | `./scripts/backup-it.sh [--keep]` | Test S3, WebDAV, SFTP and FTP backups against servers in Docker |
+| `./scripts/status.sh [--json] [--no-fetch]` | Read-only overview: your checkout, main on GitHub, the latest release (and whether all its files are attached) and what's waiting to be released |
 | `./scripts/version.sh [x.y.z\|patch\|minor\|major]` | Show or set the version everywhere |
-| `./scripts/release.sh [version] [--dry\|--ci]` | Ship a release in one step: pulls main, checks, version bump, changelog, tag, push, then waits for GitHub to build and publish it. `--ci` has GitHub Actions do all of it instead |
+| `./scripts/release.sh [version] [--dry\|--ci]` | Ship a release in one step: pulls main, checks, version bump, changelog, tag, push, then waits for GitHub to build and publish it and shows `status.sh`. Stops on uncommitted changes or if main can't fast-forward. `--ci` has GitHub Actions do all of it instead |
 | `./scripts/verify.sh FILE` | Check a release file against the signed `SHA256SUMS` |
 | `./scripts/keys.sh` | Create the release, updater and Android signing keys (maintainers, once) |
 | `./scripts/install.sh`, `install.ps1` | The one-line installers published with each release |
