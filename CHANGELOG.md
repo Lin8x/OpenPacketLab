@@ -6,6 +6,17 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Export Lab and Export All Labs ask for a passphrase and encrypt the file by default, with an Export unencrypted button. Encrypted exports open with File > Open or Import like an encrypted backup.
+- A passphrase strength meter on backup and export passphrases. Weak ones need a second press to use.
+- Backup settings say how saved passwords and keys are protected on this device.
+
+### Changed
+- Encrypted backups and exports use a new file format (3): XChaCha20-Poly1305, a 256 MiB Argon2id key tuned to take about a second on each device, a separate key for every file, and a key ID in the header so a wrong passphrase is caught before decrypting. Backups made by earlier versions still open, and are written in the new format from then on. The format is documented in [docs/backup-format.md](docs/backup-format.md).
+- New backup destinations encrypt by default. The Encrypt switch turns it off.
+- Saved backup credentials (passwords, private keys, tokens) are encrypted. On desktop the key is held in the system keychain (macOS Keychain, Windows Credential Manager, the Linux Secret Service); in the browser it's a key the browser can't export. Credentials saved by earlier versions are encrypted the next time any of them is saved. Android keeps them in the app's private storage as before.
+- Logs redact passphrases, bearer tokens, salts and nonces too.
+
 ### Fixed
 - Simulation: web pages opened in a PC's Web Browser are now part of the recorded run. Restart, step back and rewind replay the request instead of losing it (before, a browser request made the run non-rewindable and Restart started an empty run, so Play only said "No more events"). Restarting after a network change also sends web requests and ping/tracert/nslookup commands again, and a page that was still loading when you switched to simulation mode is requested again. The browser keeps its page when you close and reopen the window.
 

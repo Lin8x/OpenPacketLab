@@ -33,8 +33,25 @@ How to check any of these: [docs/verify.md](docs/verify.md).
 - Updates are fetched only over HTTPS and installed only after both signatures check out. A
   backup of your data is taken first and restored if the update fails.
 - No telemetry. Update checks send no personal data ([docs/privacy.md](docs/privacy.md)).
-- Backups can be encrypted (AES-256-GCM, Argon2id). Destination passwords stay on the device.
+- Backups and exports are encrypted by default (XChaCha20-Poly1305, Argon2id at 256 MiB, a
+  separate key per file, an algorithm/version/key-ID header). Destination passwords and keys stay
+  on the device, encrypted under a master key in the OS keychain (desktop) or a non-extractable
+  browser key. Formats: [docs/backup-format.md](docs/backup-format.md).
 - The sync server stores Argon2id password hashes and only hashes of device tokens, rate-limits
   sign-ins, trusts proxy headers only from `OPL_TRUSTED_PROXIES`, and runs as a non-root user in
   an image with no shell. Run it behind HTTPS.
 - Dependencies are kept up to date by Dependabot, and each release has an SBOM.
+
+## Encryption status
+
+What the encryption standard in this project covers today, and what's still to do:
+
+| Area | Status |
+| --- | --- |
+| Backups and exports at rest | Done: XChaCha20-Poly1305, Argon2id 256 MiB, key per file, versioned header, old files still restore. |
+| Saved credentials | Done on desktop and browser. Android: app-private storage only; Android Keystore wrapping is planned. |
+| Saved labs on the device (IndexedDB, `.opl` files) | Not encrypted. Labs are practice topologies; encrypting them is planned with an optional app lock. |
+| Sync | The server sees lab changes in plain form (over HTTPS). End-to-end encryption with X25519 + ML-KEM-768 device keys is planned. Linked devices can already be revoked. |
+| Network | HTTPS everywhere. The desktop app's own HTTP client uses rustls (TLS 1.2 and 1.3) without post-quantum key exchange; browsers use their own TLS, which in current Chrome, Edge and Firefox already prefers X25519MLKEM768. |
+| Release signing | Ed25519 OpenPGP key, minisign updater signatures, keyless cosign. A post-quantum signature (ML-DSA) will be added alongside once OpenPGP PQC tooling is widely available. |
+| Review | No third-party cryptographic review yet, so nothing here is described as audited. |

@@ -5,7 +5,7 @@ and wasn't changed on the way.
 
 ## The release key
 
-Releases are signed with this OpenPGP key: **OpenPacketLab Releases** `<lin8x.github@gmail.com>`
+Releases are signed with this OpenPGP key (Ed25519): **OpenPacketLab Releases** `<lin8x.github@gmail.com>`
 
 ```
 Fingerprint: 4B13 A778 E04C 37E1 6FB3  56F6 3772 FE58 2FB1 BFCD
@@ -87,3 +87,10 @@ The key is used only by the release workflow (from GitHub secrets) and has an of
 it ever has to change, the new key is announced in a release signed with the old key, the
 fingerprint is updated in every place listed above, and the old key is revoked on
 keys.openpgp.org if it was compromised. A key change that isn't announced this way is not genuine.
+
+## Post-quantum signatures
+
+The Ed25519 signature stays. Once OpenPGP post-quantum signatures (ML-DSA, RFC 9580 extensions)
+are supported by the common tools (GnuPG, Sequoia, `rpgp` inside the app), releases will carry a
+second, ML-DSA signature next to the Ed25519 one, announced the same way as a key change. Until
+then, verify with the Ed25519 key above.

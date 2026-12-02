@@ -35,9 +35,14 @@ system allows, optionally only on Wi-Fi or while charging.
 
 - **Compress** (on for new destinations) makes `.oplbackup` files, usually a fifth of the size.
   Turn it off to keep plain `.opl` files that any copy of OpenPacketLab opens directly.
-- **Encrypt** protects the backup with your password: AES-256-GCM with a key derived by Argon2id
-  (64 MiB, 3 passes). The password is stored only on this device. **Without it, nobody can open
-  these backups, including you**, so keep it in your password manager.
+- **Encrypt** (on for new destinations) protects the backup with your passphrase:
+  XChaCha20-Poly1305 with a separate key for every file, derived by Argon2id (256 MiB, tuned to
+  take about a second on your device). A meter warns about weak passphrases. The passphrase is
+  stored only on this device, encrypted (see below). **Without it, nobody can open these backups,
+  including you**, so keep it in your password manager. Turn Encrypt off to keep unencrypted copies.
+- Destination passwords, keys and tokens are encrypted on the device: on desktop with a key held in
+  the system keychain, in the browser with a key the browser can't export. The top of the
+  destinations list says which applies.
 
 ## Checking backups
 
@@ -55,6 +60,7 @@ the newest one and restores it in memory as a dry run.
 ## The file format
 
 A plain backup is the lab itself (`.opl`, JSON). A compressed or encrypted backup is a small JSON
-document with `"format": "openpacketlab-backup"` and a version number, the settings used, a
-SHA-256 of the lab, and the data. Newer versions of the app read every older format. See
-[src/backup/archive.ts](../src/backup/archive.ts) for the details.
+document with `"format": "openpacketlab-backup"`, a version number, the algorithm and key settings,
+a key ID, and the data. Newer versions of the app read every older format, and exports use the same
+format. The full specification, including how to decrypt a file without the app, is in
+[backup-format.md](backup-format.md).
