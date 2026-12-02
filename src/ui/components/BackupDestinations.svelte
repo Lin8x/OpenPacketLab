@@ -8,6 +8,8 @@
   import type { Destination, DestinationKind } from "../../backup/types";
   import { app } from "../state.svelte";
   import Icon from "./Icon.svelte";
+  import StrengthMeter from "./StrengthMeter.svelte";
+  import { passphraseStrength, WEAK_BELOW } from "../../backup/strength";
 
   const KIND_ICON: Record<DestinationKind, string> = {
     folder: "folder",
@@ -28,6 +30,8 @@
   let { view = $bindable("list") }: { view?: "list" | "add" | "edit" } = $props();
   let draft = $state<Destination | null>(null);
   let draftSecrets = $state<Record<string, string>>({});
+  /** The weak password the user already chose to keep (pressed Save twice). */
+  let weakAcked = "";
   let isNew = $state(false);
   let testing = $state(false);
   let testResult = $state<{ ok: boolean; message: string } | null>(null);
@@ -83,6 +87,10 @@
     if (!draft) return;
     if (draft.encrypt && !draftSecrets.archivePassword) return app.toast("Set a password for encrypted backups, or turn encryption off.", "error");
     if (draft.encrypt && draftSecrets.archivePassword !== passwordAgain) return app.toast("The two passwords don't match.", "error");
+    if (draft.encrypt && passphraseStrength(draftSecrets.archivePassword).score < WEAK_BELOW && weakAcked !== draftSecrets.archivePassword) {
+      weakAcked = draftSecrets.archivePassword;
+      return app.toast("That password is weak, so someone who gets these backups could guess it. Choose a stronger one, or press Save again to use it anyway.", "error");
+    }
     if (draft.schedule.mode === "cron" && cronError(draft.schedule.cron ?? "")) return app.toast(`The cron schedule isn't valid: ${cronError(draft.schedule.cron ?? "")}`, "error");
     await persistSecrets();
     // So a backup that keeps failing can tell you even when the app is in the background.
@@ -394,6 +402,7 @@
     <div class="row"><span class="label">Encrypt<br /><span class="muted small">AES-256 with a key made from your password (Argon2id). Without the password, nobody can open these backups, including you.</span></span><input type="checkbox" class="switch" checked={!!draft.encrypt} onchange={(e) => (draft!.encrypt = e.currentTarget.checked)} /></div>
     {#if draft.encrypt}
       <div class="row"><label class="label" for="arch-pw">Password</label><input id="arch-pw" class="field" type="password" autocomplete="new-password" bind:value={draftSecrets.archivePassword} /></div>
+      <StrengthMeter value={draftSecrets.archivePassword} />
       <div class="row"><label class="label" for="arch-pw2">Password again</label><input id="arch-pw2" class="field" type="password" autocomplete="new-password" bind:value={passwordAgain} /></div>
     {/if}
     <div class="row"><span class="label">Read back and check each backup<br /><span class="muted small">Every backup is also checked before it's sent.</span></span><input type="checkbox" class="switch" checked={draft.verify !== false} onchange={(e) => (draft!.verify = e.currentTarget.checked)} /></div>

@@ -27,11 +27,12 @@ export function scrub(v: unknown): unknown {
     return v
       .replace(/\b(\d{1,3}\.){3}\d{1,3}\b/g, "<ip>")
       .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")
-      .replace(/(token|secret|password|key|authorization)(["'=:\s]+)[^\s"'&]+/gi, "$1$2<redacted>")
+      .replace(/\bbearer\s+[^\s"']+/gi, "Bearer <redacted>")
+      .replace(/(token|secret|password|passphrase|key|authorization)(["'=:\s]+)[^\s"'&]+/gi, "$1$2<redacted>")
       .replace(/https?:\/\/[^\s"']+/g, (u) => u.replace(/\/\/[^/]+/, "//<host>").split("?")[0])
       .replace(/([A-Za-z]:\\|\/)(Users|home)[\\/][^\\/\s]+/g, "$1$2/<user>");
   if (Array.isArray(v)) return v.map(scrub);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /secret|token|password|key/i.test(k) ? "<redacted>" : scrub(x)]));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /secret|token|password|passphrase|key|salt|nonce/i.test(k) ? "<redacted>" : scrub(x)]));
   return v;
 }
 

@@ -1,0 +1,1 @@
+{"format":"openpacketlab","version":1,"name":"Fixture lab v2","created":"2026-01-01T00:00:00Z","modified":"2026-01-01T00:00:00Z","devices":[{"id":"R1","kind":"router","x":0,"y":0,"powered":true,"config":{"hostname":"R1"}}],"links":[],"notes":[]}
