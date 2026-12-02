@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# WorkManager (background backups, sync and update checks) keeps its queue in a Room database.
+# Room creates WorkDatabase_Impl by reflection through its no-argument constructor, and R8 was
+# removing it, so the app crashed at launch before any window appeared (v0.1.4).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
