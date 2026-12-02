@@ -9,7 +9,7 @@ import { Router } from "../engine/devices/router";
 import { Switch } from "../engine/devices/switch";
 import { ALL_PROTOCOLS } from "../engine/packets";
 import { CliSession } from "../engine/cli/session";
-import { HostPrompt } from "../engine/cli/hostcmd";
+import { HostPrompt, browse } from "../engine/cli/hostcmd";
 import { Determinism, buildSettled } from "../engine/replay";
 import { backups } from "./storage";
 import { prefs } from "./prefs.svelte";
@@ -36,6 +36,7 @@ export type TimelineInput =
   | { kind: "step"; filters: string[] }
   | { kind: "pdu"; src: string; dst: string }
   | { kind: "ff"; ms: number }
+  | { kind: "browse"; device: string; url: string }
   | { kind: "term"; device: string; shell: "cli" | "prompt"; op: "input" | "abort" | "end"; line?: string };
 
 /** Terminal contents carried into a rebuilt network. */
@@ -60,6 +61,7 @@ interface Timeline {
   seed: number;
   delays: Record<string, number>;
   pdus: UserPdu[];
+  browsers: Record<string, BrowserView>;
   pduSeq: number;
   eventSeq: number;
   terms: TermCarry[];
@@ -79,6 +81,21 @@ export interface UserPdu {
   detail: string;
   time: number;
   repeat?: boolean;
+}
+
+/** What a host's web browser is showing. */
+export interface BrowserView {
+  url: string;
+  loading: boolean;
+  /** Request number, so a late answer to an older request is ignored. */
+  req?: number;
+  result?: { ok: boolean; status?: number; body: string; error?: string };
+}
+
+/** Inputs that start traffic, sent again when a run is restarted from a changed network. */
+function startsTraffic(e: TimelineInput): boolean {
+  if (e.kind === "pdu" || e.kind === "browse") return true;
+  return e.kind === "term" && e.shell === "prompt" && e.op === "input" && /^\s*(ping|tracert|traceroute|nslookup|telnet|ssh)\b/i.test(e.line ?? "");
 }
 
 export interface Toast {
@@ -133,6 +150,9 @@ class AppState {
   /** Frames currently animating in simulation mode. */
   animating = $state.raw<{ tx: Transmission; start: number }[]>([]);
   pdus = $state<UserPdu[]>([]);
+  /** Web browser state per host, kept here so a rewind or replay can update it. */
+  browsers = $state<Record<string, BrowserView>>({});
+  private browseSeq = 0;
   /** Timeline position (steps taken) and length, for the simulation panel. */
   simStep = $state(0);
   simSteps = $state(0);
@@ -300,7 +320,7 @@ class AppState {
   /** Starts a fresh run from the current setup, discarding the recorded one. */
   resetSimulation() {
     if (this.mode === "simulation") {
-      this.beginTimeline({ pdus: this.pdus.filter((p) => p.status !== "pending").map((p) => ({ ...p })), resend: [] });
+      this.beginTimeline({ pdus: this.pdus.filter((p) => p.status !== "pending").map((p) => ({ ...p })), resend: [], dropPending: true });
     } else {
       this.events = [];
       this.selectedEvent = null;
@@ -315,12 +335,13 @@ class AppState {
   restartSimulation() {
     if (this.mode !== "simulation") return;
     if (!this.tl || this.tl.stale) {
-      // Start over from the current setup, sending this run's pings again.
+      // Start over from the current setup, sending this run's pings,
+      // web requests and ping/tracert commands again.
       const old = this.tl;
-      const carry = old ? { pdus: structuredClone(old.pdus), resend: old.entries.filter((e) => e.kind === "pdu") } : undefined;
+      const carry = old ? { pdus: structuredClone(old.pdus), resend: old.entries.filter(startsTraffic), dropPending: true } : undefined;
       this.beginTimeline(carry);
       this.playing = false;
-      this.toast(carry?.resend.length ? "Started a new run from the current setup. Your pings will be sent again." : "Started a new run from the current setup.");
+      this.toast(carry?.resend.length ? "Started a new run from the current setup. Your pings and requests will be sent again." : "Started a new run from the current setup.");
       return;
     }
     this.goToStep(0);
@@ -400,12 +421,20 @@ class AppState {
   }
 
   /** Captures the current setup as the start of a new run and rebuilds the network from it. */
-  private beginTimeline(carry?: { pdus: UserPdu[]; resend: TimelineInput[] }) {
-    // Pings still waiting for an answer would die with the old network, so
-    // they are sent again at the start of the new run.
+  private beginTimeline(carry?: { pdus: UserPdu[]; resend: TimelineInput[]; dropPending?: boolean }) {
+    // Pings and web requests still waiting for an answer would die with the
+    // old network, so they are sent again at the start of the new run.
     const all = structuredClone($state.snapshot(this.pdus)) as UserPdu[];
     const pdus = carry?.pdus ?? all.filter((p) => p.status !== "pending");
-    const resend = carry?.resend ?? all.filter((p) => p.status === "pending").map((p): TimelineInput => ({ kind: "pdu", src: p.src, dst: p.dst }));
+    const views = structuredClone($state.snapshot(this.browsers)) as Record<string, BrowserView>;
+    const browsers = Object.fromEntries(Object.entries(views).filter(([, v]) => !v.loading));
+    const resend = carry?.resend ?? [
+      ...all.filter((p) => p.status === "pending").map((p): TimelineInput => ({ kind: "pdu", src: p.src, dst: p.dst })),
+      ...Object.entries(views)
+        .filter(([, v]) => v.loading)
+        .map(([device, v]): TimelineInput => ({ kind: "browse", device, url: v.url })),
+    ];
+    if (carry?.dropPending) for (const [id, v] of Object.entries(views)) if (v.loading) browsers[id] = { url: v.url, loading: false };
     const delays: Record<string, number> = {};
     for (const d of this.net.devices.values()) if (d instanceof Switch) delays[d.id] = d.forwardDelay;
     const terms: TermCarry[] = [];
@@ -417,6 +446,7 @@ class AppState {
       seed: Math.floor(Math.random() * 0x7fffffff),
       delays,
       pdus,
+      browsers,
       pduSeq: this.pduSeq,
       eventSeq: this.eventSeq,
       terms,
@@ -478,6 +508,7 @@ class AppState {
     this.animating = [];
     this.stepBusy = false;
     this.pdus = structuredClone(tl.pdus);
+    this.browsers = structuredClone(tl.browsers);
     this.pduSeq = tl.pduSeq;
     this.eventSeq = tl.eventSeq;
     this.stepIndex = 0;
@@ -500,7 +531,7 @@ class AppState {
     const tl = this.live();
     if (!tl) {
       // Keep pings sent after a change so Restart can send them again.
-      if (this.mode === "simulation" && this.tl?.stale && e.kind === "pdu") this.tl.entries.push(e);
+      if (this.mode === "simulation" && this.tl?.stale && startsTraffic(e)) this.tl.entries.push(e);
       return this.applyEntry(e);
     }
     if (tl.cursor < tl.entries.length) {
@@ -532,6 +563,19 @@ class AppState {
       case "ff":
         this.net.advance(e.ms);
         return;
+      case "browse": {
+        const h = this.device(e.device);
+        if (!(h instanceof Host)) return;
+        const seq = ++this.browseSeq;
+        const id = e.device;
+        this.browsers[id] = { url: e.url, loading: true, req: seq };
+        browse(h, e.url, (r) => {
+          if (this.browsers[id]?.req !== seq) return;
+          this.browsers[id] = { url: e.url, loading: false, req: seq, result: { ok: r.ok, status: r.status, body: r.body, error: r.error } };
+          this.bump();
+        });
+        return;
+      }
       case "term": {
         const d = this.device(e.device);
         const s = e.shell === "cli" ? (d instanceof IosDevice ? this.cliFor(d) : undefined) : d instanceof Host ? this.promptFor(d) : undefined;
@@ -564,6 +608,13 @@ class AppState {
     if (!primaryIp(dst)) return this.toast(`${dst.hostname} has no IP address yet.`, "error");
     if (!stackOf(src)) return this.toast(`${src.hostname} cannot send IP packets.`, "error");
     this.record({ kind: "pdu", src: srcId, dst: dstId });
+    this.bump();
+  }
+
+  /** Opens a page in a host's web browser (recorded in simulation mode). */
+  browse(hostId: string, url: string) {
+    if (!url.trim()) return;
+    this.record({ kind: "browse", device: hostId, url });
     this.bump();
   }
 

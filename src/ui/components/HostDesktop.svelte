@@ -2,7 +2,6 @@
   import { app } from "../state.svelte";
   import type { Host } from "../../engine/devices/host";
   import { IosDevice } from "../../engine/devices/ios";
-  import { browse } from "../../engine/cli/hostcmd";
   import { isValidIp, isValidMask } from "../../engine/addr";
   import Icon from "./Icon.svelte";
   import Terminal from "./Terminal.svelte";
@@ -48,9 +47,19 @@
   }
 
   // Browser
+  const view = $derived(app.browsers[host.id]);
   let url = $state("");
-  let page = $state<{ html: string; title: string; error?: string } | null>(null);
-  let loading = $state(false);
+  const viewUrl = $derived(view?.url);
+  $effect(() => {
+    if (viewUrl) url = viewUrl;
+  });
+  const loading = $derived(!!view?.loading);
+  const page = $derived.by((): { html: string; title: string; error?: string } | null => {
+    const r = view?.result;
+    if (!view || view.loading || !r) return null;
+    if (!r.ok && !r.body) return { html: "", title: "", error: r.error ?? `HTTP ${r.status}` };
+    return sanitize(r.body, view.url);
+  });
   let history: string[] = [];
 
   function sanitize(html: string, base: string): { html: string; title: string } {
@@ -76,14 +85,8 @@
   function go(target = url, push = true) {
     if (!target.trim()) return;
     url = target;
-    loading = true;
-    browse(host, target, (r) => {
-      loading = false;
-      if (push) history.push(target);
-      if (!r.ok && !r.body) page = { html: "", title: "", error: r.error ?? `HTTP ${r.status}` };
-      else page = sanitize(r.body, target);
-    });
-    app.bump();
+    if (push) history.push(target);
+    app.browse(host.id, target);
   }
 
   function onPageClick(e: MouseEvent) {
