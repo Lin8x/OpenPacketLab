@@ -3,48 +3,58 @@
 #   ./scripts/release.sh            release the version in package.json (or the next patch if it's already out)
 #   ./scripts/release.sh 1.2.0      release a specific version (or: patch, minor, major)
 #
-# It commits any pending changes (such as the public key files keys.sh writes), updates main,
-# installs dependencies, runs every check, sets the version everywhere, dates CHANGELOG.md,
-# commits, tags vX.Y.Z and pushes. It refuses to commit anything that looks like a private key. GitHub Actions then builds the macOS, Windows and
+# It refuses on a branch other than main or with uncommitted changes (except the public key files
+# keys.sh writes, which it commits), pulls main, installs dependencies, runs every check, sets the
+# version everywhere, dates CHANGELOG.md, commits, tags vX.Y.Z (signed if git has a signing key)
+# and pushes. GitHub Actions then builds the macOS, Windows and
 # Linux installers, the web zip and the multi-arch Docker image, and publishes the GitHub release.
 # If the GitHub CLI (gh) is installed and signed in, this waits for that build and prints the link.
 #
 # Options:  --dry           do everything locally but don't push (prints how to push or undo)
 #           --skip-checks   skip the type check, tests and builds
 #           --no-wait       push and return without waiting for the build
+#           --ci            don't build or tag here: ask GitHub Actions to do the whole release
+#                           (the Start release workflow; needs gh signed in). The tag is unsigned.
 source "$(dirname "$0")/_lib.sh"
 
-target=""; dry=0; checks=1; wait=1
+target=""; dry=0; checks=1; wait=1; ci=0
 for a in "$@"; do
   case "$a" in
     --dry) dry=1 ;;
     --skip-checks) checks=0 ;;
     --no-wait) wait=0 ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --ci) ci=1 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "Unknown option: $a" ;;
     *) target="$a" ;;
   esac
 done
 
+repo="https://github.com/Lin8x/OpenPacketLab"
+if (( ci )); then
+  have gh || die "--ci needs the GitHub CLI: https://cli.github.com (then: gh auth login)"
+  step "Asking GitHub Actions to release ${target:-the next version}"
+  run gh workflow run start-release.yml --repo Lin8x/OpenPacketLab -f version="${target:-patch}"
+  ok "Started. It waits for CI on main, then bumps, tags and builds."
+  echo "  Follow it: $repo/actions/workflows/start-release.yml"
+  exit 0
+fi
+
 step "Preparing"
 [[ "$(git rev-parse --abbrev-ref HEAD)" == main ]] || die "Switch to main first: git checkout main"
 [[ -s docs/release-key.fingerprint ]] || die "There's no release key yet. Run ./scripts/keys.sh first."
 
-# Commit whatever is pending in one go, unless something looks like a secret.
+# Only the public key files keys.sh writes are committed for you. Anything else has to be committed
+# (or stashed) first, so half-finished work never ends up in a release by accident.
 if [[ -n "$(git status --porcelain)" ]]; then
   changed="$(git status --porcelain --untracked-files=all | cut -c4- | sed 's/.* -> //')"
-  secret_re='(\.(jks|keystore|p12|pfx|pem|key|env)$|private|secret|passphrase|password|\.gnupg|gnupg/)'
-  bad="$(grep -Ei "$secret_re" <<<"$changed" | grep -v '^src-tauri/updater\.pub$' || true)"
-  [[ -z "$bad" ]] || die "These look like private keys or secrets, so nothing was committed. Move them out of the repo:
-$bad"
-  echo "Committing your pending changes:"; sed 's/^/  /' <<<"$changed"
-  run git add -A
-  if git diff --cached --name-only | grep -qxE 'docs/release-key\.(asc|fingerprint)|docs/android-cert\.sha256|src-tauri/updater\.pub'; then
-    msg="Publish the release public keys"
-  else
-    msg="Changes before the release"
-  fi
-  run git commit -q -m "$msg"
+  keys_re='^(docs/release-key\.(asc|fingerprint)|docs/android-cert\.sha256|src-tauri/updater\.pub)$'
+  other="$(grep -Ev "$keys_re" <<<"$changed" || true)"
+  [[ -z "$other" ]] || die "You have uncommitted changes. Commit or stash them, then run this again:
+$(sed 's/^/  /' <<<"$other")"
+  echo "Committing the release public keys:"; sed 's/^/  /' <<<"$changed"
+  run git add -- $changed
+  run git commit -q -m "Publish the release public keys"
 fi
 run git pull --rebase --quiet origin main
 run git fetch --tags --quiet origin
@@ -70,8 +80,7 @@ if (( dry )); then
 fi
 
 step "Pushing"
-run git push origin main "v$v"
-repo="https://github.com/Lin8x/OpenPacketLab"
+run git push --atomic origin main "v$v"
 ok "Pushed v$v. GitHub Actions is building it now."
 
 if (( wait )) && have gh && gh auth status >/dev/null 2>&1; then

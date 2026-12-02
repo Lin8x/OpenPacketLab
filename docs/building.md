@@ -58,7 +58,8 @@ tests/             unit tests (Vitest), browser tests (tests/e2e), installer tes
 2. Add your changes under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md).
 3. `./scripts/release.sh patch` (or `minor`, `major`, `x.y.z`, or `x.y.z-beta.1` for the beta
    channel). It runs the checks, bumps the version, dates the changelog, makes a signed tag and
-   pushes it.
+   pushes it. `./scripts/release.sh --ci` (or Actions > Start release) does the same in GitHub
+   Actions instead, and committing a new version in `package.json` to main also starts a release.
 4. The [Release workflow](../.github/workflows/release.yml) builds every platform, signs
    `SHA256SUMS`, signs and attests everything, publishes the release, the image and the
    package manifests.

@@ -1,0 +1,143 @@
+name: Start release
+
+# Releases without running anything on your computer. Two ways in:
+#
+#  1. Actions > Start release > Run workflow (or: gh workflow run start-release.yml -f version=patch).
+#     Bumps the version (patch by default, or minor, major, x.y.z), dates the Unreleased section of
+#     CHANGELOG.md, commits "Release vX.Y.Z" to main, tags it and starts the Release workflow.
+#  2. Push a commit to main that changes the version in package.json (./scripts/version.sh 0.2.0).
+#     If that version has no tag yet, this dates the CHANGELOG, tags the commit and starts the Release workflow.
+#
+# Either way it waits for CI on the commit being released and stops if CI failed.
+# Tags made here are annotated but unsigned (the release files themselves are still signed in the Release
+# workflow). Run ./scripts/release.sh locally instead for a tag signed with your own key.
+#
+# Tags pushed with the workflow token don't trigger other workflows, so this starts the Release workflow
+# with workflow_dispatch, which is allowed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "patch, minor, major, or an exact version like 0.2.0"
+        required: true
+        default: patch
+      skip_ci_check:
+        description: "Release even if CI hasn't passed on main"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: start-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag and start the build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags --force origin
+
+      - name: Work out the version
+        id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          SPEC: ${{ github.event.inputs.version }}
+        run: |
+          cur="$(node -p 'require("./package.json").version')"
+          if [[ "$EVENT" == push ]]; then
+            if git rev-parse -q --verify "refs/tags/v$cur" >/dev/null; then
+              echo "v$cur is already tagged, nothing to release."
+              echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            next="$cur"
+          else
+            spec="${SPEC:-patch}"; spec="${spec#v}"
+            # The version in package.json that hasn't been released yet is released as is.
+            if [[ "$spec" == patch ]] && ! git rev-parse -q --verify "refs/tags/v$cur" >/dev/null; then spec="$cur"; fi
+            next="$(node -e '
+              const [spec, cur] = process.argv.slice(1);
+              if (/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(spec)) { console.log(spec); process.exit(0); }
+              const [a, b, c] = cur.split("-")[0].split(".").map(Number);
+              const v = { major: `${a + 1}.0.0`, minor: `${a}.${b + 1}.0`, patch: `${a}.${b}.${c + 1}` }[spec];
+              if (!v) { console.error(`Not a version: ${spec}. Use patch, minor, major or x.y.z.`); process.exit(1); }
+              console.log(v);' "$spec" "$cur")"
+            if git rev-parse -q --verify "refs/tags/v$next" >/dev/null; then
+              echo "::error::v$next is already tagged. Pick a newer version."; exit 1
+            fi
+          fi
+          echo "Releasing v$next (package.json has $cur)"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for CI on this commit
+        if: steps.v.outputs.skip == 'false' && github.event.inputs.skip_ci_check != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          for i in $(seq 1 120); do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=1" \
+              --jq '.workflow_runs[0] | select(.) | "\(.status) \(.conclusion) \(.html_url)"')"
+            if [[ -z "$run" ]]; then
+              (( i < 4 )) && { sleep 20; continue; }
+              echo "::warning::No CI run found for $sha, releasing anyway."; exit 0
+            fi
+            read -r status conclusion url <<<"$run"
+            if [[ "$status" == completed ]]; then
+              [[ "$conclusion" == success ]] && { echo "CI passed: $url"; exit 0; }
+              echo "::error::CI on main ended with '$conclusion': $url. Fix it or re-run it, or start this again with 'Release even if CI hasn't passed'."
+              exit 1
+            fi
+            echo "CI is $status, waiting ($url)"; sleep 30
+          done
+          echo "::error::Gave up waiting for CI after an hour."; exit 1
+
+      - name: Set the version, date the CHANGELOG, commit and tag
+        if: steps.v.outputs.skip == 'false'
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          node scripts/opl.mjs version "$V"
+          if ! grep -Eq "^## \[?${V//./\\.}\]?" CHANGELOG.md; then
+            date="$(date -u +%F)"
+            if grep -Eq '^## \[?Unreleased\]?' CHANGELOG.md; then
+              sed -E -i "0,/^## \[?Unreleased\]?.*$/s//## [Unreleased]\n\n## [$V] - $date/" CHANGELOG.md
+            fi
+          fi
+          git add -A
+          git diff --cached --quiet || git commit -q -m "Release v$V"
+          git tag -a "v$V" -m "OpenPacketLab v$V"
+          git push --atomic origin HEAD:main "v$V"
+          echo "Tagged v$V at $(git rev-parse --short HEAD)"
+
+      - name: Start the Release workflow
+        if: steps.v.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="v$V"
+          {
+            echo "### Releasing v$V"
+            echo "Building now: https://github.com/$GITHUB_REPOSITORY/actions/workflows/release.yml"
+            echo "When it finishes: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$V"
+          } >> "$GITHUB_STEP_SUMMARY"

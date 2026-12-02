@@ -25,7 +25,13 @@ The dev scripts are listed in [scripts/README.md](../scripts/README.md), and bui
 ## Releasing
 
 1. Add your changes under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md).
-2. Run `./scripts/release.sh patch` (or `minor`, `major`, or an exact version). Tags are signed when git has a signing key.
+2. Release, one of three ways:
+   - `./scripts/release.sh` on main: pulls, runs the checks, bumps the version, dates the changelog, tags
+     (signed when git has a signing key) and pushes. Add `patch`, `minor`, `major` or an exact version to choose.
+   - `./scripts/release.sh --ci`, or Actions > **Start release** > Run workflow: GitHub Actions does it all,
+     nothing builds on your computer. The tag is unsigned.
+   - Commit a new version in `package.json` to main (`./scripts/version.sh 0.2.0`): the
+     [Start release workflow](../.github/workflows/start-release.yml) tags it once CI passes.
 3. The [Release workflow](../.github/workflows/release.yml) builds every platform, signs `SHA256SUMS`, the
    images and the APK, publishes the release, and updates the package manifests and update feeds.
 

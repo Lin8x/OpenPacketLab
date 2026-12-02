@@ -18,6 +18,7 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Logs redact passphrases, bearer tokens, salts and nonces too.
 
 ### Fixed
+- Android: 0.1.4 crashed at launch before any window appeared. It opens again, and CI now installs the APK on an emulator and fails if the app crashes.
 - Simulation: web pages opened in a PC's Web Browser are now part of the recorded run. Restart, step back and rewind replay the request instead of losing it (before, a browser request made the run non-rewindable and Restart started an empty run, so Play only said "No more events"). Restarting after a network change also sends web requests and ping/tracert/nslookup commands again, and a page that was still loading when you switched to simulation mode is requested again. The browser keeps its page when you close and reopen the window.
 
 ## [0.1.4] - 2026-12-01
