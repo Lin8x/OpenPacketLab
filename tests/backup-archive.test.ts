@@ -26,12 +26,12 @@ describe("backup files", () => {
     expect(isEncrypted(e)).toBe(true);
     expect(e).not.toContain("Café");
     await expect(unpack(e)).rejects.toBeInstanceOf(PasswordNeeded);
-    await expect(unpack(e, "wrong password")).rejects.toThrow(/Wrong password/);
+    await expect(unpack(e, "wrong password")).rejects.toThrow(/Wrong pass/);
     expect(await unpack(e, "correct horse battery")).toBe(lab);
 
     const env = JSON.parse(e);
     const tampered = JSON.stringify({ ...env, compression: "none" }); // the header is authenticated
-    await expect(unpack(tampered, "correct horse battery")).rejects.toThrow(/Wrong password|changed/);
+    await expect(unpack(tampered, "correct horse battery")).rejects.toThrow(/Wrong pass|changed/);
     const flipped = { ...env, data: (env.data[0] === "A" ? "B" : "A") + env.data.slice(1) };
     await expect(unpack(JSON.stringify(flipped), "correct horse battery")).rejects.toThrow();
   }, 30_000);

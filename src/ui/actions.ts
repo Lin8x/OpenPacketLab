@@ -11,7 +11,7 @@ import { SAMPLES } from "./samples";
 import { runningConfig } from "../engine/cli/show";
 import { IosDevice } from "../engine/devices/ios";
 import { LIBRARY } from "../engine/project";
-import { isArchive, unpack, PasswordNeeded } from "../backup/archive";
+import { isArchive, pack, unpack, PasswordNeeded } from "../backup/archive";
 import { MODULES } from "../learn";
 import { openLesson } from "../learn/store.svelte";
 
@@ -49,8 +49,8 @@ export async function readLabFile(text: string): Promise<unknown | null> {
     try {
       return JSON.parse(await unpack(text, password));
     } catch (e) {
-      if (!(e instanceof PasswordNeeded) && !/Wrong password/.test((e as Error).message)) throw e;
-      password = await app.askPassword(password ? "That password didn't work. Try again." : "This backup is encrypted. Enter the password you set for its destination.");
+      if (!(e instanceof PasswordNeeded) && !/Wrong pass/.test((e as Error).message)) throw e;
+      password = await app.askPassword(password ? "That passphrase didn't work. Try again." : "This file is encrypted. Enter its passphrase (for a backup, the one set for its destination).");
       if (password === null) return null;
     }
   }
@@ -159,7 +159,12 @@ export async function importBytes(name: string, bytes: Uint8Array) {
 
 /** Exports a copy of the open lab without changing where it is saved. */
 export async function exportLab() {
-  await exportText(JSON.stringify(app.snapshot(), null, 1), `${safeName(app.name)}.opl`, "application/json");
+  const choice = await app.askExportPassphrase("this lab");
+  if (!choice) return;
+  const text = JSON.stringify(app.snapshot(), null, 1);
+  // Encrypted exports use the backup file format, so File > Open reads them like a backup.
+  if (choice.password) await exportText(await pack(text, { compress: true, password: choice.password }), `${safeName(app.name)}.oplbackup`, "application/json");
+  else await exportText(text, `${safeName(app.name)}.opl`, "application/json");
 }
 
 /** Exports every lab in local backups (latest version of each) as one bundle file. */
@@ -179,8 +184,11 @@ export async function exportAllLabs() {
   }
   if (!labs.length) return app.toast("There are no labs to export yet.");
   const bundle = { format: "openpacketlab-bundle", version: 1, exported: new Date().toISOString(), labs };
-  await exportText(JSON.stringify(bundle), `OpenPacketLab-labs-${new Date().toISOString().slice(0, 10)}.oplbundle`, "application/json");
-  app.toast(`Exported ${labs.length} lab${labs.length === 1 ? "" : "s"}`, "success");
+  const choice = await app.askExportPassphrase(`all ${labs.length} lab${labs.length === 1 ? "" : "s"}`);
+  if (!choice) return;
+  const text = choice.password ? await pack(JSON.stringify(bundle), { compress: true, password: choice.password }) : JSON.stringify(bundle);
+  await exportText(text, `OpenPacketLab-labs-${new Date().toISOString().slice(0, 10)}.oplbundle`, "application/json");
+  app.toast(`Exported ${labs.length} lab${labs.length === 1 ? "" : "s"}${choice.password ? ", encrypted" : ""}`, "success");
 }
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, "-");

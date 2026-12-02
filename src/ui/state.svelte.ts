@@ -821,6 +821,15 @@ class AppState {
     return new Promise((resolve) => (this.passwordRequest = { message, resolve }));
   }
 
+  /** Asks for a new passphrase to encrypt an export (see Sheets.svelte). */
+  exportRequest = $state<{ what: string; resolve: (v: { password: string | null } | null) => void } | null>(null);
+
+  /** Resolves to { password } (null password = export unencrypted), or null when cancelled. */
+  askExportPassphrase(what: string): Promise<{ password: string | null } | null> {
+    this.exportRequest?.resolve(null);
+    return new Promise((resolve) => (this.exportRequest = { what, resolve }));
+  }
+
   toast(text: string, kind: Toast["kind"] = "info") {
     const t = { id: this.toastSeq++, text, kind };
     this.toasts = [...this.toasts, t];

@@ -1,7 +1,7 @@
 // Runs backups to every configured destination on its own schedule.
 import type { Destination, DestinationKind, RunRecord } from "./types";
 import { backupMatcher, isDue, expandPath, nextRun, pruneWithRetention, retentionKey } from "./schedule";
-import { archiveName, pack, unpack, type ArchiveOptions } from "./archive";
+import { archiveName, pack, unpack, KeySession, type ArchiveOptions } from "./archive";
 import { validateProject } from "../engine/project";
 import { kindInfo, providerFor } from "./kinds";
 import { secrets } from "./env";
@@ -51,8 +51,8 @@ async function hash(s: string) {
 }
 
 /** Throws unless the backup file turns back into exactly the lab, and the lab loads. */
-async function checkRestores(file: string, lab: string, password?: string | null) {
-  const back = await unpack(file, password);
+async function checkRestores(file: string, lab: string, o: ArchiveOptions) {
+  const back = await unpack(file, o.password, o.keys);
   if (back !== lab) throw new Error("The backup didn't match the lab after packing it, so it wasn't sent.");
   validateProject(JSON.parse(back));
 }
@@ -112,7 +112,7 @@ class BackupManager {
       keep: 30,
       skipUnchanged: true,
       compress: true,
-      encrypt: false,
+      encrypt: true, // on by default from 0.1.5; the switch in Protection turns it off
       verify: true,
       settings,
       created: Date.now(),
@@ -187,6 +187,7 @@ class BackupManager {
     const st = { ...this.state(id) };
     const time = Date.now();
     let rec: RunRecord;
+    let session: KeySession | undefined;
     try {
       const labs = d.scope === "all" ? await this.sources.all() : [this.sources.current()].filter((x): x is LabPayload => !!x && x.data.length > 0);
       if (!labs.length) throw new Error("There is no lab to back up yet.");
@@ -197,6 +198,7 @@ class BackupManager {
         st.failures = 0;
       } else {
         const opts = await this.archiveOptions(d);
+        session = opts.keys;
         const provider = await providerFor(d);
         const files: string[] = [];
         let bytes = 0;
@@ -205,7 +207,7 @@ class BackupManager {
         for (const lab of labs) {
           const data = await pack(lab.data, opts);
           // Integrity check and a dry-run restore before anything is sent.
-          await checkRestores(data, lab.data, opts.password);
+          await checkRestores(data, lab.data, opts);
           const template = archiveName(d.path || "{name}_{datetime}.opl", opts);
           const path = expandPath(template, { name: lab.name, id: lab.id, time });
           await provider.put(path, data);
@@ -233,6 +235,8 @@ class BackupManager {
       rec = { destination: id, time, ok: false, message: (e as Error).message || String(e), trigger };
       st.lastRun = time;
       st.failures += 1;
+    } finally {
+      session?.wipe();
     }
     this.states = { ...this.states, [id]: st };
     this.persist();
@@ -246,7 +250,8 @@ class BackupManager {
   private async archiveOptions(d: Destination): Promise<ArchiveOptions> {
     const password = d.encrypt ? await secrets.get(d.id, "archivePassword") : null;
     if (d.encrypt && !password) throw new Error("This destination encrypts backups but has no password. Edit it and set one.");
-    return { compress: !!d.compress, password };
+    // One key derivation per run; every file still gets its own key. Wiped when the run ends.
+    return { compress: !!d.compress, password, keys: password ? new KeySession(password) : undefined };
   }
 
   /** Destinations whose last runs failed (for a reminder that stays until they work again). */
@@ -266,7 +271,12 @@ class BackupManager {
     const mine = (await provider.list(folder)).map((f) => f.name).filter(backupMatcher(template, lab)).sort();
     const newest = mine.at(-1);
     if (!newest) throw new Error("There's no backup of this lab there yet.");
-    const text = await unpack(await provider.get(folder ? `${folder}/${newest}` : newest), opts.password);
+    let text: string;
+    try {
+      text = await unpack(await provider.get(folder ? `${folder}/${newest}` : newest), opts.password, opts.keys);
+    } finally {
+      opts.keys?.wipe();
+    }
     const p = validateProject(JSON.parse(text));
     return `${newest} restores: “${p.name}”, ${p.devices.length} devices, ${p.links.length} links.`;
   }

@@ -399,7 +399,7 @@
   <div class="section-title">Protection</div>
   <div class="group">
     <div class="row"><span class="label">Compress<br /><span class="muted small">Smaller files (.oplbackup). Off keeps plain .opl files you can open anywhere.</span></span><input type="checkbox" class="switch" checked={!!draft.compress} onchange={(e) => (draft!.compress = e.currentTarget.checked)} /></div>
-    <div class="row"><span class="label">Encrypt<br /><span class="muted small">AES-256 with a key made from your password (Argon2id). Without the password, nobody can open these backups, including you.</span></span><input type="checkbox" class="switch" checked={!!draft.encrypt} onchange={(e) => (draft!.encrypt = e.currentTarget.checked)} /></div>
+    <div class="row"><span class="label">Encrypt<br /><span class="muted small">On by default. XChaCha20-Poly1305 with a key made from your passphrase (Argon2id, 256 MiB). Without the passphrase nobody can open these backups, including you. Turn this off to keep plain copies.</span></span><input type="checkbox" class="switch" checked={!!draft.encrypt} onchange={(e) => (draft!.encrypt = e.currentTarget.checked)} /></div>
     {#if draft.encrypt}
       <div class="row"><label class="label" for="arch-pw">Password</label><input id="arch-pw" class="field" type="password" autocomplete="new-password" bind:value={draftSecrets.archivePassword} /></div>
       <StrengthMeter value={draftSecrets.archivePassword} />

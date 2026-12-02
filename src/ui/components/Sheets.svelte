@@ -13,12 +13,35 @@
   import { sync } from "../../sync/client.svelte";
   import { isMobileApp, isIOS } from "../mobile";
   import { openLesson } from "../../learn/store.svelte";
+  import StrengthMeter from "./StrengthMeter.svelte";
+  import { passphraseStrength, WEAK_BELOW } from "../../backup/strength";
 
   const VERSION = __APP_VERSION__;
   let list = $state<BackupMeta[]>([]);
   let backupTab = $state<"local" | "destinations">("local");
   let destView = $state<"list" | "add" | "edit">("list");
   let lastSession = $state<BackupMeta | null>(null);
+
+  // The encrypted-export sheet.
+  let expPw = $state("");
+  let expPw2 = $state("");
+  let expMsg = $state("");
+  let expWeakOk = "";
+  function closeExport() {
+    app.exportRequest = null;
+    expPw = expPw2 = expMsg = expWeakOk = "";
+  }
+  function submitExport(req: NonNullable<typeof app.exportRequest>) {
+    if (!expPw) return (expMsg = "Enter a passphrase, or choose Export unencrypted.");
+    if (expPw !== expPw2) return (expMsg = "The two passphrases don't match.");
+    if (passphraseStrength(expPw).score < WEAK_BELOW && expWeakOk !== expPw) {
+      expWeakOk = expPw;
+      return (expMsg = "This passphrase is weak, so someone with the file could guess it. Choose a stronger one, or press Export encrypted again to use it anyway.");
+    }
+    const password = expPw;
+    closeExport();
+    req.resolve({ password });
+  }
 
   $effect(() => {
     if (app.sheet === "backups" || app.sheet === "welcome") {
@@ -265,6 +288,29 @@
         <span style="flex:1"></span>
         <button type="button" class="btn" onclick={() => { app.passwordRequest = null; req.resolve(null); }}>Cancel</button>
         <button type="submit" class="btn primary">Open</button>
+      </div>
+    </form>
+    </div>
+  </div>
+{/if}
+
+{#if app.exportRequest}
+  {@const req = app.exportRequest}
+  <div class="scrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exp-title">
+    <form onsubmit={(e) => { e.preventDefault(); submitExport(req); }}>
+      <h2 id="exp-title">Encrypt the export</h2>
+      <p class="muted">Choose a passphrase for {req.what}. Anyone opening the file will need it, and it can't be recovered if you forget it.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="field" style="width:100%" type="password" autocomplete="new-password" aria-label="Passphrase" placeholder="Passphrase" bind:value={expPw} autofocus />
+      <StrengthMeter value={expPw} />
+      <input class="field" style="width:100%;margin-top:6px" type="password" autocomplete="new-password" aria-label="Passphrase again" placeholder="Passphrase again" bind:value={expPw2} />
+      {#if expMsg}<p class="small" style="color:var(--red)">{expMsg}</p>{/if}
+      <div class="foot">
+        <button type="button" class="btn" onclick={() => { closeExport(); req.resolve({ password: null }); }}>Export unencrypted</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn" onclick={() => { closeExport(); req.resolve(null); }}>Cancel</button>
+        <button type="submit" class="btn primary">Export encrypted</button>
       </div>
     </form>
     </div>
