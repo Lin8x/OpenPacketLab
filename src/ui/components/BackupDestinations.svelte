@@ -24,6 +24,12 @@
     http: "upload",
     rclone: "bolt",
   };
+  const PROTECTION = {
+    keychain: "Saved passwords and keys are encrypted, with the key held in your system keychain.",
+    "device-key": "Saved passwords and keys are encrypted with a key this browser keeps and can't export.",
+    file: "Saved passwords and keys are in a file only your account can read.",
+    memory: "Saved passwords and keys are kept in memory only.",
+  } as const;
   const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
   const DAY_TITLES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -197,6 +203,11 @@
 {#if view === "list"}
   <div class="intro">
     <p class="muted">Send copies of your labs to other places, each on its own schedule. Backups run while OpenPacketLab is open, and a run that was missed while it was closed happens at the next launch.</p>
+    {#await secrets.protection() then p}
+      <p class="muted small"><Icon name={p.protection === "file" ? "warning" : "check"} size={12} /> {PROTECTION[p.protection]}{#if p.note} {p.note}{/if}</p>
+    {:catch e}
+      <p class="small badc"><Icon name="warning" size={12} /> {e.message}</p>
+    {/await}
   </div>
   {#if bm.destinations.length}
     <div class="group dlist">

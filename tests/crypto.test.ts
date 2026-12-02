@@ -1,6 +1,6 @@
 // Encryption checks: frozen backups from earlier versions still restore, tampering and wrong
 // passwords are refused, and the passphrase strength meter flags weak passphrases.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { argon2idRaw, describeArchive, isEncrypted, KDF_MEMORY_KIB, KeySession, pack, unpack, PasswordNeeded } from "../src/backup/archive";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
@@ -157,5 +157,40 @@ describe("logs never keep secrets", async () => {
     const s = JSON.stringify(scrub({ msg: "Authorization: Bearer abc.def.ghi passphrase=hunter22 token: xyz", archivePassword: "p", salt: "s", nonce: "n", ok: "fine" }));
     for (const leak of ["abc.def.ghi", "hunter22", "xyz", '"p"', '"s"', '"n"']) expect(s).not.toContain(leak);
     expect(s).toContain("fine");
+  });
+});
+
+describe("saved credentials in the browser", () => {
+  it("are sealed with a non-extractable device key, and old plain ones migrate on next write", async () => {
+    // @ts-expect-error: the package ships no types for its side-effect entry
+    await import("fake-indexeddb/auto");
+    const ls = new Map<string, string>();
+    (globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => ls.set(k, v), removeItem: (k: string) => ls.delete(k), key: () => null, length: 0 };
+    ls.set("openpacketlab.secrets", JSON.stringify({ "dst_a.password": "hunter2" })); // written by 0.1.4
+    vi.resetModules();
+    const { secrets } = await import("../src/backup/env");
+    expect(await secrets.get("dst_a", "password")).toBe("hunter2");
+    expect(ls.get("openpacketlab.secrets")).toContain("hunter2"); // reading doesn't rewrite
+    await secrets.set("dst_a", "token", "tok-123");
+    const sealed = ls.get("openpacketlab.secrets")!;
+    expect(JSON.parse(sealed)).toMatchObject({ format: "openpacketlab-secrets", version: 1, alg: "XChaCha20-Poly1305", wrapAlg: "AES-256-GCM" });
+    expect(sealed).not.toMatch(/hunter2|tok-123/);
+    expect(await secrets.protection()).toMatchObject({ protection: "device-key", note: null });
+
+    const vault = await import("../src/backup/vault");
+    expect(JSON.parse(await vault.open(sealed))).toEqual({ "dst_a.password": "hunter2", "dst_a.token": "tok-123" });
+    const f = JSON.parse(sealed);
+    for (const k of ["keyId", "wrapIv", "wrappedKey", "nonce", "data"]) {
+      const t = { ...f, [k]: k === "keyId" ? "0".repeat(16) : btoa(String.fromCharCode(...Uint8Array.from(atob(f[k]), (c, i) => c.charCodeAt(0) ^ (i === 0 ? 1 : 0)))) };
+      await expect(vault.open(JSON.stringify(t)), k).rejects.toThrow();
+    }
+    const dk = await new Promise<{ key: CryptoKey }>((ok) => {
+      const r = indexedDB.open("openpacketlab-keys", 1);
+      r.onsuccess = () => {
+        const g = r.result.transaction("keys").objectStore("keys").get("credentials-master");
+        g.onsuccess = () => ok(g.result);
+      };
+    });
+    expect(dk.key.extractable).toBe(false);
   });
 });

@@ -36,6 +36,7 @@ pub fn run() {
             startup_file,
             backup::secrets_load,
             backup::secrets_save,
+            backup::secrets_status,
             backup::backup_folder_write,
             backup::backup_folder_list,
             backup::backup_folder_read,

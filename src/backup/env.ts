@@ -1,4 +1,5 @@
 // Platform glue for backups: HTTP without CORS limits on desktop, secrets, native commands.
+import * as vault from "./vault";
 
 export const isDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -30,18 +31,37 @@ export async function openExternal(url: string) {
 }
 
 /**
- * Secrets (passwords, keys, tokens). Desktop: a file in the app's config folder readable only
- * by you. Browser: this site's local storage on this device.
+ * Secrets (passwords, keys, tokens). Desktop: a file encrypted under a master key held in the OS
+ * keychain (src-tauri/crates/opl-vault). Browser: local storage, sealed with a non-extractable
+ * device key (./vault.ts). Older plain stores are still read and are sealed on the next write.
  */
 const LS_KEY = "openpacketlab.secrets";
 let cache: Record<string, string> | null = null;
+let browserNote: string | null = null;
+let memoryOnly = false;
+
+export interface SecretsProtection {
+  protection: "keychain" | "device-key" | "file" | "memory";
+  note: string | null;
+}
 
 async function loadAll(): Promise<Record<string, string>> {
   if (cache) return cache;
   if (isDesktop) cache = await native<Record<string, string>>("secrets_load");
   else {
+    const raw = localStorage.getItem(LS_KEY);
     try {
-      cache = JSON.parse(localStorage.getItem(LS_KEY) ?? "{}");
+      if (vault.isSealed(raw)) {
+        try {
+          cache = JSON.parse(await vault.open(raw!));
+        } catch (e) {
+          // Keep the locked value aside rather than overwriting it on the next save.
+          localStorage.setItem(`${LS_KEY}.locked-${Date.now()}`, raw!);
+          localStorage.removeItem(LS_KEY);
+          browserNote = `${(e as Error).message} Enter your backup credentials again.`;
+          cache = {};
+        }
+      } else cache = JSON.parse(raw ?? "{}");
     } catch {
       cache = {};
     }
@@ -52,7 +72,10 @@ async function loadAll(): Promise<Record<string, string>> {
 async function persist() {
   if (!cache) return;
   if (isDesktop) await native("secrets_save", { secrets: cache });
-  else localStorage.setItem(LS_KEY, JSON.stringify(cache));
+  else {
+    const plain = JSON.stringify(cache);
+    localStorage.setItem(LS_KEY, vault.available() ? await vault.seal(plain) : plain);
+  }
 }
 
 export const secrets = {
@@ -70,9 +93,17 @@ export const secrets = {
     for (const k of Object.keys(all)) if (k.startsWith(destId + ".")) delete all[k];
     await persist();
   },
+  /** How saved credentials are protected here, for the settings screen. */
+  async protection(): Promise<SecretsProtection> {
+    if (memoryOnly) return { protection: "memory", note: null };
+    if (isDesktop) return native<SecretsProtection>("secrets_status");
+    await loadAll();
+    return { protection: vault.available() ? "device-key" : "file", note: browserNote };
+  },
   /** For tests. */
   useMemory(initial: Record<string, string> = {}) {
     cache = initial;
+    memoryOnly = true;
   },
 };
 

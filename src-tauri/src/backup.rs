@@ -25,32 +25,32 @@ fn secrets_path() -> Res<PathBuf> {
     Ok(dir.join("secrets.json"))
 }
 
+/// What the last load said that the user should know (a key that's gone, for example).
+static SECRETS_NOTE: Mutex<Option<String>> = Mutex::new(None);
+
+/// Saved credentials, decrypted with the master key from the OS keychain (see crates/opl-vault).
 #[tauri::command]
 pub fn secrets_load() -> Res<HashMap<String, String>> {
-    let p = secrets_path()?;
-    match std::fs::read_to_string(&p) {
-        Ok(s) => serde_json::from_str(&s).map_err(err("Reading saved credentials")),
-        Err(_) => Ok(HashMap::new()),
+    let l = opl_vault::load(&secrets_path()?, &opl_vault::OsKeychain)?;
+    if let Ok(mut n) = SECRETS_NOTE.lock() {
+        *n = l.status.note;
     }
+    Ok(l.secrets)
 }
 
 #[tauri::command]
 pub fn secrets_save(secrets: HashMap<String, String>) -> Res<()> {
-    let p = secrets_path()?;
-    let tmp = p.with_extension("tmp");
-    let data = serde_json::to_vec(&secrets).map_err(err("Saving credentials"))?;
-    {
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut f = opts.open(&tmp).map_err(err("Saving credentials"))?;
-        f.write_all(&data).map_err(err("Saving credentials"))?;
+    opl_vault::save(&secrets_path()?, &opl_vault::OsKeychain, &secrets).map(|_| ())
+}
+
+/// How saved credentials are protected on this device, for the settings screen.
+#[tauri::command]
+pub fn secrets_status() -> Res<opl_vault::Status> {
+    let mut st = opl_vault::status(&secrets_path()?, &opl_vault::OsKeychain);
+    if let Some(n) = SECRETS_NOTE.lock().ok().and_then(|n| n.clone()) {
+        st.note = Some(n);
     }
-    std::fs::rename(&tmp, &p).map_err(err("Saving credentials"))
+    Ok(st)
 }
 
 // ------------------------------------------------------------------ folders and shares
