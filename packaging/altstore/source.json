@@ -22,6 +22,16 @@
       },
       "versions": [
         {
+          "version": "0.1.4",
+          "buildVersion": "1004",
+          "date": "2026-12-02",
+          "localizedDescription": "### Fixed\n- Simulation: pings that were still waiting when you switched to simulation mode, or when you pressed Restart after changing the network, were lost, so Play only said \"No more events\". They are now sent again at the start of the new run.\n- The simulation bar wraps onto a second line in narrow windows instead of cutting off the Protocols button.\n- Android: the app uses the real OpenPacketLab icon instead of a placeholder, and background backups, sync and update checks can wake the app.",
+          "downloadURL": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.4/OpenPacketLab-iOS.ipa",
+          "size": 5790092,
+          "minOSVersion": "14.0",
+          "sha256": "7b4213338c206f7350ec53ac17635636fbdf0455e4eca71e7eb4da4692e70a5b"
+        },
+        {
           "version": "0.1.3",
           "buildVersion": "1003",
           "date": "2026-12-01",
