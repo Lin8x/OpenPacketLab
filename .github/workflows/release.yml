@@ -326,7 +326,7 @@ jobs:
           gpg --verify assets/SHA256SUMS.asc assets/SHA256SUMS
           (cd assets && sha256sum -c SHA256SUMS)
           rm -rf "$GNUPGHOME"
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: assets/*
       - name: Create the GitHub release
