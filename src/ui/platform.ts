@@ -114,6 +114,26 @@ export async function exportText(text: string, filename: string, type = "text/pl
   download(text, filename, type);
 }
 
+/** Saves binary data (images): a save dialog on desktop, a download in the browser. Returns false if cancelled. */
+export async function exportBytes(bytes: Uint8Array, filename: string, type: string): Promise<boolean> {
+  if (isTauri) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { writeFile } = await import("@tauri-apps/plugin-fs");
+    const ext = filename.split(".").pop() ?? "";
+    const p = await save({ defaultPath: filename, filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : undefined });
+    if (!p) return false;
+    await writeFile(p, bytes);
+    return true;
+  }
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
 /** Desktop only: a project file the app was launched with, and later "open with" requests. */
 export async function onDesktopOpenFile(handler: (path: string) => void): Promise<() => void> {
   if (!isTauri) return () => {};

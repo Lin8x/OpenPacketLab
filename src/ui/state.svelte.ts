@@ -161,7 +161,9 @@ class AppState {
 
   windows = $state<DeviceWindowState[]>([]);
   toasts = $state<Toast[]>([]);
-  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts" | "import" | "sync">("welcome");
+  sheet = $state<null | "welcome" | "backups" | "prefs" | "about" | "project" | "shortcuts" | "import" | "sync" | "image">("welcome");
+  /** Diagram mode: the canvas drawn as a clean, labelled network diagram. */
+  diagramMode = $state(false);
   importReport = $state<import("../interop/packettracer").ImportReport | null>(null);
   palette = $state(false);
   showLibrary = $state(true);

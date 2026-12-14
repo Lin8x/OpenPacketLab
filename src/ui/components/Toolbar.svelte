@@ -48,6 +48,7 @@
           <button role="menuitem" onclick={() => { menu = false; exportLab(); }}>Export Lab…</button>
           <button role="menuitem" onclick={() => { menu = false; exportAllLabs(); }}>Export All Labs…</button>
           <button role="menuitem" onclick={() => { menu = false; exportConfigs(); }}>Export Device Configs…</button>
+          <button role="menuitem" onclick={() => { menu = false; app.sheet = "image"; }}>Export Image…<kbd>⇧{mod}E</kbd></button>
           <hr />
           <button role="menuitem" onclick={() => { menu = false; app.palette = true; }}>All Commands…<kbd>{mod}K</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "prefs"; }}>Settings…<kbd>{mod},</kbd></button>
@@ -80,6 +81,7 @@
         <Icon name="download" size={14} />{updater.status === "ready" ? "Update ready" : "Update available"}
       </button>
     {/if}
+    <button class="btn plain diagram" class:on={app.diagramMode} aria-pressed={app.diagramMode} onclick={() => (app.diagramMode = !app.diagramMode)} title="Diagram mode (D): a clean, labelled view for documentation and export"><Icon name="layers" size={16} /><span class="tl">Diagram</span></button>
     <button class="btn plain learn" onclick={() => openLesson()} title="Lessons for Network+ and CCNA"><Icon name="graduation" size={17} /><span class="tl">Learn</span></button>
     <div class="segmented mode" role="radiogroup" aria-label="Mode">
       <button class:on={app.mode === "realtime"} role="radio" aria-checked={app.mode === "realtime"} title="Realtime" onclick={() => app.setMode("realtime")}><Icon name="clock" size={15} /><span class="ml">Realtime</span></button>
@@ -202,6 +204,7 @@
   @media (max-width: 900px) {
     .ml,
     .learn,
+    .diagram .tl,
     .cheat {
       display: none;
     }
@@ -238,6 +241,10 @@
     background: var(--accent, #0a84ff);
     color: #fff;
     gap: 5px;
+  }
+  .diagram.on {
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .update.failing {
     background: var(--red);

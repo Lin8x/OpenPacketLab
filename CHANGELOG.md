@@ -6,6 +6,11 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- File > Export Image (⇧⌘E / Ctrl+Shift+E): save the lab as a PNG at 1x, 2x, 3x or 4x, or as an SVG that stays sharp at any zoom and opens in draw.io, Visio, Figma and Inkscape. Choose the clean diagram style or the editor's look, a transparent background, and whether to include interface labels, IP addresses and subnets, notes, and a title and cable legend. With devices selected, it can export only those. PNGs carry their DPI, so a 2x image prints at the size seen on screen.
+- Diagram mode (D, or the Diagram button): the canvas becomes a clean network diagram on white paper, with flat icons, device models, interface names with their addresses, the subnet on each routed link, and the SVIs, subinterfaces and loopbacks under each device. Animations and link lights are hidden, and editing still works. Its bar toggles labels and notes, lines every device up on the grid, and opens Export Image.
+- Align All Devices to the Grid in the command palette.
+
 ## [0.1.5] - 2026-12-02
 
 ### Added

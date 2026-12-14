@@ -10,6 +10,7 @@
   import AboutUpdates from "./AboutUpdates.svelte";
   import WelcomeUpdate from "./WelcomeUpdate.svelte";
   import SyncSettings from "./SyncSettings.svelte";
+  import ImageExport from "./ImageExport.svelte";
   import { sync } from "../../sync/client.svelte";
   import { isMobileApp, isIOS } from "../mobile";
   import { openLesson } from "../../learn/store.svelte";
@@ -99,6 +100,8 @@
     ["Pan canvas", "Space + drag, or scroll"],
     ["Zoom", `${mod}scroll, ${mod}+ / ${mod}-`],
     ["Zoom to fit", `${mod}0`],
+    ["Diagram mode", "D"],
+    ["Export image", `⇧${mod}E`],
     ["Cancel", "Esc"],
     ["Terminal: help / complete", "? / Tab"],
     ["Terminal: abort / end", "Ctrl+C / Ctrl+Z"],
@@ -267,6 +270,8 @@
           {#each shortcuts as [a, k]}<div class="row"><span class="label">{a}</span><kbd>{k}</kbd></div>{/each}
         </div>
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
+      {:else if app.sheet === "image"}
+        <ImageExport />
       {:else if app.sheet === "about"}
         <AboutUpdates />
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Close</button></div>

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { app, LIBRARY } from "../state.svelte";
-  import { prefs } from "../prefs.svelte";
-  import { importBytes } from "../actions";
+  import { prefs, savePrefs } from "../prefs.svelte";
+  import { importBytes, snapAllToGrid } from "../actions";
+  import { diagramBody, diagramModel, PAPER, DEFAULT_OPTIONS } from "../diagram";
   import type { Device, Link, Port } from "../../engine/network";
   import DeviceGlyph from "./DeviceGlyph.svelte";
   import Icon from "./Icon.svelte";
@@ -17,6 +18,23 @@
   const devices = $derived((app.tick, [...app.net.devices.values()]));
   const links = $derived((app.tick, [...app.net.links.values()]));
   const now = $derived((app.tick, performance.now()));
+
+  // Diagram mode draws the same picture File > Export Image produces; the
+  // elements below then only provide hit areas and selection.
+  const diagram = $derived(
+    app.diagramMode
+      ? (app.tick,
+        diagramBody(diagramModel(app.net, [], app.name), {
+          ...DEFAULT_OPTIONS,
+          palette: PAPER,
+          notes: false,
+          legend: false,
+          background: null,
+          portLabels: prefs.diagram.portLabels,
+          addresses: prefs.diagram.addresses,
+        }))
+      : "",
+  );
 
   const PROTO_COLOR: Record<string, string> = {
     ARP: "#ffcc00",
@@ -367,7 +385,7 @@
   }}
 />
 
-<div class="wrap" bind:clientWidth={w} bind:clientHeight={h} ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="application" aria-label="Topology canvas">
+<div class="wrap" class:diagram={app.diagramMode} bind:clientWidth={w} bind:clientHeight={h} ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="application" aria-label="Topology canvas">
   <svg bind:this={svg} width={w} height={h} style:cursor onpointerdown={onPointerDown} onpointermove={onPointerMove} onpointerup={onPointerUp} onwheel={onWheel} role="presentation">
     {#if prefs.showGrid}
       <defs>
@@ -378,7 +396,7 @@
       <rect width="100%" height="100%" fill="url(#grid)" />
     {/if}
     <g transform="translate({app.view.x} {app.view.y}) scale({app.view.zoom})">
-      {#each app.notes as n (n.id)}
+      {#each app.diagramMode && !prefs.diagram.notes ? [] : app.notes as n (n.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <g
           class="note"
@@ -407,6 +425,8 @@
         </g>
       {/each}
 
+      {#if app.diagramMode}{@html diagram}{/if}
+
       {#each links as l (l.id)}
         {@const g = ends(l)}
         {@const st = cableStyle(l)}
@@ -414,12 +434,12 @@
         <g class="link" onpointerdown={(e) => onLinkDown(e, l)} role="presentation">
           <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="transparent" stroke-width="14" />
           {#if sel}<line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="var(--accent)" stroke-width={st.width + 5} stroke-opacity="0.35" stroke-linecap="round" />{/if}
-          <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={st.color} stroke-width={st.width} stroke-dasharray={st.dash} stroke-opacity="0.75" stroke-linecap="round" />
-          {#if prefs.showLinkLights && g.len > 70}
+          {#if !app.diagramMode}<line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={st.color} stroke-width={st.width} stroke-dasharray={st.dash} stroke-opacity="0.75" stroke-linecap="round" />{/if}
+          {#if prefs.showLinkLights && g.len > 70 && !app.diagramMode}
             <circle cx={g.x1 + g.ux * 34} cy={g.y1 + g.uy * 34} r="4.2" fill={LIGHT[l.a.light]} stroke="var(--canvas)" stroke-width="1.5" />
             <circle cx={g.x2 - g.ux * 34} cy={g.y2 - g.uy * 34} r="4.2" fill={LIGHT[l.b.light]} stroke="var(--canvas)" stroke-width="1.5" />
           {/if}
-          {#if prefs.showPortLabels && g.len > 120}
+          {#if prefs.showPortLabels && g.len > 120 && !app.diagramMode}
             <text class="plabel" x={g.x1 + g.ux * 52 + (g.uy > 0 ? 6 : -6) * Math.abs(g.ux)} y={g.y1 + g.uy * 52 + 3} text-anchor="middle">{l.a.short}</text>
             <text class="plabel" x={g.x2 - g.ux * 52 + (g.uy > 0 ? 6 : -6) * Math.abs(g.ux)} y={g.y2 - g.uy * 52 + 3} text-anchor="middle">{l.b.short}</text>
           {/if}
@@ -433,17 +453,21 @@
       {#each devices as d (d.id)}
         {@const sel = app.selection.has(d.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <g class="device" transform="translate({d.x} {d.y})" onpointerdown={(e) => onDevicePointerDown(e, d)}>
+        <g class="device" transform="translate({(app.tick, d.x)} {d.y})" onpointerdown={(e) => onDevicePointerDown(e, d)}>
           {#if sel}<rect x="-34" y="-34" width="68" height="68" rx="16" class="selring" />{/if}
           {#if app.pendingConnect?.device === d.id || app.pendingPdu === d.id}<rect x="-34" y="-34" width="68" height="68" rx="16" class="pendring" />{/if}
-          <DeviceGlyph kind={d.kind} size={50} x={-25} y={-28} dim={!d.powered} />
-          <text class="dlabel" y="40" text-anchor="middle">{d.hostname}</text>
-          {#if ipLabel(d) && app.view.zoom > 0.7}<text class="dsub" y="53" text-anchor="middle">{ipLabel(d)}</text>{/if}
-          {#if !d.powered}<g transform="translate(18 -30)"><circle r="8" fill="var(--red)" /><path d="M0 -4v3.5M-2.8 -2.2a4 4 0 1 0 5.6 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" /></g>{/if}
+          {#if app.diagramMode}
+            <rect x="-30" y="-32" width="60" height="62" fill="transparent" />
+          {:else}
+            <DeviceGlyph kind={d.kind} size={50} x={-25} y={-28} dim={!d.powered} />
+            <text class="dlabel" y="40" text-anchor="middle">{d.hostname}</text>
+            {#if ipLabel(d) && app.view.zoom > 0.7}<text class="dsub" y="53" text-anchor="middle">{ipLabel(d)}</text>{/if}
+          {/if}
+          {#if !d.powered && !app.diagramMode}<g transform="translate(18 -30)"><circle r="8" fill="var(--red)" /><path d="M0 -4v3.5M-2.8 -2.2a4 4 0 1 0 5.6 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" /></g>{/if}
         </g>
       {/each}
 
-      {#each envelopes() as env (env.id)}
+      {#each app.diagramMode ? [] : envelopes() as env (env.id)}
         <g transform="translate({env.x - 11} {env.y - 8})" class="env">
           <rect width="22" height="16" rx="3" fill={env.color} stroke="rgba(0,0,0,.25)" stroke-width="0.6" />
           <path d="M1.5 2l9.5 7 9.5-7" stroke="rgba(255,255,255,.9)" stroke-width="1.4" fill="none" />
@@ -480,6 +504,19 @@
           </button>
         {/each}
       </div>
+    </div>
+  {/if}
+
+  {#if app.diagramMode}
+    <div class="diagbar" role="toolbar" aria-label="Diagram mode">
+      <span class="dtitle">Diagram</span>
+      <label><input type="checkbox" bind:checked={prefs.diagram.portLabels} onchange={savePrefs} />Interfaces</label>
+      <label><input type="checkbox" bind:checked={prefs.diagram.addresses} onchange={savePrefs} />Addresses</label>
+      <label><input type="checkbox" bind:checked={prefs.diagram.notes} onchange={savePrefs} />Notes</label>
+      <span class="sep"></span>
+      <button class="btn plain" onclick={snapAllToGrid} title="Line every device up on the grid">Align to grid</button>
+      <button class="btn plain" onclick={() => (app.sheet = "image")}><Icon name="upload" size={14} />Export Image…</button>
+      <button class="btn plain icon" aria-label="Leave diagram mode" title="Leave diagram mode (D)" onclick={() => (app.diagramMode = false)}><Icon name="close" size={14} /></button>
     </div>
   {/if}
 
@@ -637,6 +674,55 @@
   }
   .pm {
     font-size: 11px;
+  }
+  /* Diagram mode: white paper whatever the theme. */
+  .wrap.diagram {
+    --canvas: #ffffff;
+    --grid: rgba(60, 60, 67, 0.14);
+    --label: #1d1d1f;
+    --secondary: #5b5f67;
+    --elevated: #ffffff;
+    --surface: rgba(255, 255, 255, 0.9);
+    --separator: rgba(60, 60, 67, 0.2);
+    --fill: rgba(120, 120, 128, 0.12);
+    color: #1d1d1f;
+    color-scheme: light;
+  }
+  .diagbar {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 4px 12px;
+    background: var(--elevated);
+    color: var(--label);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+    font-size: 12px;
+    white-space: nowrap;
+    max-width: calc(100% - 24px);
+    overflow-x: auto;
+    z-index: 4;
+  }
+  .diagbar .dtitle {
+    font-weight: 600;
+  }
+  .diagbar label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .diagbar .sep {
+    width: 0.5px;
+    align-self: stretch;
+    background: var(--separator);
+  }
+  .diagbar .btn {
+    font-size: 12px;
+    gap: 4px;
   }
   .zoombar {
     position: absolute;

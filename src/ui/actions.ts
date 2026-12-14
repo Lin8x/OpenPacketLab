@@ -273,6 +273,20 @@ export function zoomToFit(width = window.innerWidth - 560, height = window.inner
   app.view = { zoom: z, x: -minX * z + (width - (maxX - minX) * z) / 2, y: -minY * z + (height - (maxY - minY) * z) / 2 };
 }
 
+/** Lines every device up on the 20 px grid, for tidy diagrams. Undoable. */
+export function snapAllToGrid() {
+  const ds = [...app.net.devices.values()];
+  if (!ds.length) return;
+  app.checkpoint();
+  for (const d of ds) {
+    d.x = Math.round(d.x / 20) * 20;
+    d.y = Math.round(d.y / 20) * 20;
+  }
+  app.markDirty(true);
+  app.bump();
+  app.toast("Aligned every device to the grid.");
+}
+
 export function actions(): Action[] {
   return [
     { id: "new", title: "New Lab", group: "File", shortcut: "N", icon: "doc", run: newProject },
@@ -287,6 +301,7 @@ export function actions(): Action[] {
     { id: "import", title: "Import… (labs, bundles, Packet Tracer .pkt/.pka)", group: "File", icon: "download", run: importFile },
     { id: "export-lab", title: "Export Lab…", group: "File", icon: "upload", run: exportLab },
     { id: "export-all", title: "Export All Labs…", group: "File", icon: "upload", run: exportAllLabs },
+    { id: "export-image", title: "Export Image… (PNG up to 4x, SVG)", group: "File", shortcut: "⇧E", icon: "upload", run: () => void (app.sheet = "image") },
     { id: "export-configs", title: "Export All Device Configurations", group: "File", icon: "download", run: exportConfigs },
     { id: "project", title: "Project Info…", group: "File", icon: "info", run: () => void (app.sheet = "project") },
     { id: "welcome", title: "Show Welcome & Sample Labs", group: "File", icon: "sparkle", run: () => void (app.sheet = "welcome") },
@@ -311,6 +326,8 @@ export function actions(): Action[] {
     { id: "zoomin", title: "Zoom In", group: "View", shortcut: "+", icon: "zoomIn", run: () => zoom(1.2) },
     { id: "zoomout", title: "Zoom Out", group: "View", shortcut: "-", icon: "zoomOut", run: () => zoom(1 / 1.2) },
     { id: "fit", title: "Zoom to Fit", group: "View", shortcut: "0", icon: "fit", run: () => zoomToFit() },
+    { id: "diagram", title: "Diagram Mode (clean, labelled view)", group: "View", shortcut: "D", icon: "layers", run: () => void (app.diagramMode = !app.diagramMode) },
+    { id: "snap-all", title: "Align All Devices to the Grid", group: "View", icon: "fit", run: snapAllToGrid },
     { id: "library", title: "Toggle Device Library", group: "View", icon: "sidebar", run: () => void (app.showLibrary = !app.showLibrary) },
     { id: "inspector", title: "Toggle Inspector", group: "View", icon: "inspector", run: () => void (app.showInspector = !app.showInspector) },
     { id: "prefs", title: "Settings…", group: "App", shortcut: ",", icon: "gear", run: () => void (app.sheet = "prefs") },
