@@ -26,6 +26,7 @@
   import Learn from "./components/learn/Learn.svelte";
   import { learn, openLesson } from "../learn/store.svelte";
   import LabGuide from "./components/LabGuide.svelte";
+  import { designReport } from "../design/store.svelte";
 
   // Learn section <-> command cheatsheet links.
   crossLinks.openCheatsheet = (id) => openCheatsheet(id);
@@ -155,6 +156,7 @@
   function onKey(e: KeyboardEvent) {
     // The Learn view handles its own keys (Esc closes it); keep editor shortcuts away from the canvas behind it.
     if (learn.open) return;
+    if (designReport.open) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable], .terminal");
     const mod = e.metaKey || e.ctrlKey;
@@ -241,6 +243,7 @@
   <Sheets />
   {#if cheatsheet.open}{#await import("./components/Cheatsheet.svelte") then m}<m.default />{/await}{/if}
   {#if app.palette}<Palette />{/if}
+  {#if designReport.open}{#await import("./components/DesignReport.svelte") then m}<m.default />{/await}{/if}
   <Learn />
   <Toasts />
 </div>
