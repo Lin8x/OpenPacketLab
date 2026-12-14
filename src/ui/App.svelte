@@ -216,6 +216,7 @@
     } else if (e.key === "v") app.tool = "select";
     else if (e.key === "c") app.tool = "connect";
     else if (e.key === "n") app.tool = "note";
+    else if (e.key === "a") app.tool = "area";
     else if (e.key === "p") app.tool = "pdu";
     else if (e.key === "d") app.diagramMode = !app.diagramMode;
     else if (e.key === "Enter" && app.selection.size === 1) app.openWindow([...app.selection][0]);

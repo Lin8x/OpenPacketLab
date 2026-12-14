@@ -12,6 +12,7 @@
     { id: "addresses", label: "Interfaces" },
     { id: "vlans", label: "VLANs" },
     { id: "inventory", label: "Inventory" },
+    { id: "areas", label: "Areas" },
     { id: "cables", label: "Cables" },
   ];
 
@@ -61,7 +62,7 @@
     closeDesignReport();
   }
 
-  const deviceCols: Partial<Record<SectionId, number[]>> = { inventory: [0], addresses: [0], cables: [1, 3] };
+  const deviceCols: Partial<Record<SectionId, number[]>> = { inventory: [0], addresses: [0], cables: [1, 3], areas: [] };
 
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
@@ -104,7 +105,7 @@
           <button class="card" onclick={() => (tab = "subnets")}><b>{report.summary.subnets}</b><span>Subnets</span></button>
           <button class="card" onclick={() => (tab = "vlans")}><b>{report.summary.vlans}</b><span>VLANs</span></button>
           <button class="card" onclick={() => (tab = "cables")}><b>{report.summary.links}</b><span>Cables</span></button>
-          <div class="card"><b>{report.summary.areas}</b><span>Areas</span></div>
+          <button class="card" onclick={() => (tab = "areas")}><b>{report.summary.areas}</b><span>Areas</span></button>
         </div>
 
         <h3>Design checks</h3>
@@ -121,7 +122,7 @@
 
         <h3>Sites and zones</h3>
         <p class="muted small">
-          Draw an area with the note tool and give it a name, such as “HQ”, “DMZ” or “Rack A”. Devices inside it are listed under that area in the inventory and cable schedule.
+          Group devices with the Area tool (A) in the toolbar: draw a site, building, room, rack, security zone, VLAN or cloud around them and name it, such as “HQ”, “DMZ” or “Rack A”. Devices inside an area are listed under it in the inventory and cable schedule, and moving an area moves everything in it.
         </p>
       {:else if table}
         {#if table.rows.length}

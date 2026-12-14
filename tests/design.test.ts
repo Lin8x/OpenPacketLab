@@ -68,4 +68,21 @@ describe("design report", () => {
     expect(areaAt(notes, 500, 500)).toBe("Site");
     expect(areaAt(notes, 2000, 0)).toBe("");
   });
+
+  it("lists areas with their parent and members, and flags unfiltered zone edges", () => {
+    const { lab, pc1 } = office();
+    const notes: NoteRecord[] = [
+      { id: "s", x: 0, y: 0, w: 1000, h: 1000, text: "HQ", color: "", shape: "area", area: "site" },
+      { id: "z", x: 50, y: 50, w: 100, h: 100, text: "Secure", color: "", shape: "area", area: "zone" },
+    ];
+    pc1.x = 100;
+    pc1.y = 100;
+    const r = buildDesignReport(lab.net, notes);
+    const zone = r.areas.find((a) => a.name === "Secure")!;
+    expect(zone.kind).toBe("Security zone");
+    expect(zone.parent).toBe("HQ");
+    expect(zone.devices).toEqual(["PC1"]);
+    expect(r.checks.some((c) => c.text.includes("PC1 links security zone “Secure”"))).toBe(true);
+    expect(reportMarkdown(r, "x")).toContain("## Sites and zones");
+  });
 });

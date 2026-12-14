@@ -6,6 +6,7 @@
   import type { Device, Link, Port } from "../../engine/network";
   import DeviceGlyph from "./DeviceGlyph.svelte";
   import Icon from "./Icon.svelte";
+  import { AREA_KINDS, areaKind, contains, isArea, nestedNotes, nextAreaName, type AreaKind } from "../../design/areas";
 
   let svg: SVGSVGElement;
   let w = $state(800);
@@ -14,6 +15,12 @@
   let marquee = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   let portPicker = $state<{ device: string; x: number; y: number } | null>(null);
   let editingNote = $state<string | null>(null);
+  // Areas (sites, racks, zones…): see design/areas.ts.
+  let newAreaKind = $state<AreaKind>("site");
+  let draftArea = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  let selectedArea = $state<string | null>(null);
+  let editingArea = $state<string | null>(null);
+  const areas = $derived(app.notes.filter(isArea));
 
   const devices = $derived((app.tick, [...app.net.devices.values()]));
   const links = $derived((app.tick, [...app.net.links.values()]));
@@ -71,11 +78,15 @@
     | { kind: "move"; ids: string[]; lx: number; ly: number; moved: boolean }
     | { kind: "marquee"; x0: number; y0: number; add: boolean }
     | { kind: "note"; id: string; lx: number; ly: number }
+    | { kind: "newArea" }
+    | { kind: "area"; id: string; ids: string[]; notes: string[]; lx: number; ly: number; moved: boolean }
+    | { kind: "resize"; id: string; moved: boolean }
     | null = null;
   let spaceDown = false;
 
   function onPointerDown(e: PointerEvent) {
     portPicker = null;
+    selectedArea = null;
     const p = toWorld(e.clientX, e.clientY);
     if (e.button === 1 || (e.button === 0 && spaceDown)) {
       drag = { kind: "pan", sx: e.clientX, sy: e.clientY, vx: app.view.x, vy: app.view.y };
@@ -95,6 +106,12 @@
       editingNote = id;
       app.tool = "select";
       app.markDirty(true);
+      return;
+    }
+    if (app.tool === "area") {
+      drag = { kind: "newArea" };
+      draftArea = { x0: snap(p.x), y0: snap(p.y), x1: snap(p.x), y1: snap(p.y) };
+      svg.setPointerCapture(e.pointerId);
       return;
     }
     app.selectedLink = null;
@@ -127,6 +144,32 @@
       drag.ly = p.y;
     } else if (drag.kind === "marquee") {
       marquee = { x0: drag.x0, y0: drag.y0, x1: p.x, y1: p.y };
+    } else if (drag.kind === "newArea" && draftArea) {
+      draftArea = { ...draftArea, x1: snap(p.x), y1: snap(p.y) };
+    } else if (drag.kind === "area") {
+      const dx = p.x - drag.lx;
+      const dy = p.y - drag.ly;
+      if (!drag.moved && Math.hypot(dx, dy) < 2) return;
+      if (!drag.moved) app.checkpoint();
+      drag.moved = true;
+      const ids = new Set([drag.id, ...drag.notes]);
+      for (const n of app.notes)
+        if (ids.has(n.id)) {
+          n.x += dx;
+          n.y += dy;
+        }
+      app.moveDevices(drag.ids, dx, dy);
+      drag.lx = p.x;
+      drag.ly = p.y;
+    } else if (drag.kind === "resize") {
+      const a = app.notes.find((x) => x.id === (drag as { id: string }).id);
+      if (a) {
+        if (!drag.moved) app.checkpoint();
+        drag.moved = true;
+        a.w = Math.max(80, snap(p.x) - a.x);
+        a.h = Math.max(60, snap(p.y) - a.y);
+        app.markDirty(true);
+      }
     } else if (drag.kind === "note") {
       const n = app.notes.find((x) => x.id === (drag as { id: string }).id);
       if (n) {
@@ -140,6 +183,38 @@
   }
 
   function onPointerUp() {
+    if (drag?.kind === "newArea" && draftArea) {
+      const x = Math.min(draftArea.x0, draftArea.x1);
+      const y = Math.min(draftArea.y0, draftArea.y1);
+      const w = Math.abs(draftArea.x1 - draftArea.x0);
+      const h = Math.abs(draftArea.y1 - draftArea.y0);
+      if (w >= 40 && h >= 30) {
+        app.checkpoint();
+        const id = `a${Math.random().toString(36).slice(2, 8)}`;
+        app.notes.unshift({ id, x, y, w, h, text: nextAreaName(newAreaKind, app.notes), color: "", shape: "area", area: newAreaKind });
+        selectedArea = id;
+        editingArea = id;
+        app.tool = "select";
+        app.markDirty(true);
+      }
+      draftArea = null;
+    }
+    if (drag?.kind === "area" && drag.moved && prefs.snapToGrid) {
+      for (const id of drag.ids) {
+        const d = app.device(id);
+        if (d) {
+          d.x = snap(d.x);
+          d.y = snap(d.y);
+        }
+      }
+      for (const n of app.notes)
+        if (n.id === drag.id || drag.notes.includes(n.id)) {
+          n.x = snap(n.x);
+          n.y = snap(n.y);
+        }
+      app.bump();
+    }
+    if ((drag?.kind === "area" || drag?.kind === "resize") && drag.moved) app.markDirty(true);
     if (drag?.kind === "move" && drag.moved && prefs.snapToGrid) {
       for (const id of drag.ids) {
         const d = app.device(id);
@@ -256,6 +331,44 @@
     app.pendingConnect = null;
   }
 
+  function onAreaDown(e: PointerEvent, a: (typeof areas)[number]) {
+    e.stopPropagation();
+    portPicker = null;
+    if (e.button !== 0) return;
+    if (spaceDown) return onPointerDown(e);
+    if (app.tool === "delete") {
+      app.checkpoint();
+      app.notes = app.notes.filter((x) => x.id !== a.id);
+      app.markDirty(true);
+      return;
+    }
+    selectedArea = a.id;
+    app.selection = new Set();
+    app.selectedLink = null;
+    const p = toWorld(e.clientX, e.clientY);
+    // The area carries the devices, notes and smaller areas inside it.
+    const ids = devices.filter((d) => contains(a, d.x, d.y)).map((d) => d.id);
+    drag = { kind: "area", id: a.id, ids, notes: nestedNotes(a, app.notes).map((n) => n.id), lx: p.x, ly: p.y, moved: false };
+    svg.setPointerCapture(e.pointerId);
+  }
+
+  function onResizeDown(e: PointerEvent, id: string) {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    drag = { kind: "resize", id, moved: false };
+    svg.setPointerCapture(e.pointerId);
+  }
+
+  function removeArea(id: string) {
+    app.checkpoint();
+    app.notes = app.notes.filter((x) => x.id !== id);
+    if (selectedArea === id) selectedArea = null;
+    editingArea = null;
+    app.markDirty(true);
+  }
+
+  const tabWidth = (a: (typeof areas)[number]) => 26 + (AREA_KINDS[areaKind(a)].label.length + a.text.length) * 6.6;
+
   function onLinkDown(e: PointerEvent, l: Link) {
     e.stopPropagation();
     if (app.tool === "delete") return app.removeLink(l.id);
@@ -367,7 +480,7 @@
 
   const picker = $derived(portPicker ? app.device(portPicker.device) : undefined);
   const pendingDev = $derived(app.pendingConnect ? app.device(app.pendingConnect.device) : app.pendingPdu ? app.device(app.pendingPdu) : undefined);
-  const cursor = $derived(app.placing ? "copy" : app.tool === "connect" || app.tool === "pdu" ? "crosshair" : app.tool === "delete" ? "not-allowed" : app.tool === "note" ? "text" : "default");
+  const cursor = $derived(app.placing ? "copy" : app.tool === "connect" || app.tool === "pdu" ? "crosshair" : app.tool === "delete" ? "not-allowed" : app.tool === "note" ? "text" : app.tool === "area" ? "crosshair" : "default");
 
   function ipLabel(d: Device): string {
     const any = d as unknown as { active?: { ip: string }; stack?: { interfaces(): { ip?: string; isUp(): boolean }[] } };
@@ -378,7 +491,9 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === " " && !(e.target as HTMLElement).closest("input,textarea,.terminal")) spaceDown = true;
+    const typing = (e.target as HTMLElement).closest("input,textarea,select,.terminal");
+    if (e.key === " " && !typing) spaceDown = true;
+    if (!typing && selectedArea && (e.key === "Delete" || e.key === "Backspace")) removeArea(selectedArea);
   }}
   onkeyup={(e) => {
     if (e.key === " ") spaceDown = false;
@@ -396,7 +511,47 @@
       <rect width="100%" height="100%" fill="url(#grid)" />
     {/if}
     <g transform="translate({app.view.x} {app.view.y}) scale({app.view.zoom})">
-      {#each app.diagramMode && !prefs.diagram.notes ? [] : app.notes as n (n.id)}
+      {#each areas as a (a.id)}
+        {@const k = AREA_KINDS[areaKind(a)]}
+        {@const sel = selectedArea === a.id}
+        <g class="area" class:sel>
+          <rect x={a.x} y={a.y} width={a.w} height={a.h} rx="16" fill={k.color} fill-opacity="0.06" stroke={k.color} stroke-opacity={sel ? 0.9 : 0.5} stroke-width={sel ? 2 : 1.5} stroke-dasharray={k.dashed ? "8 6" : undefined} pointer-events="none" />
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <rect class="edge" x={a.x} y={a.y} width={a.w} height={a.h} rx="16" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke" onpointerdown={(e) => onAreaDown(e, a)} ondblclick={() => (editingArea = a.id)} />
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <g class="tab" transform="translate({a.x + 14} {a.y - 12})" onpointerdown={(e) => onAreaDown(e, a)} ondblclick={() => (editingArea = a.id)}>
+            <rect width={tabWidth(a)} height="24" rx="12" fill={k.color} />
+            <text x="12" y="16"><tspan class="kind">{k.label.toUpperCase()}</tspan><tspan dx="6">{a.text}</tspan></text>
+          </g>
+          {#if sel}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <rect class="grip" x={a.x + a.w! - 7} y={a.y + a.h! - 7} width="14" height="14" rx="3" fill="var(--elevated)" stroke={k.color} stroke-width="1.5" onpointerdown={(e) => onResizeDown(e, a.id)} />
+          {/if}
+          {#if editingArea === a.id}
+            <foreignObject x={a.x + 14} y={a.y + 18} width="250" height="150">
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <form class="areaedit" onpointerdown={(e) => e.stopPropagation()} onsubmit={(e) => { e.preventDefault(); editingArea = null; app.markDirty(true); }}>
+                <!-- svelte-ignore a11y_autofocus -->
+                <input aria-label="Area name" bind:value={a.text} autofocus onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} />
+                <select aria-label="Area type" bind:value={a.area} onchange={() => app.markDirty(true)}>
+                  {#each Object.entries(AREA_KINDS) as [id, v]}<option value={id}>{v.label}</option>{/each}
+                </select>
+                <p>{k.hint}</p>
+                <div class="row">
+                  <button type="button" class="btn plain" onclick={() => removeArea(a.id)}>Delete</button>
+                  <button type="submit" class="btn primary">Done</button>
+                </div>
+              </form>
+            </foreignObject>
+          {/if}
+        </g>
+      {/each}
+      {#if draftArea}
+        {@const k = AREA_KINDS[newAreaKind]}
+        <rect x={Math.min(draftArea.x0, draftArea.x1)} y={Math.min(draftArea.y0, draftArea.y1)} width={Math.abs(draftArea.x1 - draftArea.x0)} height={Math.abs(draftArea.y1 - draftArea.y0)} rx="16" fill={k.color} fill-opacity="0.08" stroke={k.color} stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none" />
+      {/if}
+
+      {#each app.diagramMode && !prefs.diagram.notes ? [] : app.notes.filter((n) => n.shape !== "area") as n (n.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <g
           class="note"
@@ -479,6 +634,14 @@
       {/if}
     </g>
   </svg>
+  {#if app.tool === "area"}
+    <div class="areapick" role="toolbar" aria-label="Area type">
+      <span class="muted">Drag to draw a</span>
+      {#each Object.entries(AREA_KINDS) as [id, v]}
+        <button class:on={newAreaKind === id} title={v.hint} onclick={() => (newAreaKind = id as AreaKind)}><i style:background={v.color}></i>{v.label}</button>
+      {/each}
+    </div>
+  {/if}
 
   {#if !devices.length && !app.sheet}
     <div class="empty">
@@ -591,6 +754,80 @@
   .env {
     pointer-events: none;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  }
+  .area .tab {
+    cursor: move;
+  }
+  .area .edge {
+    cursor: move;
+  }
+  .area .grip {
+    cursor: nwse-resize;
+  }
+  .area text {
+    font: 600 12px var(--font);
+    fill: #fff;
+    user-select: none;
+  }
+  .area .kind {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    fill-opacity: 0.8;
+  }
+  .areaedit {
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font: 12px var(--font);
+    color: var(--label);
+  }
+  .areaedit p {
+    margin: 0;
+    color: var(--secondary);
+    font-size: 11px;
+  }
+  .areaedit .row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .areapick {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: min(560px, calc(100% - 360px));
+    min-width: 220px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+  }
+  .areapick button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .areapick button.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .areapick i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
   }
   .notetext {
     width: 100%;

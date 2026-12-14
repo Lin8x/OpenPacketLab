@@ -8,6 +8,7 @@ import { Router } from "../engine/devices/router";
 import { Switch, Hub } from "../engine/devices/switch";
 import { broadcastOf, intToIp, ipToInt, isValidIp, isValidMask, maskToPrefix, networkOf } from "../engine/addr";
 import type { NoteRecord } from "../engine/project";
+import { AREA_KINDS, areaKind, contains, isArea } from "./areas";
 
 export interface InventoryRow {
   device: string;
@@ -54,6 +55,13 @@ export interface VlanRow {
   subnet: string;
 }
 
+export interface AreaRow {
+  name: string;
+  kind: string;
+  parent: string;
+  devices: string[];
+}
+
 export interface CableRow {
   a: string;
   aPort: string;
@@ -76,6 +84,7 @@ export interface DesignReport {
   subnets: SubnetRow[];
   vlans: VlanRow[];
   cables: CableRow[];
+  areas: AreaRow[];
   checks: DesignCheck[];
   summary: { devices: number; links: number; subnets: number; vlans: number; areas: number };
 }
@@ -291,6 +300,29 @@ export function buildDesignReport(net: Network, notes: NoteRecord[] = []): Desig
   const unplugged = devices.filter((d) => d.ports.some((p) => p.media !== "console") && !d.ports.some((p) => p.link));
   if (unplugged.length) checks.push({ level: "warning", text: `Not cabled to anything: ${unplugged.map((d) => d.hostname).join(", ")}.` });
 
+  // Areas -------------------------------------------------------------------
+  const areaNotes = notes.filter(isArea);
+  const areas: AreaRow[] = areaNotes.map((a) => {
+    const parents = areaNotes.filter((b) => b !== a && contains(b, a.x, a.y) && contains(b, a.x + a.w!, a.y + a.h!) && b.w! * b.h! > a.w! * a.h!);
+    parents.sort((x, y) => x.w! * x.h! - y.w! * y.h!);
+    return {
+      name: a.text.split("\n")[0].trim(),
+      kind: AREA_KINDS[areaKind(a)].label,
+      parent: parents[0]?.text.split("\n")[0].trim() ?? "",
+      devices: devices.filter((d) => areaAt(notes, d.x, d.y) === a.text.split("\n")[0].trim()).map((d) => d.hostname),
+    };
+  });
+  for (const z of areaNotes.filter((a) => areaKind(a) === "zone")) {
+    const inside = devices.filter((d) => contains(z, d.x, d.y));
+    for (const l of net.links.values()) {
+      const ai = inside.includes(l.a.device);
+      const bi = inside.includes(l.b.device);
+      if (ai === bi) continue;
+      const edge = ai ? l.a.device : l.b.device;
+      if (edge instanceof Host || edge instanceof Switch && !edge.cfg.ipRouting) checks.push({ level: "warning", text: `${edge.hostname} links security zone “${z.text}” to the outside without a router or firewall in between, so nothing filters that traffic.` });
+    }
+  }
+
   const order: Record<CheckLevel, number> = { error: 0, warning: 1, info: 2 };
   checks.sort((a, b) => order[a.level] - order[b.level]);
 
@@ -300,8 +332,9 @@ export function buildDesignReport(net: Network, notes: NoteRecord[] = []): Desig
     subnets,
     vlans,
     cables,
+    areas,
     checks,
-    summary: { devices: devices.length, links: net.links.size, subnets: subnets.length, vlans: vlans.length, areas: notes.filter((n) => n.shape === "area").length },
+    summary: { devices: devices.length, links: net.links.size, subnets: subnets.length, vlans: vlans.length, areas: areaNotes.length },
   };
 }
 
@@ -332,6 +365,11 @@ export const SECTIONS = {
     title: "VLANs",
     head: ["VLAN", "Name", "Switches", "Access ports", "Trunks", "Gateway", "Subnet"],
     rows: r.vlans.map((v) => [v.id, v.name, v.switches.join(", "), v.accessPorts, v.trunks, v.svi, v.subnet]),
+  }),
+  areas: (r: DesignReport) => ({
+    title: "Sites and zones",
+    head: ["Area", "Type", "Inside", "Devices"],
+    rows: r.areas.map((a) => [a.name, a.kind, a.parent, a.devices.join(", ")]),
   }),
   cables: (r: DesignReport) => ({
     title: "Cable schedule",

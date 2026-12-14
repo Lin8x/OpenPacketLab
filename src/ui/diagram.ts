@@ -7,6 +7,7 @@ import { CABLE_LABEL, type CableType, type Device, type DeviceKind, type Network
 import type { NoteRecord } from "../engine/project";
 import { shortIfName } from "../engine/devices/router";
 import { GLYPH, KIND_COLOR } from "./glyphs";
+import { AREA_KINDS, areaKind } from "../design/areas";
 
 // ------------------------------------------------------------------ model
 
@@ -269,7 +270,7 @@ export interface Box {
   h: number;
 }
 
-/** Content bounds in world coordinates (devices, labels and notes). */
+/** Content bounds in world coordinates (devices, labels, areas and notes). */
 export function diagramBounds(model: DiagramModel, o: DiagramOptions = DEFAULT_OPTIONS): Box | null {
   let x0 = Infinity,
     y0 = Infinity,
@@ -286,7 +287,10 @@ export function diagramBounds(model: DiagramModel, o: DiagramOptions = DEFAULT_O
     const w = Math.max(56, ...lines.map((l) => textWidth(l.text, l.cls === "name" ? 12 : 10.5) + 8));
     add(d.x - w / 2, d.y - 32, d.x + w / 2, d.y + 34 + lines.length * 13);
   }
-  if (o.notes) for (const nt of model.notes) add(nt.x, nt.y, nt.x + (nt.w ?? 220), nt.y + (nt.h ?? 110));
+  for (const nt of model.notes) {
+    if (nt.shape === "area") add(nt.x, nt.y - 14, nt.x + (nt.w ?? 0), nt.y + (nt.h ?? 0));
+    else if (o.notes) add(nt.x, nt.y, nt.x + (nt.w ?? 220), nt.y + (nt.h ?? 110));
+  }
   return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
@@ -312,16 +316,25 @@ export function diagramBody(model: DiagramModel, o: DiagramOptions = DEFAULT_OPT
   const out: string[] = [defs(model, o)];
   const halo = (w: number) => `paint-order="stroke" stroke="${p.halo}" stroke-width="${w}" stroke-linejoin="round"`;
 
-  // Notes go underneath everything; areas under notes.
+  // Areas (sites, racks, zones…) go underneath everything, larger ones first;
+  // they are part of the design, so they show even when notes are hidden.
+  const areas = model.notes.filter((a) => a.shape === "area" && a.w && a.h).sort((a, b) => b.w! * b.h! - a.w! * a.h!);
+  for (const a of areas) {
+    const k = AREA_KINDS[areaKind(a)];
+    const name = a.text.split("\n")[0];
+    const tab = 26 + (k.label.length + name.length) * 6.6;
+    out.push(
+      `<g transform="translate(${n(a.x)} ${n(a.y)})"><rect width="${n(a.w!)}" height="${n(a.h!)}" rx="16" fill="${k.color}" fill-opacity="0.06" stroke="${k.color}" stroke-opacity="0.6" stroke-width="1.5"${k.dashed ? ` stroke-dasharray="8 6"` : ""}/>` +
+        `<g transform="translate(14 -12)"><rect width="${n(tab)}" height="24" rx="12" fill="${k.color}"/><text x="12" y="16" font-size="12" font-weight="600" fill="#fff"><tspan font-size="9.5" letter-spacing="0.6" fill-opacity="0.8">${esc(k.label.toUpperCase())}</tspan><tspan dx="6">${esc(name)}</tspan></text></g></g>`,
+    );
+  }
+
+  // Notes go above areas, underneath devices and links.
   if (o.notes) {
-    const sorted = [...model.notes].sort((a, b) => (a.shape === "area" ? 0 : 1) - (b.shape === "area" ? 0 : 1));
-    for (const nt of sorted) {
+    for (const nt of model.notes) {
+      if (nt.shape === "area") continue;
       const w = nt.w ?? 220;
       const h = nt.h ?? 110;
-      if (nt.shape === "area") {
-        out.push(`<g transform="translate(${n(nt.x)} ${n(nt.y)})"><rect width="${n(w)}" height="${n(h)}" rx="12" fill="${NOTE_FILL[nt.color] ?? NOTE_FILL.yellow}" fill-opacity="0.35" stroke="${p.secondary}" stroke-dasharray="6 4"/>${nt.text ? `<text x="12" y="20" font-size="12" font-weight="600" fill="${p.label}">${esc(nt.text.split("\n")[0])}</text>` : ""}</g>`);
-        continue;
-      }
       if (!nt.text.trim()) continue;
       const lines = wrap(nt.text, Math.max(8, Math.floor((w - 20) / 6.4)));
       const max = Math.max(1, Math.floor((h - 16) / 16.8));

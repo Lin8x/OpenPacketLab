@@ -11,6 +11,7 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Diagram mode (D, or the Diagram button): the canvas becomes a clean network diagram on white paper, with flat icons, device models, interface names with their addresses, the subnet on each routed link, and the SVIs, subinterfaces and loopbacks under each device. Animations and link lights are hidden, and editing still works. Its bar toggles labels and notes, lines every device up on the grid, and opens Export Image.
 - Align All Devices to the Grid in the command palette.
 - Design Report (File > Design Report…): the documents a network architect keeps with a diagram, built from the lab. An IP addressing plan with subnet usage and gateways, interface addresses, a VLAN table, a device inventory and a numbered cable schedule, plus design checks for overlapping subnets, duplicate addresses, gateways outside the subnet, missing VLANs and nearly full switches. Devices inside a named area (site, zone, rack) are listed under it. Export it all as Markdown, or any table as CSV.
+- Areas (the Area tool, A): draw named sites, buildings, rooms, racks, security zones, VLANs and clouds around devices, the way architecture diagrams group them. Dragging an area by its label or edge moves everything inside it, a corner grip resizes it, and double-clicking renames it or changes its type. Areas show in diagram mode and exported images, and the Design Report lists them, nests them, and warns when a link leaves a security zone without a router or firewall in between.
 
 ## [0.1.5] - 2026-12-02
 

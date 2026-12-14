@@ -14,7 +14,7 @@ import { Determinism, buildSettled } from "../engine/replay";
 import { backups } from "./storage";
 import { prefs } from "./prefs.svelte";
 
-export type Tool = "select" | "connect" | "note" | "delete" | "pdu";
+export type Tool = "select" | "connect" | "note" | "area" | "delete" | "pdu";
 export type CableChoice = "auto" | CableType;
 
 export interface SimEvent {

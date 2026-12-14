@@ -37,6 +37,8 @@ export interface NoteRecord {
   w?: number;
   h?: number;
   shape?: "note" | "area";
+  /** For areas: what the area stands for (site, rack, security zone…). See design/areas.ts. */
+  area?: "site" | "building" | "room" | "rack" | "zone" | "vlan" | "cloud";
 }
 
 /** Instructions that travel with a lab: what to do, hints and the answer. */

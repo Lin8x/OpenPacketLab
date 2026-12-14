@@ -14,6 +14,7 @@
     { id: "connect", icon: "cable", label: "Connect", key: "C" },
     { id: "pdu", icon: "envelope", label: "Ping", key: "P" },
     { id: "note", icon: "note", label: "Note", key: "N" },
+    { id: "area", icon: "layers", label: "Area", key: "A" },
     { id: "delete", icon: "trash", label: "Delete", key: "" },
   ];
 
