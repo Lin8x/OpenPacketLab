@@ -130,4 +130,12 @@
   .none {
     padding: 14px;
   }
+  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
+    .scrim {
+      padding-top: calc(var(--safe-top) + 8px);
+    }
+    .pal {
+      width: calc(100% - 16px);
+    }
+  }
 </style>

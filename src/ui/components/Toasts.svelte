@@ -25,6 +25,14 @@
     z-index: 2000;
     pointer-events: none;
   }
+  /* Phones: above the bottom tool bar and inside the screen edges. */
+  :global(.app.compact) .toasts {
+    bottom: calc(96px + var(--safe-bottom));
+    width: calc(100% - 32px);
+  }
+  :global(.app.compact) .toast {
+    max-width: 100%;
+  }
   .toast {
     display: flex;
     align-items: center;

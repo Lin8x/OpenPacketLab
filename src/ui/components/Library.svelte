@@ -3,6 +3,7 @@
   import { CABLE_LABEL } from "../../engine/network";
   import DeviceGlyph from "./DeviceGlyph.svelte";
   import Icon from "./Icon.svelte";
+  import { layout } from "../layout.svelte";
 
   let query = $state("");
   const cats = ["Routers", "Switches", "Hubs", "End Devices"] as const;
@@ -48,6 +49,8 @@
                 onclick={() => {
                   app.placing = app.placing === t ? null : t;
                   app.tool = "select";
+                  // Phones: get the sheet out of the way so the next tap lands on the canvas.
+                  if (layout.compact && app.placing) layout.panel = null;
                 }}
                 title={t.description}
               >
@@ -66,7 +69,7 @@
     {#if !collapsed.cables}
       <div class="items">
         {#each cables as c}
-          <button class="item cable" class:on={app.tool === "connect" && app.cable === c.id} onclick={() => { app.cable = c.id; app.tool = "connect"; app.pendingConnect = null; }}>
+          <button class="item cable" class:on={app.tool === "connect" && app.cable === c.id} onclick={() => { app.cable = c.id; app.tool = "connect"; app.pendingConnect = null; app.placing = null; if (layout.compact) layout.panel = null; }}>
             <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 18 C 12 18, 22 4, 31 4" stroke={c.color} stroke-width="2.6" fill="none" stroke-dasharray={c.dash} stroke-linecap="round" />{#if c.id === "auto"}<path d="M24 14l2 2 4-5" stroke={c.color} stroke-width="2" fill="none" stroke-linecap="round" />{/if}</svg>
             <span class="txt"><span class="nm">{c.label}</span>{#if c.id === "auto"}<span class="ds">Picks the right cable and ports</span>{/if}</span>
           </button>
@@ -75,11 +78,26 @@
     {/if}
   </div>
   <div class="hint muted">
-    {#if app.placing}Click on the canvas to place {app.placing.label}. Press Esc to stop.{:else if app.tool === "connect"}Click a device, then another device to connect them.{:else}Drag a device onto the canvas, or click it and then click where it should go.{/if}
+    {#if layout.coarse}{#if app.tool === "connect"}Tap a device, then another device to connect them.{:else}Tap a device, then tap the canvas where it should go.{/if}
+    {:else if app.placing}Click on the canvas to place {app.placing.label}. Press Esc to stop.{:else if app.tool === "connect"}Click a device, then another device to connect them.{:else}Drag a device onto the canvas, or click it and then click where it should go.{/if}
   </div>
 </aside>
 
 <style>
+  /* Inside the phone layout's bottom sheet. */
+  :global(.msheet-body) .lib {
+    width: auto;
+    flex: 1;
+    min-height: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+  }
+  :global(.msheet-body) .items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
   .lib {
     width: 250px;
     flex: none;

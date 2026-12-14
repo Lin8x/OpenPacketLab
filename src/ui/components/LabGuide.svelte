@@ -2,6 +2,7 @@
   import { app } from "../state.svelte";
   import { lessonLinks } from "../lessonLinks";
   import Icon from "./Icon.svelte";
+  import { layout } from "../layout.svelte";
 
   const g = $derived(app.guide);
   let done = $state<boolean[]>([]);
@@ -23,7 +24,7 @@
 
 {#if g}
   {#if app.guideOpen}
-    <aside class="guide" aria-label="Lab guide">
+    <aside class="guide" class:compact={layout.compact} aria-label="Lab guide">
       <header>
         <Icon name="doc" size={15} />
         <b>{app.name}</b>
@@ -65,7 +66,7 @@
       </div>
     </aside>
   {:else}
-    <button class="pill" onclick={() => (app.guideOpen = true)}><Icon name="doc" size={14} />Lab guide</button>
+    <button class="pill" class:compact={layout.compact} onclick={() => (app.guideOpen = true)}><Icon name="doc" size={14} />Lab guide</button>
   {/if}
 {/if}
 
@@ -85,6 +86,22 @@
     color: var(--label);
     z-index: 20;
     font-size: 13px;
+  }
+  /* Phones: a card along the bottom of the canvas, so the topology stays visible above it. */
+  .guide.compact {
+    top: auto;
+    bottom: 42px;
+    left: max(8px, var(--safe-left));
+    right: max(8px, var(--safe-right));
+    width: auto;
+    max-height: min(42%, 360px);
+  }
+  .pill.compact {
+    top: auto;
+    bottom: 46px;
+    right: auto;
+    left: max(12px, var(--safe-left));
+    padding: 9px 14px;
   }
   header {
     display: flex;

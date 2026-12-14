@@ -216,6 +216,16 @@
 </aside>
 
 <style>
+  /* Inside the phone layout's bottom sheet. */
+  :global(.msheet-body) .insp {
+    width: auto;
+    flex: 1;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+    padding-top: 4px;
+  }
   .insp {
     width: 290px;
     flex: none;

@@ -12,6 +12,7 @@
   import Physical from "./Physical.svelte";
   import { openCheatsheet } from "../../cheatsheet/store.svelte";
   import { Router } from "../../engine/devices/router";
+  import { layout } from "../layout.svelte";
 
   let { win }: { win: DeviceWindowState } = $props();
   const dev = $derived((app.tick, app.device(win.id)));
@@ -25,6 +26,7 @@
   });
 
   function startDrag(e: PointerEvent) {
+    if (layout.compact) return;
     if ((e.target as HTMLElement).closest("button, input, .segmented")) return;
     app.focusWindow(win.id);
     const sx = e.clientX - win.x;
@@ -59,15 +61,19 @@
 
 {#if dev}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="win" style="left:{win.x}px; top:{win.y}px; width:{size.w}px; height:{size.h}px; z-index:{win.z}" onpointerdown={() => app.focusWindow(win.id)} role="dialog" tabindex="-1" aria-label="{dev.hostname} window">
+  <div class="win" class:full={layout.compact} class:coarse={layout.coarse} style={layout.compact ? `z-index:${500 + win.z}` : `left:${win.x}px; top:${win.y}px; width:${size.w}px; height:${size.h}px; z-index:${win.z}`} onpointerdown={() => app.focusWindow(win.id)} role="dialog" tabindex="-1" aria-label="{dev.hostname} window">
     <div class="titlebar" onpointerdown={startDrag}>
-      <button class="close" aria-label="Close window" title="Close" onclick={() => app.closeWindow(win.id)}><Icon name="close" size={9} stroke={2.6} /></button>
+      {#if layout.compact}
+        <button class="btn plain back" aria-label="Close window" onclick={() => app.closeWindow(win.id)}><Icon name="chevronDown" size={18} stroke={2.2} /></button>
+      {:else}
+        <button class="close" aria-label="Close window" title="Close" onclick={() => app.closeWindow(win.id)}><Icon name="close" size={9} stroke={2.6} /></button>
+      {/if}
       <DeviceGlyph kind={dev.kind} size={20} />
       <span class="t">{dev.hostname}</span>
       <span class="muted m">{dev.model}</span>
       <div class="spacer"></div>
       {#if (win.tab === "cli" && dev instanceof IosDevice) || (win.tab === "desktop" && dev instanceof Host)}
-        <button class="btn plain cmds" title="Command cheatsheet" onclick={() => openCheatsheet(undefined, dev instanceof IosDevice ? { platform: "ios", device: dev instanceof Router ? "router" : "switch" } : { platform: "windows" })}><Icon name="terminal" size={14} />Commands</button>
+        <button class="btn plain cmds" title="Command cheatsheet" onclick={() => openCheatsheet(undefined, dev instanceof IosDevice ? { platform: "ios", device: dev instanceof Router ? "router" : "switch" } : { platform: "windows" })}><Icon name="terminal" size={14} /><span class="cl">Commands</span></button>
       {/if}
       <div class="segmented">
         {#each tabs as [id, label]}
@@ -94,7 +100,7 @@
         <Physical {dev} />
       {/if}
     </div>
-    <div class="resize" onpointerdown={startResize} role="separator"></div>
+    {#if !layout.compact}<div class="resize" onpointerdown={startResize} role="separator"></div>{/if}
   </div>
 {/if}
 
@@ -171,6 +177,54 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
+  }
+  /* Phones: windows fill the screen, like an app's pushed view; tabs get their own row. */
+  .win.full {
+    inset: 0;
+    bottom: var(--keyboard, 0px);
+    border-radius: 0;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+    animation: slide 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .full .content {
+    padding-bottom: var(--safe-bottom);
+    background: var(--window);
+  }
+  .full .titlebar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 6px 10px 8px 4px;
+  }
+  .full .segmented {
+    order: 5;
+    flex: 1 0 100%;
+    display: flex;
+  }
+  .full .segmented button {
+    flex: 1;
+    justify-content: center;
+  }
+  .full .m {
+    display: none;
+  }
+  .full .cl {
+    display: none;
+  }
+  .back {
+    width: 40px;
+    padding: 0;
+  }
+  .coarse .close {
+    width: 22px;
+    height: 22px;
+    color: rgba(0, 0, 0, 0.55);
+  }
+  @keyframes slide {
+    from {
+      transform: translateY(30px);
+      opacity: 0;
+    }
   }
   .resize {
     position: absolute;

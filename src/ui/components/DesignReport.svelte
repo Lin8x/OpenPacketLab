@@ -80,13 +80,13 @@
       <div class="ttl">
         <Icon name="layers" size={18} />
         <h2>Design Report</h2>
-        <span class="muted small">{report.summary.devices} devices · {report.summary.links} links · {report.summary.subnets} subnets · {report.summary.vlans} VLANs</span>
+        <span class="muted small sum">{report.summary.devices} devices · {report.summary.links} links · {report.summary.subnets} subnets · {report.summary.vlans} VLANs</span>
       </div>
       <div class="acts">
         <button class="btn plain icon" title="Refresh from the lab" aria-label="Refresh" onclick={refresh}><Icon name="refresh" size={15} /></button>
-        <button class="btn" onclick={copyMarkdown}><Icon name={copied ? "check" : "copy"} size={14} />Copy as Markdown</button>
-        <button class="btn" onclick={exportMarkdown}><Icon name="download" size={14} />Export Markdown</button>
-        {#if tab !== "overview"}<button class="btn" onclick={exportCsv}><Icon name="download" size={14} />Export CSV</button>{/if}
+        <button class="btn" onclick={copyMarkdown}><Icon name={copied ? "check" : "copy"} size={14} /><span class="bl">Copy as Markdown</span></button>
+        <button class="btn" onclick={exportMarkdown} aria-label="Export Markdown"><Icon name="download" size={14} /><span class="bl">Export Markdown</span><span class="bs">.md</span></button>
+        {#if tab !== "overview"}<button class="btn" onclick={exportCsv} aria-label="Export CSV"><Icon name="download" size={14} /><span class="bl">Export CSV</span><span class="bs">.csv</span></button>{/if}
         <button class="btn plain icon" aria-label="Close" title="Close (Esc)" onclick={closeDesignReport}><Icon name="close" /></button>
       </div>
     </header>
@@ -149,6 +149,12 @@
 </div>
 
 <style>
+  .bs {
+    display: none;
+  }
+  .bar :global(.segmented button) {
+    white-space: nowrap;
+  }
   .scrim {
     position: fixed;
     inset: 0;
@@ -321,5 +327,39 @@
   .none {
     text-align: center;
     margin-top: 40px;
+  }
+  /* Phones: full screen, clear of the notch, with short button labels. */
+  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
+    .win {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+    header {
+      flex-wrap: nowrap;
+      padding: 8px 8px 4px 16px;
+    }
+    .ttl {
+      min-width: 0;
+    }
+    .ttl h2 {
+      white-space: nowrap;
+    }
+    .sum,
+    .bl {
+      display: none;
+    }
+    .bs {
+      display: inline;
+    }
+    .acts {
+      gap: 4px;
+    }
+    .bar,
+    .body {
+      padding-left: 12px;
+      padding-right: 12px;
+    }
   }
 </style>

@@ -1,5 +1,6 @@
 // User-facing commands shared by the toolbar, menus, palette and shortcuts.
 
+import { canvasSize, layout } from "./layout.svelte";
 import { openDesignReport } from "../design/store.svelte";
 import { app } from "./state.svelte";
 import { openCheatsheet } from "../cheatsheet/store.svelte";
@@ -203,8 +204,11 @@ export function loadSample(id: string) {
   app.events = [];
   app.dirty = false;
   app.sheet = null;
-  // Keep the topology clear of the lab guide panel on the right.
-  if (s.guide && typeof window !== "undefined") zoomToFit(window.innerWidth - 560 - 340);
+  // Keep the topology clear of the lab guide panel, and on phones fit it to the small screen.
+  if (typeof window !== "undefined" && (s.guide || layout.compact)) {
+    const c = canvasSize(!!s.guide);
+    zoomToFit(c.width, c.height);
+  }
   app.toast(`Loaded “${s.title}”`, "success");
 }
 
@@ -260,7 +264,7 @@ export function zoom(delta: number) {
   app.view = { ...app.view, zoom: z };
 }
 
-export function zoomToFit(width = window.innerWidth - 560, height = window.innerHeight - 200) {
+export function zoomToFit(width = canvasSize().width, height = canvasSize().height) {
   const ds = [...app.net.devices.values()];
   if (!ds.length) {
     app.view = { x: 0, y: 0, zoom: 1 };

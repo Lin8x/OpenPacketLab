@@ -42,6 +42,11 @@
   --r-md: 8px;
   --r-sm: 6px;
   --toolbar-h: 52px;
+  /* Notch, status bar, home indicator and rounded corners on phones. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
 
@@ -99,6 +104,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
   -webkit-user-select: none;
+  /* App, not page: no pull-to-refresh, rubber banding, tap flashes or
+     long-press callouts. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 input,
@@ -369,6 +382,77 @@ kbd {
   border-radius: 4px;
   background: var(--fill);
   color: var(--secondary);
+}
+
+/* Touch screens --------------------------------------------------------- */
+/* Fingers need bigger targets than a mouse: Apple asks for 44 pt and Google
+   for 48 dp. Controls grow on touch screens; the desktop look is unchanged. */
+
+@media (pointer: coarse) {
+  .btn {
+    height: 38px;
+    padding: 0 14px;
+  }
+  .btn.icon {
+    width: 40px;
+  }
+  .btn.lg {
+    height: 44px;
+  }
+  .field {
+    height: 38px;
+    font-size: 15px;
+  }
+  textarea.field {
+    height: auto;
+  }
+  .segmented {
+    padding: 3px;
+  }
+  .segmented button {
+    height: 32px;
+    padding: 0 12px;
+  }
+  .switch {
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+  }
+  .switch::after {
+    width: 22px;
+    height: 22px;
+  }
+  .switch:checked::after {
+    transform: translateX(18px);
+  }
+  .group > .row {
+    min-height: 46px;
+  }
+  input[type="checkbox"]:not(.switch),
+  input[type="radio"] {
+    width: 20px;
+    height: 20px;
+  }
+  /* A hover look sticks after a tap on touch screens. */
+  .btn:hover {
+    background: var(--control);
+  }
+  .btn.plain:hover {
+    background: transparent;
+  }
+  .btn.primary:hover {
+    background: var(--accent);
+  }
+  .btn:active,
+  .btn.plain:active {
+    background: var(--fill);
+  }
+  .btn.primary:active {
+    background: var(--accent-hover);
+  }
+  .scroll {
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

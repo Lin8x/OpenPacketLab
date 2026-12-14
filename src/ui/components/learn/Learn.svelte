@@ -254,6 +254,7 @@
     position: fixed;
     inset: 0;
     z-index: 900;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     display: flex;
     flex-direction: column;
     background: var(--window);

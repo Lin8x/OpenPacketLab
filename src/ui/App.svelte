@@ -27,6 +27,9 @@
   import { learn, openLesson } from "../learn/store.svelte";
   import LabGuide from "./components/LabGuide.svelte";
   import { designReport } from "../design/store.svelte";
+  import { layout } from "./layout.svelte";
+  import MobileBar from "./components/MobileBar.svelte";
+  import MobileSheet from "./components/MobileSheet.svelte";
 
   // Learn section <-> command cheatsheet links.
   crossLinks.openCheatsheet = (id) => openCheatsheet(id);
@@ -48,6 +51,15 @@
 
   $effect(() => {
     backups.limit = prefs.backupCount;
+  });
+
+  // Phone layout: a window opening (from the inspector sheet, say) takes over the
+  // screen, so the sheet underneath gets out of the way.
+  let windowCount = 0;
+  $effect(() => {
+    const n = app.windows.length;
+    if (n > windowCount) layout.panel = null;
+    windowCount = n;
   });
 
   $effect(() => {
@@ -226,18 +238,26 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="app">
+<div class="app" class:compact={layout.compact}>
   <Toolbar />
   <div class="main">
-    {#if app.showLibrary}<Library />{/if}
+    {#if app.showLibrary && !layout.compact}<Library />{/if}
     <div class="center">
       <Canvas />
       <LabGuide />
       {#if app.mode === "simulation"}<SimPanel />{/if}
       <StatusBar />
     </div>
-    {#if app.showInspector}<Inspector />{/if}
+    {#if app.showInspector && !layout.compact}<Inspector />{/if}
   </div>
+  {#if layout.compact}
+    <MobileBar />
+    {#if layout.panel === "library"}
+      <MobileSheet title="Add a device" tall onclose={() => (layout.panel = null)}><Library /></MobileSheet>
+    {:else if layout.panel === "inspector"}
+      <MobileSheet title="Details" tall onclose={() => (layout.panel = null)}><Inspector /></MobileSheet>
+    {/if}
+  {/if}
   {#each app.windows as w (w.id)}
     <DeviceWindow win={w} />
   {/each}

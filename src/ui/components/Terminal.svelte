@@ -21,6 +21,7 @@
   import { onMount } from "svelte";
   import { prefs } from "../prefs.svelte";
   import { app } from "../state.svelte";
+  import { layout } from "../layout.svelte";
 
   let { session }: { session: TermSession } = $props();
   let text = $state("");
@@ -158,12 +159,39 @@
     drain();
   }
 
+  // Touch keyboards have no Tab, arrows or Ctrl, and many send "?" without a
+  // usable keydown: a key row above the keyboard stands in for them.
+  function press(key: string, ctrl = false) {
+    onKey({ key, ctrlKey: ctrl, shiftKey: false, metaKey: false, preventDefault() {} } as KeyboardEvent);
+    if (key !== "Enter") requestAnimationFrame(() => input?.setSelectionRange(typed.length, typed.length));
+    focus();
+  }
+
+  function onInput(e: Event) {
+    const data = (e as InputEvent).data;
+    if (data === "?" && typed.endsWith("?") && session.help && !session.hidden && !session.busy) {
+      typed = typed.slice(0, -1);
+      return press("?");
+    }
+    caret = input.selectionStart ?? typed.length;
+  }
+
+  const keys: { label: string; key: string; ctrl?: boolean; title: string }[] = [
+    { label: "Tab", key: "Tab", title: "Complete the command" },
+    { label: "?", key: "?", title: "Help for what you typed" },
+    { label: "↑", key: "ArrowUp", title: "Previous command" },
+    { label: "↓", key: "ArrowDown", title: "Next command" },
+    { label: "^C", key: "c", ctrl: true, title: "Stop (Ctrl+C)" },
+    { label: "^Z", key: "z", ctrl: true, title: "Back to privileged mode (Ctrl+Z)" },
+  ];
+
   const shown = $derived(session.hidden ? "" : typed);
   const display = $derived(text.length > 120000 ? text.slice(-100000) : text);
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="termwrap">
 <div class="terminal scroll" bind:this={scroller} onclick={() => !window.getSelection()?.toString() && focus()} style:font-size="{prefs.terminalFontSize}px">
   <pre>{display}{#if !session.busy}<span class="typed">{shown.slice(0, caret)}<span class="caret"></span>{shown.slice(caret)}</span>{/if}</pre>
   <input
@@ -172,18 +200,63 @@
     class="hidden-input"
     autocomplete="off"
     autocapitalize="off"
+    autocorrect="off"
     spellcheck="false"
+    enterkeyhint="send"
     aria-label="Terminal input"
     onkeydown={onKey}
-    oninput={() => (caret = input.selectionStart ?? typed.length)}
+    oninput={onInput}
     onpaste={onPaste}
   />
 </div>
+{#if layout.coarse}
+  <div class="keys" role="toolbar" aria-label="Terminal keys">
+    {#each keys as k}
+      <button title={k.title} onpointerdown={(e) => e.preventDefault()} onclick={() => press(k.key, k.ctrl)}>{k.label}</button>
+    {/each}
+    <button class="enter" title="Run the command" onpointerdown={(e) => e.preventDefault()} onclick={() => press("Enter")}>⏎</button>
+  </div>
+{/if}
+</div>
 
 <style>
+  .termwrap {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .keys {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--surface-solid);
+    border-top: 0.5px solid var(--separator);
+    overflow-x: auto;
+  }
+  .keys button {
+    flex: 1 0 auto;
+    min-width: 44px;
+    height: 38px;
+    border: none;
+    border-radius: 8px;
+    background: var(--control);
+    box-shadow: var(--shadow-sm);
+    font: 600 15px var(--mono);
+    color: var(--label);
+  }
+  .keys button:active {
+    background: var(--fill-strong);
+  }
+  .keys .enter {
+    background: var(--accent);
+    color: #fff;
+  }
   .terminal {
     position: relative;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     background: var(--terminal-bg);
     color: var(--terminal-fg);
     padding: 10px 12px;

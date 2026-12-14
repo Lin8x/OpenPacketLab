@@ -1,7 +1,10 @@
 <script lang="ts">
   import { app, LIBRARY } from "../state.svelte";
   import { prefs, savePrefs } from "../prefs.svelte";
-  import { importBytes, snapAllToGrid } from "../actions";
+  import { importBytes, snapAllToGrid, duplicateSelection, zoomToFit } from "../actions";
+  import { layout, haptic } from "../layout.svelte";
+  import { IosDevice } from "../../engine/devices/ios";
+  import { Host } from "../../engine/devices/host";
   import { diagramBody, diagramModel, PAPER, DEFAULT_OPTIONS } from "../diagram";
   import type { Device, Link, Port } from "../../engine/network";
   import DeviceGlyph from "./DeviceGlyph.svelte";
@@ -84,8 +87,129 @@
     | null = null;
   let spaceDown = false;
 
-  function onPointerDown(e: PointerEvent) {
+  // ------------------------------------------------------------ touch
+  // One finger pans the canvas, moves devices, notes and areas; two fingers pinch
+  // to zoom; a long press opens the same menu as a right-click, or on empty canvas
+  // starts a selection box.
+
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d0: number; mx: number; my: number; view: { x: number; y: number; zoom: number } } | null = null;
+  let press: { timer: number; x: number; y: number } | null = null;
+  let lastPointer = "mouse";
+
+  function startPress(e: PointerEvent, fire: () => void) {
+    cancelPress();
+    if (e.pointerType === "mouse") return;
+    press = {
+      x: e.clientX,
+      y: e.clientY,
+      timer: window.setTimeout(() => {
+        press = null;
+        haptic();
+        fire();
+      }, 480),
+    };
+  }
+  function cancelPress() {
+    if (press) clearTimeout(press.timer);
+    press = null;
+  }
+
+  // Runs before the device, note and link handlers, so a second finger can take
+  // over whatever the first one started.
+  function onPointerDownCapture(e: PointerEvent) {
+    lastPointer = e.pointerType;
+    if (e.pointerType !== "touch") return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size < 2) return;
+    e.stopPropagation();
+    if (touches.size > 2) return;
+    cancelPress();
+    if (drag?.kind === "move" || drag?.kind === "area" || drag?.kind === "resize") onPointerUp();
+    drag = null;
+    marquee = null;
+    draftArea = null;
+    const [a, b] = [...touches.values()];
+    pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: { ...app.view } };
+    svg.setPointerCapture(e.pointerId);
+  }
+
+  function pinchMove() {
+    if (!pinch || touches.size < 2) return;
+    const [a, b] = [...touches.values()];
+    const r = svg.getBoundingClientRect();
+    const v = pinch.view;
+    const z = Math.min(3, Math.max(0.25, (v.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d0));
+    // Keep the world point that was under the fingers under the fingers.
+    const wx = (pinch.mx - r.left - v.x) / v.zoom;
+    const wy = (pinch.my - r.top - v.y) / v.zoom;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    app.view = { zoom: z, x: mx - r.left - wx * z, y: my - r.top - wy * z };
+  }
+
+  // Double tap on notes and areas (pointer capture keeps dblclick from arriving).
+  let lastTap = { id: "", t: 0 };
+  function doubleTap(id: string) {
+    const t = performance.now();
+    const hit = lastTap.id === id && t - lastTap.t < 400;
+    lastTap = hit ? { id: "", t: 0 } : { id, t };
+    return hit;
+  }
+
+  // ------------------------------------------------------------ context menu
+
+  type MenuTarget = { kind: "device" | "link" | "note" | "area" | "canvas"; id: string; x: number; y: number; wx: number; wy: number };
+  let menu = $state<MenuTarget | null>(null);
+  // Lifting the finger after a long press can send a click to whatever the menu
+  // put under it; ignore clicks that arrive straight after the menu opened.
+  let menuAt = 0;
+  const justOpened = () => performance.now() - menuAt < 450;
+
+  function openMenu(kind: MenuTarget["kind"], id: string, cx: number, cy: number) {
+    const r = svg.getBoundingClientRect();
+    const p = toWorld(cx, cy);
+    drag = null;
+    marquee = null;
     portPicker = null;
+    menu = { kind, id, x: cx - r.left, y: cy - r.top, wx: p.x, wy: p.y };
+    menuAt = performance.now();
+    if (kind === "device" && !app.selection.has(id)) {
+      app.selection = new Set([id]);
+      app.selectedLink = null;
+    }
+    if (kind === "link") {
+      app.selection = new Set();
+      app.selectedLink = id;
+    }
+  }
+
+  function onContextMenu(e: MouseEvent, kind: MenuTarget["kind"], id: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    // Touch screens open the menu from the long-press timer instead.
+    if (lastPointer !== "mouse" || menu) return;
+    openMenu(kind, id, e.clientX, e.clientY);
+  }
+
+  function showDetails() {
+    if (layout.compact) layout.panel = "inspector";
+    else app.showInspector = true;
+  }
+
+  function addNoteAt(x: number, y: number) {
+    app.checkpoint();
+    const id = `n${Math.random().toString(36).slice(2, 8)}`;
+    app.notes.push({ id, x, y, text: "", color: "yellow" });
+    editingNote = id;
+    app.tool = "select";
+    app.markDirty(true);
+  }
+
+  function onPointerDown(e: PointerEvent) {
+    if (pinch) return;
+    portPicker = null;
+    menu = null;
     selectedArea = null;
     const p = toWorld(e.clientX, e.clientY);
     if (e.button === 1 || (e.button === 0 && spaceDown)) {
@@ -100,12 +224,7 @@
       return;
     }
     if (app.tool === "note") {
-      app.checkpoint();
-      const id = `n${Math.random().toString(36).slice(2, 8)}`;
-      app.notes.push({ id, x: p.x, y: p.y, text: "", color: "yellow" });
-      editingNote = id;
-      app.tool = "select";
-      app.markDirty(true);
+      addNoteAt(p.x, p.y);
       return;
     }
     if (app.tool === "area") {
@@ -116,7 +235,15 @@
     }
     app.selectedLink = null;
     if (!e.shiftKey) app.selection = new Set();
-    if (app.tool === "select") {
+    if (app.tool === "select" && e.pointerType === "touch") {
+      // A finger pans; holding it still first draws a selection box instead.
+      drag = { kind: "pan", sx: e.clientX, sy: e.clientY, vx: app.view.x, vy: app.view.y };
+      svg.setPointerCapture(e.pointerId);
+      startPress(e, () => {
+        drag = { kind: "marquee", x0: p.x, y0: p.y, add: false };
+        marquee = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+      });
+    } else if (app.tool === "select") {
       drag = { kind: "marquee", x0: p.x, y0: p.y, add: e.shiftKey };
       marquee = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
       svg.setPointerCapture(e.pointerId);
@@ -128,6 +255,9 @@
   }
 
   function onPointerMove(e: PointerEvent) {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) return pinchMove();
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancelPress();
     const p = toWorld(e.clientX, e.clientY);
     pointer = p;
     if (!drag) return;
@@ -180,6 +310,18 @@
       drag.ly = p.y;
       app.markDirty(true);
     }
+  }
+
+  function onPointerEnd(e: PointerEvent) {
+    touches.delete(e.pointerId);
+    cancelPress();
+    if (pinch) {
+      // Lifting one finger of two ends the pinch; the other finger does nothing more.
+      if (touches.size < 2) pinch = null;
+      drag = null;
+      return;
+    }
+    onPointerUp();
   }
 
   function onPointerUp() {
@@ -257,14 +399,16 @@
   let lastPress = { id: "", t: 0, x: 0, y: 0 };
   function onDevicePointerDown(e: PointerEvent, d: Device) {
     e.stopPropagation();
+    if (pinch) return;
     portPicker = null;
+    menu = null;
     if (e.button !== 0) return;
     if (spaceDown) return onPointerDown(e);
     if (app.tool === "delete") return app.removeDevices([d.id]);
     if (app.tool === "pdu") {
       if (!app.pendingPdu) {
         app.pendingPdu = d.id;
-        app.toast(`Source: ${d.hostname}. Now click the destination.`);
+        if (!layout.coarse) app.toast(`Source: ${d.hostname}. Now click the destination.`);
       } else if (app.pendingPdu !== d.id) {
         app.addPdu(app.pendingPdu, d.id);
         app.pendingPdu = null;
@@ -291,6 +435,7 @@
     const p = toWorld(e.clientX, e.clientY);
     drag = { kind: "move", ids: [...app.selection], lx: p.x, ly: p.y, moved: false };
     svg.setPointerCapture(e.pointerId);
+    startPress(e, () => openMenu("device", d.id, e.clientX, e.clientY));
   }
 
   function connectClick(d: Device, e: PointerEvent) {
@@ -333,7 +478,9 @@
 
   function onAreaDown(e: PointerEvent, a: (typeof areas)[number]) {
     e.stopPropagation();
+    if (pinch) return;
     portPicker = null;
+    menu = null;
     if (e.button !== 0) return;
     if (spaceDown) return onPointerDown(e);
     if (app.tool === "delete") {
@@ -350,10 +497,17 @@
     const ids = devices.filter((d) => contains(a, d.x, d.y)).map((d) => d.id);
     drag = { kind: "area", id: a.id, ids, notes: nestedNotes(a, app.notes).map((n) => n.id), lx: p.x, ly: p.y, moved: false };
     svg.setPointerCapture(e.pointerId);
+    if (e.pointerType !== "mouse" && doubleTap(a.id)) {
+      drag = null;
+      editingArea = a.id;
+      return;
+    }
+    startPress(e, () => openMenu("area", a.id, e.clientX, e.clientY));
   }
 
   function onResizeDown(e: PointerEvent, id: string) {
     e.stopPropagation();
+    if (pinch) return;
     if (e.button !== 0) return;
     drag = { kind: "resize", id, moved: false };
     svg.setPointerCapture(e.pointerId);
@@ -371,9 +525,18 @@
 
   function onLinkDown(e: PointerEvent, l: Link) {
     e.stopPropagation();
+    if (pinch) return;
+    menu = null;
+    portPicker = null;
     if (app.tool === "delete") return app.removeLink(l.id);
     app.selection = new Set();
     app.selectedLink = l.id;
+    if (e.pointerType === "touch") {
+      // Cables are thin: a finger that lands on one still pans the canvas.
+      drag = { kind: "pan", sx: e.clientX, sy: e.clientY, vx: app.view.x, vy: app.view.y };
+      svg.setPointerCapture(e.pointerId);
+      startPress(e, () => openMenu("link", l.id, e.clientX, e.clientY));
+    }
   }
 
   function onDrop(e: DragEvent) {
@@ -482,6 +645,41 @@
   const pendingDev = $derived(app.pendingConnect ? app.device(app.pendingConnect.device) : app.pendingPdu ? app.device(app.pendingPdu) : undefined);
   const cursor = $derived(app.placing ? "copy" : app.tool === "connect" || app.tool === "pdu" ? "crosshair" : app.tool === "delete" ? "not-allowed" : app.tool === "note" ? "text" : app.tool === "area" ? "crosshair" : "default");
 
+  const menuDev = $derived(menu?.kind === "device" ? app.device(menu.id) : undefined);
+  const menuLink = $derived(menu?.kind === "link" ? app.net.links.get(menu.id) : undefined);
+
+  function connectFrom(d: Device) {
+    app.tool = "connect";
+    app.pendingPdu = null;
+    if (app.cable === "auto") app.pendingConnect = { device: d.id, port: "" };
+    else if (menu) portPicker = { device: d.id, x: menu.x, y: menu.y };
+  }
+
+  function pingFrom(d: Device) {
+    app.tool = "pdu";
+    app.pendingConnect = null;
+    app.pendingPdu = d.id;
+  }
+
+  function cancelTool() {
+    app.tool = "select";
+    app.placing = null;
+    app.pendingConnect = null;
+    app.pendingPdu = null;
+    portPicker = null;
+  }
+
+  // What a tap does next, for touch screens where there is no hover, status
+  // line to glance at or Esc key.
+  const hint = $derived.by(() => {
+    if (app.placing) return { text: `Tap where the ${app.placing.label} should go`, action: "Done" };
+    if (app.tool === "connect") return { text: app.pendingConnect ? "Now tap the second device" : "Tap the first device to connect", action: "Cancel" };
+    if (app.tool === "pdu") return { text: app.pendingPdu ? "Now tap the device to ping" : "Tap the device that sends the ping", action: "Cancel" };
+    if (app.tool === "note") return { text: "Tap where the note should go", action: "Cancel" };
+    if (app.tool === "delete") return { text: "Tap a device, cable, note or area to delete it", action: "Done" };
+    return null;
+  });
+
   function ipLabel(d: Device): string {
     const any = d as unknown as { active?: { ip: string }; stack?: { interfaces(): { ip?: string; isUp(): boolean }[] } };
     if (any.active) return any.active.ip;
@@ -500,8 +698,8 @@
   }}
 />
 
-<div class="wrap" class:diagram={app.diagramMode} bind:clientWidth={w} bind:clientHeight={h} ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="application" aria-label="Topology canvas">
-  <svg bind:this={svg} width={w} height={h} style:cursor onpointerdown={onPointerDown} onpointermove={onPointerMove} onpointerup={onPointerUp} onwheel={onWheel} role="presentation">
+<div class="wrap" class:diagram={app.diagramMode} class:compact={layout.compact} class:coarse={layout.coarse} bind:clientWidth={w} bind:clientHeight={h} ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="application" aria-label="Topology canvas">
+  <svg bind:this={svg} width={w} height={h} style:cursor onpointerdowncapture={onPointerDownCapture} onpointerdown={onPointerDown} onpointermove={onPointerMove} onpointerup={onPointerEnd} onpointercancel={onPointerEnd} onwheel={onWheel} oncontextmenu={(e) => e.preventDefault()} role="presentation">
     {#if prefs.showGrid}
       <defs>
         <pattern id="grid" width={20 * app.view.zoom} height={20 * app.view.zoom} patternUnits="userSpaceOnUse" x={app.view.x} y={app.view.y}>
@@ -517,15 +715,19 @@
         <g class="area" class:sel>
           <rect x={a.x} y={a.y} width={a.w} height={a.h} rx="16" fill={k.color} fill-opacity="0.06" stroke={k.color} stroke-opacity={sel ? 0.9 : 0.5} stroke-width={sel ? 2 : 1.5} stroke-dasharray={k.dashed ? "8 6" : undefined} pointer-events="none" />
           <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <rect class="edge" x={a.x} y={a.y} width={a.w} height={a.h} rx="16" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke" onpointerdown={(e) => onAreaDown(e, a)} ondblclick={() => (editingArea = a.id)} />
+          <rect class="edge" x={a.x} y={a.y} width={a.w} height={a.h} rx="16" fill="none" stroke="transparent" stroke-width={layout.coarse ? 26 : 12} pointer-events="stroke" onpointerdown={(e) => onAreaDown(e, a)} oncontextmenu={(e) => onContextMenu(e, "area", a.id)} ondblclick={() => (editingArea = a.id)} />
           <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <g class="tab" transform="translate({a.x + 14} {a.y - 12})" onpointerdown={(e) => onAreaDown(e, a)} ondblclick={() => (editingArea = a.id)}>
+          <g class="tab" transform="translate({a.x + 14} {a.y - 12})" onpointerdown={(e) => onAreaDown(e, a)} oncontextmenu={(e) => onContextMenu(e, "area", a.id)} ondblclick={() => (editingArea = a.id)}>
             <rect width={tabWidth(a)} height="24" rx="12" fill={k.color} />
             <text x="12" y="16"><tspan class="kind">{k.label.toUpperCase()}</tspan><tspan dx="6">{a.text}</tspan></text>
           </g>
           {#if sel}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <rect class="grip" x={a.x + a.w! - 7} y={a.y + a.h! - 7} width="14" height="14" rx="3" fill="var(--elevated)" stroke={k.color} stroke-width="1.5" onpointerdown={(e) => onResizeDown(e, a.id)} />
+            {#if layout.coarse}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <rect class="grip" x={a.x + a.w! - 22} y={a.y + a.h! - 22} width="44" height="44" fill="transparent" onpointerdown={(e) => onResizeDown(e, a.id)} />
+            {/if}
           {/if}
           {#if editingArea === a.id}
             <foreignObject x={a.x + 14} y={a.y + 18} width="250" height="150">
@@ -558,15 +760,23 @@
           transform="translate({n.x} {n.y})"
           onpointerdown={(e) => {
             e.stopPropagation();
+            if (pinch) return;
+            menu = null;
             if (app.tool === "delete") {
               app.checkpoint();
               app.notes = app.notes.filter((x) => x.id !== n.id);
               return;
             }
+            if (e.pointerType !== "mouse" && doubleTap(n.id)) {
+              editingNote = n.id;
+              return;
+            }
             const p = toWorld(e.clientX, e.clientY);
             drag = { kind: "note", id: n.id, lx: p.x, ly: p.y };
             svg.setPointerCapture(e.pointerId);
+            startPress(e, () => openMenu("note", n.id, e.clientX, e.clientY));
           }}
+          oncontextmenu={(e) => onContextMenu(e, "note", n.id)}
           ondblclick={() => (editingNote = n.id)}
         >
           <foreignObject width={n.w ?? 220} height={n.h ?? 110}>
@@ -574,7 +784,7 @@
               <!-- svelte-ignore a11y_autofocus -->
               <textarea class="notetext {n.color}" bind:value={n.text} autofocus onblur={() => { editingNote = null; if (!n.text.trim()) app.notes = app.notes.filter((x) => x.id !== n.id); app.markDirty(true); }} onpointerdown={(e) => e.stopPropagation()}></textarea>
             {:else}
-              <div class="notetext {n.color}">{n.text || "Double-click to edit"}</div>
+              <div class="notetext {n.color}">{n.text || (layout.coarse ? "Double-tap to edit" : "Double-click to edit")}</div>
             {/if}
           </foreignObject>
         </g>
@@ -586,8 +796,8 @@
         {@const g = ends(l)}
         {@const st = cableStyle(l)}
         {@const sel = app.selectedLink === l.id}
-        <g class="link" onpointerdown={(e) => onLinkDown(e, l)} role="presentation">
-          <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="transparent" stroke-width="14" />
+        <g class="link" onpointerdown={(e) => onLinkDown(e, l)} oncontextmenu={(e) => onContextMenu(e, "link", l.id)} role="presentation">
+          <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="transparent" stroke-width={layout.coarse ? 24 : 14} />
           {#if sel}<line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="var(--accent)" stroke-width={st.width + 5} stroke-opacity="0.35" stroke-linecap="round" />{/if}
           {#if !app.diagramMode}<line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={st.color} stroke-width={st.width} stroke-dasharray={st.dash} stroke-opacity="0.75" stroke-linecap="round" />{/if}
           {#if prefs.showLinkLights && g.len > 70 && !app.diagramMode}
@@ -608,7 +818,7 @@
       {#each devices as d (d.id)}
         {@const sel = app.selection.has(d.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <g class="device" transform="translate({(app.tick, d.x)} {d.y})" onpointerdown={(e) => onDevicePointerDown(e, d)}>
+        <g class="device" transform="translate({(app.tick, d.x)} {d.y})" onpointerdown={(e) => onDevicePointerDown(e, d)} oncontextmenu={(e) => onContextMenu(e, "device", d.id)}>
           {#if sel}<rect x="-34" y="-34" width="68" height="68" rx="16" class="selring" />{/if}
           {#if app.pendingConnect?.device === d.id || app.pendingPdu === d.id}<rect x="-34" y="-34" width="68" height="68" rx="16" class="pendring" />{/if}
           {#if app.diagramMode}
@@ -640,6 +850,7 @@
       {#each Object.entries(AREA_KINDS) as [id, v]}
         <button class:on={newAreaKind === id} title={v.hint} onclick={() => (newAreaKind = id as AreaKind)}><i style:background={v.color}></i>{v.label}</button>
       {/each}
+      {#if layout.coarse}<button class="done" onclick={cancelTool}>Done</button>{/if}
     </div>
   {/if}
 
@@ -648,13 +859,20 @@
       <div class="emptycard">
         <Icon name="network" size={34} stroke={1.4} />
         <h2>Start building</h2>
-        <p class="muted">Drag a router, switch or PC from the library, then use the Connect tool to cable them together.</p>
+        {#if layout.compact}
+          <p class="muted">Tap <b>Add</b> to place a router, switch or PC, then use <b>Connect</b> to cable them together. Pinch to zoom, drag to move around.</p>
+        {:else}
+          <p class="muted">Drag a router, switch or PC from the library, then use the Connect tool to cable them together.</p>
+        {/if}
         <button class="btn" onclick={() => (app.sheet = "welcome")}>Open a sample lab</button>
       </div>
     </div>
   {/if}
 
   {#if picker && portPicker}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    {#if layout.compact}<div class="ctxscrim" onclick={() => (portPicker = null)}></div>{/if}
     <div class="picker" style="left:{Math.min(portPicker.x + 8, w - 240)}px; top:{Math.min(portPicker.y + 8, h - 300)}px" role="menu">
       <div class="phead">{picker.hostname}: choose a port</div>
       <div class="scroll plist">
@@ -667,6 +885,49 @@
           </button>
         {/each}
       </div>
+    </div>
+  {/if}
+
+  {#if menu}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="ctxscrim" onclick={() => !justOpened() && (menu = null)} oncontextmenu={(e) => { e.preventDefault(); if (lastPointer === "mouse") menu = null; }}></div>
+    <div class="ctx" role="menu" onclickcapture={(e) => justOpened() && e.stopPropagation()} style="left:{Math.max(8, Math.min(menu.x, w - 230))}px; top:{Math.max(8, Math.min(menu.y, h - 300))}px">
+      {#if menuDev}
+        {@const many = app.selection.has(menuDev.id) && app.selection.size > 1}
+        <div class="chead"><DeviceGlyph kind={menuDev.kind} size={22} /><span>{many ? `${app.selection.size} devices` : menuDev.hostname}</span></div>
+        {#if !many}
+          <button role="menuitem" onclick={() => { const id = menuDev.id; menu = null; app.openWindow(id); }}><Icon name={menuDev instanceof IosDevice ? "terminal" : "eye"} size={16} />{menuDev instanceof IosDevice ? "Open CLI" : menuDev instanceof Host ? "Open Desktop" : "Open"}</button>
+          <button role="menuitem" onclick={() => { menu = null; showDetails(); }}><Icon name="info" size={16} />Details</button>
+          <button role="menuitem" onclick={() => { connectFrom(menuDev); menu = null; }}><Icon name="cable" size={16} />Connect a cable</button>
+          <button role="menuitem" onclick={() => { pingFrom(menuDev); menu = null; }}><Icon name="envelope" size={16} />Ping from here</button>
+          <button role="menuitem" onclick={() => { menuDev.setPower(!menuDev.powered); app.markDirty(); app.bump(); menu = null; }}><Icon name="power" size={16} />{menuDev.powered ? "Turn off" : "Turn on"}</button>
+        {/if}
+        <button role="menuitem" onclick={() => { menu = null; duplicateSelection(); }}><Icon name="duplicate" size={16} />Duplicate</button>
+        <button role="menuitem" class="danger" onclick={() => { const ids = many ? [...app.selection] : [menuDev.id]; menu = null; app.removeDevices(ids); }}><Icon name="trash" size={16} />Delete</button>
+      {:else if menuLink}
+        <div class="chead"><Icon name="cable" size={18} /><span>{menuLink.a.device.hostname} {menuLink.a.short} – {menuLink.b.device.hostname} {menuLink.b.short}</span></div>
+        <button role="menuitem" onclick={() => { menu = null; showDetails(); }}><Icon name="info" size={16} />Details</button>
+        <button role="menuitem" class="danger" onclick={() => { const id = menuLink.id; menu = null; app.removeLink(id); }}><Icon name="trash" size={16} />Delete cable</button>
+      {:else if menu.kind === "note"}
+        {@const id = menu.id}
+        <div class="chead"><Icon name="note" size={18} /><span>Note</span></div>
+        <button role="menuitem" onclick={() => { menu = null; editingNote = id; }}><Icon name="note" size={16} />Edit text</button>
+        <button role="menuitem" class="danger" onclick={() => { menu = null; app.checkpoint(); app.notes = app.notes.filter((x) => x.id !== id); app.markDirty(true); }}><Icon name="trash" size={16} />Delete note</button>
+      {:else if menu.kind === "area"}
+        {@const id = menu.id}
+        <div class="chead"><Icon name="layers" size={18} /><span>{app.notes.find((x) => x.id === id)?.text ?? "Area"}</span></div>
+        <button role="menuitem" onclick={() => { menu = null; editingArea = id; }}><Icon name="note" size={16} />Rename or change type</button>
+        <button role="menuitem" class="danger" onclick={() => { menu = null; removeArea(id); }}><Icon name="trash" size={16} />Delete area</button>
+      {/if}
+      {#if layout.compact}<button role="menuitem" class="cancel" onclick={() => (menu = null)}>Cancel</button>{/if}
+    </div>
+  {/if}
+
+  {#if hint && layout.coarse && app.tool !== "area"}
+    <div class="hintpill" role="status">
+      <span>{hint.text}</span>
+      <button onclick={cancelTool}>{hint.action}</button>
     </div>
   {/if}
 
@@ -684,6 +945,7 @@
   {/if}
 
   <div class="zoombar">
+    {#if layout.coarse}<button class="btn plain icon" aria-label="Zoom to fit" title="Zoom to fit" onclick={() => zoomToFit(w - 40, h - 40)}><Icon name="fit" size={15} /></button>{/if}
     <button class="btn plain icon" aria-label="Zoom out" onclick={() => (app.view = { ...app.view, zoom: Math.max(0.25, app.view.zoom / 1.2) })}><Icon name="minus" size={15} /></button>
     <button class="btn plain zl" onclick={() => (app.view = { ...app.view, zoom: 1 })} title="Actual size">{Math.round(app.view.zoom * 100)}%</button>
     <button class="btn plain icon" aria-label="Zoom in" onclick={() => (app.view = { ...app.view, zoom: Math.min(3, app.view.zoom * 1.2) })}><Icon name="plus" size={15} /></button>
@@ -899,9 +1161,11 @@
     padding: 4px 8px;
     border-radius: 5px;
   }
-  .picker button:not(:disabled):hover {
-    background: var(--accent);
-    color: #fff;
+  @media (hover: hover) {
+    .picker button:not(:disabled):hover {
+      background: var(--accent);
+      color: #fff;
+    }
   }
   .picker button:disabled {
     opacity: 0.4;
@@ -944,6 +1208,18 @@
     overflow-x: auto;
     z-index: 4;
   }
+  .compact .diagbar {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    white-space: normal;
+    justify-content: center;
+  }
+  .compact .diagbar .sep {
+    display: none;
+  }
   .diagbar .dtitle {
     font-weight: 600;
   }
@@ -960,6 +1236,152 @@
   .diagbar .btn {
     font-size: 12px;
     gap: 4px;
+  }
+  .ctxscrim {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
+  .ctx {
+    position: absolute;
+    z-index: 7;
+    width: 220px;
+    padding: 5px;
+    border-radius: 10px;
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    animation: pop 0.12s ease-out;
+  }
+  .chead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 9px 7px;
+    font-weight: 600;
+    border-bottom: 0.5px solid var(--separator);
+    margin-bottom: 3px;
+    min-width: 0;
+  }
+  .chead span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ctx button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .ctx button.danger {
+    color: var(--red);
+  }
+  @media (hover: hover) {
+    .ctx button:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+  }
+  .ctx button:active {
+    background: var(--fill);
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.96);
+      opacity: 0;
+    }
+  }
+  .hintpill {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100% - 20px);
+    padding: 5px 5px 5px 14px;
+    border-radius: 999px;
+    background: var(--label);
+    color: var(--window);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .hintpill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hintpill button {
+    all: unset;
+    flex: none;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  /* Touch screens: bigger rows in menus and pickers. */
+  .coarse .ctx button,
+  .coarse .picker button {
+    padding: 11px 12px;
+  }
+  .coarse .areapick button {
+    padding: 8px 10px;
+  }
+  .areapick .done {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    margin-left: auto;
+  }
+  /* Phones: menus and the port picker are action sheets along the bottom. */
+  .compact .ctxscrim {
+    background: rgba(0, 0, 0, 0.25);
+  }
+  .compact .ctx,
+  .compact .picker {
+    position: absolute;
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: 8px;
+    width: auto;
+    max-height: calc(100% - 16px);
+    overflow: auto;
+    border-radius: 14px;
+    font-size: 15px;
+    animation: rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    z-index: 7;
+  }
+  .compact .plist {
+    max-height: 50vh;
+  }
+  .compact .ctx .cancel {
+    justify-content: center;
+    font-weight: 600;
+    color: var(--accent);
+    border-top: 0.5px solid var(--separator);
+    border-radius: 0 0 9px 9px;
+    margin-top: 3px;
+  }
+  .compact .areapick {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    min-width: 0;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
   }
   .zoombar {
     position: absolute;

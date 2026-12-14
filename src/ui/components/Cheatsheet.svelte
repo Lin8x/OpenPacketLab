@@ -556,8 +556,9 @@
   @media (max-width: 820px) {
     .win {
       width: 100vw;
-      height: 100vh;
+      height: 100%;
       border-radius: 0;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     }
     .body {
       grid-template-columns: 1fr;

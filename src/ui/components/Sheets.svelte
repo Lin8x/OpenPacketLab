@@ -480,4 +480,56 @@
       grid-template-columns: 1fr;
     }
   }
+  /* Phones: dialogs rise from the bottom edge as sheets, full width, clear of
+     the notch and the home indicator. */
+  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
+    .scrim {
+      place-items: end center;
+      padding-top: calc(var(--safe-top) + 12px);
+    }
+    .sheet,
+    .sheet.medium,
+    .sheet.wide {
+      width: 100%;
+      max-width: 760px;
+      max-height: 100%;
+      border-radius: 16px 16px 0 0;
+      padding: 20px max(16px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(16px, var(--safe-left));
+      animation: rise 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    .sheet.wide {
+      padding: 0 0 var(--safe-bottom);
+      overflow: auto;
+    }
+    .welcome {
+      min-height: 0;
+    }
+    .hero {
+      padding: 22px 20px 16px;
+      border-right: none;
+      border-bottom: 0.5px solid var(--separator);
+    }
+    .logo-img {
+      width: 64px;
+      height: 64px;
+      margin: 0;
+    }
+    h1 {
+      margin-top: 10px;
+    }
+    .samples {
+      max-height: none;
+      overflow: visible;
+      padding: 18px 16px;
+    }
+    .foot {
+      flex-wrap: wrap;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(60px);
+      opacity: 0.4;
+    }
+  }
 </style>

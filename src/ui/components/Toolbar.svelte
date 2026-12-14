@@ -8,6 +8,7 @@
   import { openCheatsheet } from "../../cheatsheet/store.svelte";
   import { openDesignReport } from "../../design/store.svelte";
   import { openLesson } from "../../learn/store.svelte";
+  import { layout } from "../layout.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -22,25 +23,32 @@
   const inset = isTauri && isMac;
 </script>
 
-<header class="toolbar" class:inset data-tauri-drag-region>
+<header class="toolbar" class:inset class:compact={layout.compact} data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
-    <button class="btn plain icon" title="Device library" aria-label="Toggle device library" onclick={() => (app.showLibrary = !app.showLibrary)}><Icon name="sidebar" /></button>
+    <button class="btn plain icon desk" title="Device library" aria-label="Toggle device library" onclick={() => (app.showLibrary = !app.showLibrary)}><Icon name="sidebar" /></button>
     <div class="title" data-tauri-drag-region>
       <button class="name" onclick={() => (app.sheet = "project")} title="Project info">{app.name}</button>
       <span class="sub" data-tauri-drag-region>{app.dirty ? "Edited" : app.filePath ? "Saved" : "Not saved"}</span>
     </div>
     <div class="menuwrap">
-      <button class="btn plain icon" aria-label="File menu" title="File" onclick={() => (menu = !menu)}><Icon name="folder" /></button>
+      <button class="btn plain icon" aria-label="File menu" title="File" onclick={() => (menu = !menu)}><Icon name="folder" />{#if layout.compact}<span class="fname">{app.dirty ? "• " : ""}{app.name}</span>{/if}</button>
       {#if menu}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="scrim" onclick={() => (menu = false)}></div>
         <div class="menu" role="menu">
+          {#if layout.compact}
+            <button role="menuitem" onclick={() => { menu = false; app.sheet = "project"; }}><span class="ttl">{app.name}<small>{app.dirty ? "Edited" : app.filePath ? "Saved" : "Not saved"}</small></span></button>
+            <hr />
+          {/if}
           <button role="menuitem" onclick={() => { menu = false; newProject(); }}>New Lab<kbd>{mod}N</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; openProject(); }}>Open…<kbd>{mod}O</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "welcome"; }}>Sample Labs…</button>
           <button role="menuitem" onclick={() => { menu = false; openCheatsheet(); }}>Command Cheatsheet…</button>
           <button role="menuitem" onclick={() => { menu = false; openLesson(); }}>Learn Network+ and CCNA…</button>
+          {#if layout.compact}
+            <button role="menuitem" onclick={() => { menu = false; app.diagramMode = !app.diagramMode; }}>{app.diagramMode ? "Leave Diagram Mode" : "Diagram Mode"}</button>
+          {/if}
           <hr />
           <button role="menuitem" onclick={() => { menu = false; saveProject(); }}>Save<kbd>{mod}S</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; saveProject(true); }}>Save As…<kbd>⇧{mod}S</kbd></button>
@@ -63,7 +71,7 @@
     <button class="btn plain icon" title="Redo (⇧{mod}Z)" aria-label="Redo" disabled={!app.canRedo} onclick={() => app.redo()}><Icon name="redo" /></button>
   </div>
 
-  <div class="mid" data-tauri-drag-region>
+  {#if !layout.compact}<div class="mid" data-tauri-drag-region>
     <div class="segmented" role="toolbar" aria-label="Tools">
       {#each tools as t}
         <button class:on={app.tool === t.id} title="{t.label}{t.key ? ` (${t.key})` : ''}" aria-pressed={app.tool === t.id} onclick={() => { app.tool = t.id; app.pendingConnect = null; app.pendingPdu = null; }}>
@@ -71,17 +79,17 @@
         </button>
       {/each}
     </div>
-  </div>
+  </div>{/if}
 
   <div class="right" data-tauri-drag-region>
     {#if backupManager.failing.length}
       <button class="btn update failing" onclick={() => (app.sheet = "backups")} title="Backups to {backupManager.failing.map((d) => d.name).join(', ')} keep failing">
-        <Icon name="warning" size={14} />Backup failing
+        <Icon name="warning" size={14} /><span class="ut">Backup failing</span>
       </button>
     {/if}
     {#if updater.available}
       <button class="btn update" onclick={() => (app.sheet = "about")} title="Version {updater.available.version} is available">
-        <Icon name="download" size={14} />{updater.status === "ready" ? "Update ready" : "Update available"}
+        <Icon name="download" size={14} /><span class="ut">{updater.status === "ready" ? "Update ready" : "Update available"}</span>
       </button>
     {/if}
     <button class="btn plain diagram" class:on={app.diagramMode} aria-pressed={app.diagramMode} onclick={() => (app.diagramMode = !app.diagramMode)} title="Diagram mode (D): a clean, labelled view for documentation and export"><Icon name="layers" size={16} /><span class="tl">Diagram</span></button>
@@ -91,8 +99,8 @@
       <button class:on={app.mode === "simulation"} role="radio" aria-checked={app.mode === "simulation"} title="Simulation" onclick={() => app.setMode("simulation")}><Icon name="play" size={15} /><span class="ml">Simulation</span></button>
     </div>
     <button class="btn plain icon cheat" title="Command cheatsheet" aria-label="Command cheatsheet" onclick={() => openCheatsheet()}><Icon name="terminal" /></button>
-    <button class="btn plain icon" title="Search commands ({mod}K)" aria-label="Search commands" onclick={() => (app.palette = true)}><Icon name="search" /></button>
-    <button class="btn plain icon" title="Inspector" aria-label="Toggle inspector" onclick={() => (app.showInspector = !app.showInspector)}><Icon name="inspector" /></button>
+    <button class="btn plain icon desk" title="Search commands ({mod}K)" aria-label="Search commands" onclick={() => (app.palette = true)}><Icon name="search" /></button>
+    <button class="btn plain icon desk" title="Inspector" aria-label="Toggle inspector" onclick={() => (app.showInspector = !app.showInspector)}><Icon name="inspector" /></button>
   </div>
 </header>
 
@@ -114,6 +122,12 @@
   }
   .toolbar.inset {
     padding-left: 84px;
+  }
+  /* Phones and tablets: keep clear of the notch, status bar and rounded corners. */
+  .toolbar {
+    padding-top: var(--safe-top);
+    padding-left: max(10px, var(--safe-left));
+    padding-right: max(10px, var(--safe-right));
   }
   /* Left and right grow equally from zero so the tools stay centred when there
      is room, but never shrink below their contents, so nothing overlaps. */
@@ -185,13 +199,30 @@
     padding: 5px 10px;
     border-radius: 5px;
   }
-  .menu button:hover {
+  @media (hover: hover) {
+    .menu button:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .menu button:hover kbd {
+      color: #fff;
+      background: transparent;
+    }
+  }
+  .menu button:active {
     background: var(--accent);
     color: #fff;
   }
-  .menu button:hover kbd {
-    color: #fff;
-    background: transparent;
+  .ttl {
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+    min-width: 0;
+  }
+  .ttl small {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--secondary);
   }
   .menu hr {
     border: none;
@@ -235,6 +266,96 @@
       display: flex;
       justify-content: center;
       padding-bottom: 6px;
+    }
+  }
+  /* Phone layout: tools live in the bottom bar, panels in bottom sheets, and the
+     rest in the File menu, which opens as an action sheet. */
+  .compact .desk,
+  .compact .diagram,
+  .compact .learn,
+  .compact .cheat,
+  .compact .title {
+    display: none;
+  }
+  /* A backdrop filter would make the fixed action sheet below position inside the bar. */
+  .toolbar.compact {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-solid);
+  }
+  .compact .left {
+    min-width: 0;
+    gap: 2px;
+  }
+  .compact .right {
+    gap: 6px;
+  }
+  .compact .btn.icon {
+    width: 40px;
+    height: 40px;
+  }
+  .fname {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .compact .ut {
+    display: none;
+  }
+  .compact .update {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .compact .menuwrap {
+    order: -1;
+  }
+  .compact .menuwrap > .btn {
+    width: auto;
+    max-width: 46vw;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .compact .segmented button {
+    height: 34px;
+    padding: 0 12px;
+  }
+  .compact .scrim {
+    background: rgba(0, 0, 0, 0.25);
+    animation: fade 0.18s;
+  }
+  .compact .menu {
+    position: fixed;
+    top: auto;
+    left: max(8px, var(--safe-left));
+    right: max(8px, var(--safe-right));
+    bottom: max(8px, var(--safe-bottom));
+    max-height: calc(100% - var(--safe-top) - 60px);
+    overflow: auto;
+    border-radius: 14px;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 6px;
+    animation: rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    font-size: 15px;
+  }
+  .compact .menu button {
+    padding: 11px 14px;
+    border-radius: 9px;
+  }
+  .compact .menu kbd {
+    display: none;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
     }
   }
   .update {

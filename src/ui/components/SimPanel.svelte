@@ -4,7 +4,7 @@
   import Icon from "./Icon.svelte";
 
   let showFilters = $state(false);
-  let height = $state(260);
+  let height = $state(typeof window !== "undefined" && window.innerHeight < 900 && window.innerWidth <= 760 ? 230 : 260);
   let listEl: HTMLDivElement | undefined = $state();
 
   const events = $derived(app.events);
@@ -126,7 +126,7 @@
         </div>
       {/if}
     </div>
-    <div class="pdu scroll">
+    <div class="pdu scroll" class:none={!selected}>
       {#if selected}
         <div class="pduhead">
           <span class="proto">{selected.proto}</span>
@@ -169,6 +169,13 @@
     height: 6px;
     cursor: ns-resize;
     z-index: 2;
+  }
+  @media (pointer: coarse) {
+    .grip {
+      top: -10px;
+      height: 20px;
+      touch-action: none;
+    }
   }
   .bar {
     display: flex;
@@ -257,6 +264,24 @@
     flex: 1;
     display: flex;
     min-height: 0;
+  }
+  /* Phones: the event list and the packet details stack instead of sharing the width. */
+  @container sim (max-width: 560px) {
+    .body {
+      flex-direction: column;
+    }
+    .pdu {
+      min-width: 0;
+      flex: 1.2;
+      border-left: none;
+      border-top: 0.5px solid var(--separator);
+    }
+    .pdu.none {
+      display: none;
+    }
+    .ctl:last-child {
+      margin-left: 0;
+    }
   }
   .list {
     flex: 1.6;
