@@ -12,10 +12,6 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Align All Devices to the Grid in the command palette.
 - Design Report (File > Design Report…): the documents a network architect keeps with a diagram, built from the lab. An IP addressing plan with subnet usage and gateways, interface addresses, a VLAN table, a device inventory and a numbered cable schedule, plus design checks for overlapping subnets, duplicate addresses, gateways outside the subnet, missing VLANs and nearly full switches. Devices inside a named area (site, zone, rack) are listed under it. Export it all as Markdown, or any table as CSV.
 - Areas (the Area tool, A): draw named sites, buildings, rooms, racks, security zones, VLANs and clouds around devices, the way architecture diagrams group them. Dragging an area by its label or edge moves everything inside it, a corner grip resizes it, and double-clicking renames it or changes its type. Areas show in diagram mode and exported images, and the Design Report lists them, nests them, and warns when a link leaves a security zone without a router or firewall in between.
-
-## [0.1.5] - 2026-12-02
-
-### Added
 - Export Lab and Export All Labs ask for a passphrase and encrypt the file by default, with an Export unencrypted button. Encrypted exports open with File > Open or Import like an encrypted backup.
 - A passphrase strength meter on backup and export passphrases. Weak ones need a second press to use.
 - Backup settings say how saved passwords and keys are protected on this device.
@@ -27,6 +23,7 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Logs redact passphrases, bearer tokens, salts and nonces too.
 
 ### Fixed
+- Devices follow the pointer again while you drag them on the canvas, instead of their icons staying put until you let go.
 - Android: 0.1.4 crashed at launch before any window appeared. It opens again, and CI now installs the APK on an emulator and fails if the app crashes.
 - Simulation: web pages opened in a PC's Web Browser are now part of the recorded run. Restart, step back and rewind replay the request instead of losing it (before, a browser request made the run non-rewindable and Restart started an empty run, so Play only said "No more events"). Restarting after a network change also sends web requests and ping/tracert/nslookup commands again, and a page that was still loading when you switched to simulation mode is requested again. The browser keeps its page when you close and reopen the window.
 
