@@ -6,6 +6,9 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Design Report (File > Design Report…): the documents a network architect keeps with a diagram, built from the lab. An IP addressing plan with subnet usage and gateways, interface addresses, a VLAN table, a device inventory and a numbered cable schedule, plus design checks for overlapping subnets, duplicate addresses, gateways outside the subnet, missing VLANs and nearly full switches. Devices inside a named area (site, zone, rack) are listed under it. Export it all as Markdown, or any table as CSV.
+
 ## [0.1.5] - 2026-12-02
 
 ### Added

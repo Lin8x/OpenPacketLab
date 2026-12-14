@@ -6,6 +6,7 @@
   import { updater } from "../../update/updater.svelte";
   import { backupManager } from "../../backup/manager.svelte";
   import { openCheatsheet } from "../../cheatsheet/store.svelte";
+  import { openDesignReport } from "../../design/store.svelte";
   import { openLesson } from "../../learn/store.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
@@ -48,6 +49,7 @@
           <button role="menuitem" onclick={() => { menu = false; exportLab(); }}>Export Lab…</button>
           <button role="menuitem" onclick={() => { menu = false; exportAllLabs(); }}>Export All Labs…</button>
           <button role="menuitem" onclick={() => { menu = false; exportConfigs(); }}>Export Device Configs…</button>
+          <button role="menuitem" onclick={() => { menu = false; openDesignReport(); }}>Design Report…</button>
           <hr />
           <button role="menuitem" onclick={() => { menu = false; app.palette = true; }}>All Commands…<kbd>{mod}K</kbd></button>
           <button role="menuitem" onclick={() => { menu = false; app.sheet = "prefs"; }}>Settings…<kbd>{mod},</kbd></button>
