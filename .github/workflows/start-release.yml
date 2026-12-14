@@ -8,7 +8,8 @@ name: Start release
 #  2. Push a commit to main that changes the version in package.json (./scripts/version.sh 0.2.0).
 #     If that version has no tag yet, this dates the CHANGELOG, tags the commit and starts the Release workflow.
 #
-# Either way it waits for CI on the commit being released and stops if CI failed.
+# Either way it waits for CI on the commit being released and stops if a CI job failed (jobs GitHub
+# cancelled, such as a macOS job that never got a runner, don't stop it).
 # Tags made here are annotated but unsigned (the release files themselves are still signed in the Release
 # workflow). Run ./scripts/release.sh locally instead for a tag signed with your own key.
 #
@@ -104,7 +105,18 @@ jobs:
             read -r status conclusion url <<<"$run"
             if [[ "$status" == completed ]]; then
               [[ "$conclusion" == success ]] && { echo "CI passed: $url"; exit 0; }
-              echo "::error::CI on main ended with '$conclusion': $url. Fix it or re-run it, or start this again with 'Release even if CI hasn't passed'."
+              # A job GitHub cancelled (often a macOS runner that never came) isn't a failure of the code,
+              # and one platform shouldn't hold back the others. Only real failures stop the release.
+              id="${url##*/}"
+              failed="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join(", ")')"
+              if [[ -z "$failed" ]]; then
+                skipped="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                  --jq '[.jobs[] | select(.conclusion != "success") | .name] | join(", ")')"
+                echo "::warning::CI didn't finish these jobs, releasing anyway: ${skipped:-none}. $url"
+                exit 0
+              fi
+              echo "::error::CI on main failed in: $failed. $url. Fix it or re-run it, or start this again with 'Release even if CI hasn't passed'."
               exit 1
             fi
             echo "CI is $status, waiting ($url)"; sleep 30

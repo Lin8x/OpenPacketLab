@@ -284,8 +284,17 @@ jobs:
 
   publish:
     needs: [prepare, desktop, web, android, ios, docker]
+    # Publishes whatever built: one platform failing (or GitHub having no runner for it) doesn't hold
+    # back the others. Missing platforms are listed at the top of the release notes. Re-run the failed
+    # jobs later and this runs again, adding their files to the same release.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     name: Sign and publish the release
     runs-on: ubuntu-latest
+    outputs:
+      mac: ${{ steps.built.outputs.mac }}
+      windows: ${{ steps.built.outputs.windows }}
+      linux: ${{ steps.built.outputs.linux }}
+      ios: ${{ steps.built.outputs.ios }}
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -297,13 +306,46 @@ jobs:
         with:
           path: assets
           merge-multiple: true
+      - name: What built
+        id: built
+        run: |
+          all() { for f in "$@"; do [[ -e "assets/$f" ]] || { echo false; return; }; done; echo true; }
+          mac=$(all OpenPacketLab-macOS.dmg OpenPacketLab-macOS.app.tar.gz)
+          windows=$(all OpenPacketLab-Windows-x64-setup.exe OpenPacketLab-Windows-x64.msi OpenPacketLab-Windows-x64-portable.zip OpenPacketLab-Windows-arm64-setup.exe OpenPacketLab-Windows-arm64-portable.zip)
+          linux=$(all OpenPacketLab-Linux-x86_64.deb OpenPacketLab-Linux-aarch64.deb OpenPacketLab-Linux-x86_64.AppImage OpenPacketLab-Linux-aarch64.AppImage)
+          ios=$(all OpenPacketLab-iOS.ipa)
+          android=$(all OpenPacketLab.apk)
+          web=$(all OpenPacketLab-web.zip)
+          missing=()
+          [[ $windows == true ]] || missing+=("Windows")
+          [[ $mac == true ]] || missing+=("macOS")
+          [[ $linux == true ]] || missing+=("Linux")
+          [[ $android == true ]] || missing+=("Android")
+          [[ $ios == true ]] || missing+=("iPhone and iPad")
+          [[ $web == true ]] || missing+=("the web version")
+          [[ "${{ needs.docker.result }}" == success ]] || missing+=("the Docker image")
+          if (( ${#missing[@]} == 7 )); then echo "::error::Nothing built, so there's nothing to publish."; exit 1; fi
+          if (( ${#missing[@]} )); then
+            list="$(printf '%s, ' "${missing[@]}")"; list="${list%, }"
+            echo "::warning::Publishing without: $list. Re-run the failed jobs to add them to this release."
+            echo "missing=$list" >> "$GITHUB_OUTPUT"
+          fi
+          { echo "mac=$mac"; echo "windows=$windows"; echo "linux=$linux"; echo "ios=$ios"; } >> "$GITHUB_OUTPUT"
       - name: Installers and metadata
+        env:
+          MISSING: ${{ steps.built.outputs.missing }}
         run: |
           fpr="$(tr -d ' \n' < docs/release-key.fingerprint)"
           sed "s/__RELEASE_FINGERPRINT__/$fpr/" scripts/install.sh > assets/install.sh
           sed "s/__RELEASE_FINGERPRINT__/$fpr/" scripts/install.ps1 > assets/install.ps1
           cp packaging/linux/io.github.lin8x.openpacketlab.metainfo.xml assets/
-          node scripts/opl.mjs notes "$VERSION" > notes.md
+          {
+            if [[ -n "$MISSING" ]]; then
+              echo "> **Not in this release yet:** $MISSING. Those builds didn't finish; their files will be added here when they do. Until then, use the previous release for them."
+              echo
+            fi
+            node scripts/opl.mjs notes "$VERSION"
+          } > notes.md
       - name: SBOM
         uses: anchore/sbom-action@v0
         with:
@@ -346,14 +388,25 @@ jobs:
         run: |
           git fetch origin main && git checkout -B main origin/main
           node scripts/opl.mjs manifests "$VERSION" --assets assets
-          node scripts/release-assets.mjs altstore --version "$VERSION" --dir assets --notes notes.md
-          # This repository is also a Scoop bucket (bucket/). Homebrew uses Lin8x/homebrew-tap (below).
-          mkdir -p bucket
-          cp packaging/dist/scoop/openpacketlab.json bucket/openpacketlab.json
+          # Only point a package manager at this version once its platform's files are in the release.
+          if [[ "${{ steps.built.outputs.ios }}" == true ]]; then
+            node scripts/release-assets.mjs altstore --version "$VERSION" --dir assets --notes notes.md
+          fi
+          if [[ "${{ steps.built.outputs.windows }}" == true ]]; then
+            # This repository is also a Scoop bucket (bucket/). Homebrew uses Lin8x/homebrew-tap (below).
+            mkdir -p bucket
+            cp packaging/dist/scoop/openpacketlab.json bucket/openpacketlab.json
+          else
+            git checkout -- packaging/scoop-openpacketlab.json
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packaging bucket
-          git diff --cached --quiet || (git commit -m "Update package manifests for v$VERSION" && git push origin HEAD:main)
+          if ! git diff --cached --quiet; then
+            git commit -m "Update package manifests for v$VERSION"
+            # A re-run that adds a platform later may find main has moved on: rebase once and retry.
+            git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: package-manifests
@@ -361,7 +414,7 @@ jobs:
 
   homebrew:
     needs: [prepare, publish]
-    if: needs.prepare.outputs.prerelease == 'false'
+    if: needs.prepare.outputs.prerelease == 'false' && needs.publish.outputs.mac == 'true'
     name: Homebrew tap
     runs-on: ubuntu-latest
     env:
@@ -388,7 +441,7 @@ jobs:
 
   aur:
     needs: [prepare, publish]
-    if: needs.prepare.outputs.prerelease == 'false'
+    if: needs.prepare.outputs.prerelease == 'false' && needs.publish.outputs.linux == 'true'
     name: AUR (openpacketlab-bin)
     runs-on: ubuntu-latest
     env:
@@ -412,7 +465,7 @@ jobs:
 
   winget:
     needs: [prepare, publish]
-    if: needs.prepare.outputs.prerelease == 'false'
+    if: needs.prepare.outputs.prerelease == 'false' && needs.publish.outputs.windows == 'true'
     name: winget
     runs-on: windows-latest
     env:
@@ -430,7 +483,7 @@ jobs:
 
   chocolatey:
     needs: [prepare, publish]
-    if: needs.prepare.outputs.prerelease == 'false'
+    if: needs.prepare.outputs.prerelease == 'false' && needs.publish.outputs.windows == 'true'
     name: Chocolatey
     runs-on: windows-latest
     env:

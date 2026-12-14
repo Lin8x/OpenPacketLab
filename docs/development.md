@@ -34,6 +34,9 @@ The dev scripts are listed in [scripts/README.md](../scripts/README.md), and bui
      [Start release workflow](../.github/workflows/start-release.yml) tags it once CI passes.
 3. The [Release workflow](../.github/workflows/release.yml) builds every platform, signs `SHA256SUMS`, the
    images and the APK, publishes the release, and updates the package manifests and update feeds.
+   One platform failing (or GitHub having no macOS runner free) doesn't hold back the rest: the release is
+   published with whatever built, the notes list what's missing, and **Re-run failed jobs** on that run adds
+   the missing files to the same release later.
 
 Signing keys live only in GitHub secrets. `./scripts/keys.sh` creates them and prints what to store
 where. Each optional secret turns on one more channel or signature:
