@@ -6,6 +6,22 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A phone layout, used on phones, on tablets held upright and on phones held sideways. The tools sit in a bar along the bottom (Add, Select, Connect, Ping, Note, Area, Delete, Details). The device library and the inspector open as bottom sheets that you can swipe down to close. The File menu opens as an action sheet and includes Diagram Mode. The top bar keeps just the lab name, undo and redo, and Realtime/Simulation.
+- Touch gestures on the canvas: drag with one finger to pan and pinch to zoom. Long-press a device, cable, note or area for a menu (Open, Details, Connect a cable, Ping from here, Turn on/off, Duplicate, Delete). Long-press empty canvas to draw a selection box. Double-tap a note or area to edit it. The same menu opens with a right-click on desktop.
+- On touch screens, a banner says what to tap next (for example "Now tap the second device") and has Cancel or Done in place of Esc. A zoom-to-fit button joins the zoom controls.
+- A key row above the terminal on touch screens: Tab, ?, ↑, ↓, Ctrl+C, Ctrl+Z and Enter, which phone keyboards don't have.
+
+### Changed
+- On phones, device windows fill the screen, and dialogs (Settings, Export Image, sample labs and others) rise from the bottom edge. The Design Report and the command cheatsheet go full screen. The lab guide docks along the bottom of the canvas, and sample labs zoom to fit the small screen.
+- The simulation panel stacks the event list and packet details on narrow screens.
+- Bigger buttons, fields, switches, checkboxes, menu rows and hit areas for cables, area edges and the resize grip on touch screens. Desktop with a mouse looks the same as before.
+- Taps no longer leave hover highlights behind, and pull-to-refresh, tap flashes and the zoom when a field gets focus are turned off.
+
+### Fixed
+- The app stays clear of the notch or Dynamic Island, the home indicator, rounded corners and, in landscape, the side insets. On Android the app reports the system bar, camera cutout and keyboard sizes to the page, so older WebViews are covered too, and the terminal sits above the on-screen keyboard. On iOS the web view no longer adds its own insets on top.
+- Drags no longer get stuck when the system cancels a touch.
+
 ## [0.1.6] - 2026-12-14
 
 ### Added
