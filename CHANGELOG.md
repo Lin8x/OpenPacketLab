@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-15
+
 ### Added
 - A phone layout, used on phones, on tablets held upright and on phones held sideways. The tools sit in a bar along the bottom (Add, Select, Connect, Ping, Note, Area, Delete, Details). The device library and the inspector open as bottom sheets that you can swipe down to close. The File menu opens as an action sheet and includes Diagram Mode. The top bar keeps just the lab name, undo and redo, and Realtime/Simulation.
 - Touch gestures on the canvas: drag with one finger to pan and pinch to zoom. Long-press a device, cable, note or area for a menu (Open, Details, Connect a cable, Ping from here, Turn on/off, Duplicate, Delete). Long-press empty canvas to draw a selection box. Double-tap a note or area to edit it. The same menu opens with a right-click on desktop.
