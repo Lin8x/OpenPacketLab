@@ -1,17 +1,17 @@
 {
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Open-source network simulator and teaching lab. No account required.",
   "homepage": "https://github.com/Lin8x/OpenPacketLab",
   "license": "Apache-2.0",
   "notes": "Update with: scoop update openpacketlab (the app can run this for you from Settings > About and updates).",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.6/OpenPacketLab-Windows-x64-portable.zip",
-      "hash": "258cb9e3e26b267bddf1eb6abca2b592650bc4d3d4025c969ed33b66e1f4cd34"
+      "url": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.7/OpenPacketLab-Windows-x64-portable.zip",
+      "hash": "a2441016a24f34a458777c17943569711a94ad965b437fb0e0f483ddec953d3b"
     },
     "arm64": {
-      "url": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.6/OpenPacketLab-Windows-arm64-portable.zip",
-      "hash": "90aca649fac9d44913cb7b289f384ba8bde421e18c9a43238d1996b9cfb7d6dc"
+      "url": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.7/OpenPacketLab-Windows-arm64-portable.zip",
+      "hash": "7c16fba0018719840ae6d0a0e09989fca74ea1ea54705f6a0653019d6390d26d"
     }
   },
   "extract_dir": "OpenPacketLab",
