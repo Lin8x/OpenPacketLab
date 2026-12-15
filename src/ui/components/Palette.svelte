@@ -135,7 +135,7 @@
       padding-top: calc(var(--safe-top) + 8px);
     }
     .pal {
-      width: calc(100% - 16px);
+      width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
     }
   }
 </style>

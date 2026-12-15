@@ -15,6 +15,15 @@ class NativePlugin: Plugin {
   private static var registered = false
 
   override func load(webview: WKWebView) {
+    // Safe areas: draw under the notch, Dynamic Island and home indicator and let the
+    // page pad itself with env(safe-area-inset-*). With the default automatic
+    // adjustment the scroll view adds the insets too, which pushes the page down
+    // and cuts off the bottom bar.
+    DispatchQueue.main.async {
+      webview.scrollView.contentInsetAdjustmentBehavior = .never
+      webview.scrollView.contentInset = .zero
+      webview.scrollView.scrollIndicatorInsets = .zero
+    }
     // Background refresh: iOS decides when it runs (usually a few times a day, more often for
     // apps used often). The app then runs due backups, sync and update checks.
     if !NativePlugin.registered {

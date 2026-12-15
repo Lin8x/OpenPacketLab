@@ -1209,8 +1209,8 @@
     z-index: 4;
   }
   .compact .diagbar {
-    left: 8px;
-    right: 8px;
+    left: var(--edge-l);
+    right: var(--edge-r);
     transform: none;
     flex-wrap: wrap;
     row-gap: 2px;
@@ -1304,7 +1304,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    max-width: calc(100% - 20px);
+    max-width: calc(100% - 20px - var(--safe-left) - var(--safe-right));
     padding: 5px 5px 5px 14px;
     border-radius: 999px;
     background: var(--label);
@@ -1345,11 +1345,19 @@
   .compact .ctxscrim {
     background: rgba(0, 0, 0, 0.25);
   }
+  /* Landscape phones: keep overlays clear of the notch and rounded corners. */
+  .wrap.compact {
+    --edge-l: max(8px, var(--safe-left));
+    --edge-r: max(8px, var(--safe-right));
+  }
+  .compact .zoombar {
+    right: max(12px, var(--safe-right));
+  }
   .compact .ctx,
   .compact .picker {
     position: absolute;
-    left: 8px !important;
-    right: 8px;
+    left: var(--edge-l) !important;
+    right: var(--edge-r);
     top: auto !important;
     bottom: 8px;
     width: auto;
@@ -1372,8 +1380,8 @@
     margin-top: 3px;
   }
   .compact .areapick {
-    left: 8px;
-    right: 8px;
+    left: var(--edge-l);
+    right: var(--edge-r);
     max-width: none;
     min-width: 0;
   }

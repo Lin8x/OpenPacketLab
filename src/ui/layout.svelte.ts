@@ -29,17 +29,43 @@ class Layout {
     c.addEventListener("change", apply);
     t.addEventListener("change", apply);
 
+    // Safe areas: CSS env(safe-area-inset-*) covers iOS and recent Android
+    // WebViews. The Android app also reports its system bar, cutout and
+    // keyboard insets itself (opl-native plugin), for WebViews that report none.
+    const root = document.documentElement.style;
+    let vvKeyboard = 0;
+    let nativeKeyboard = 0;
+    const keyboard = () => {
+      const h = Math.max(vvKeyboard, nativeKeyboard);
+      root.setProperty("--keyboard", `${h}px`);
+      document.documentElement.toggleAttribute("data-keyboard", h > 60);
+    };
+    type Insets = { top: number; right: number; bottom: number; left: number; keyboard: number };
+    const native = (i: Insets) => {
+      for (const side of ["top", "right", "bottom", "left"] as const) root.setProperty(`--native-safe-${side}`, `${Math.round(i[side] || 0)}px`);
+      nativeKeyboard = Math.round(i.keyboard || 0);
+      keyboard();
+    };
+    const w = window as unknown as { __oplInsets?: (i: Insets) => void; OplInsets?: { get(): string } };
+    w.__oplInsets = native;
+    try {
+      const now = w.OplInsets?.get();
+      if (now) native(JSON.parse(now));
+    } catch {
+      // No native insets (web, desktop, iOS).
+    }
+
     // iOS lays the on-screen keyboard over the page instead of resizing it, so
     // full-screen views (a device's terminal) read its height from --keyboard.
     const vv = window.visualViewport;
     if (vv) {
-      const kb = () => {
-        const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-        document.documentElement.style.setProperty("--keyboard", `${h}px`);
+      const measure = () => {
+        vvKeyboard = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        keyboard();
       };
-      vv.addEventListener("resize", kb);
-      vv.addEventListener("scroll", kb);
-      kb();
+      vv.addEventListener("resize", measure);
+      vv.addEventListener("scroll", measure);
+      measure();
     }
   }
 

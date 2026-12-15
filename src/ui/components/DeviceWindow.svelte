@@ -190,6 +190,10 @@
     padding-bottom: var(--safe-bottom);
     background: var(--window);
   }
+  /* The keyboard covers the home indicator, so no gap is needed above it. */
+  :global(html[data-keyboard]) .full .content {
+    padding-bottom: 0;
+  }
   .full .titlebar {
     height: auto;
     flex-wrap: wrap;

@@ -9,7 +9,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.content.FileProvider
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -27,6 +30,7 @@ import app.tauri.plugin.Plugin
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import kotlin.math.max
 
 @InvokeArg
 class InstallArgs {
@@ -48,6 +52,37 @@ class NativePlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         instance = this
+        watchInsets(webView)
+    }
+
+    // Safe areas. The app draws edge to edge (MainActivity), under the status bar,
+    // navigation bar, camera cutout and keyboard. Older WebViews report no
+    // env(safe-area-inset-*) for these, so the page also gets them from here, in CSS
+    // pixels: pulled once at startup (OplInsets.get) and pushed on every change.
+    // See src/ui/layout.svelte.ts.
+    @Volatile private var insetsJson = """{"top":0,"right":0,"bottom":0,"left":0,"keyboard":0}"""
+
+    inner class InsetsBridge {
+        @JavascriptInterface
+        fun get(): String = insetsJson
+    }
+
+    private fun watchInsets(webView: WebView) {
+        webView.addJavascriptInterface(InsetsBridge(), "OplInsets")
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val d = view.resources.displayMetrics.density
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val keyboard = max(0, ime.bottom - bars.bottom)
+            val json = """{"top":${bars.top / d},"right":${bars.right / d},"bottom":${bars.bottom / d},"left":${bars.left / d},"keyboard":${keyboard / d}}"""
+            if (json != insetsJson) {
+                insetsJson = json
+                webView.post { webView.evaluateJavascript("window.__oplInsets && window.__oplInsets($json)", null) }
+            }
+            // Let the WebView handle them as well, so newer versions keep their own env() values.
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+        ViewCompat.requestApplyInsets(webView)
     }
 
     /** Package name of the app store or tool that installed us ("" if installed from a file). */

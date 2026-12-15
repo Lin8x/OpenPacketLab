@@ -553,7 +553,7 @@
       display: none;
     }
   }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
     .win {
       width: 100vw;
       height: 100%;
