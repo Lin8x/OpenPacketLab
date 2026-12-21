@@ -30,7 +30,9 @@
     const onResize = () => (resizing = performance.now());
     const onScroll = (e: Event) => {
       const t = e.target as Element;
-      if (performance.now() - resizing < 400 || document.documentElement.hasAttribute("data-relayout")) return;
+      // The browser clamps a scroller to its new end when it shrinks; that is not a choice to remember.
+      const clamped = t.scrollTop >= t.scrollHeight - t.clientHeight - 1;
+      if (clamped && (performance.now() - resizing < 400 || document.documentElement.hasAttribute("data-relayout"))) return;
       wanted.set(t, t.scrollTop);
     };
     const restore = () => {

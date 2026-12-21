@@ -97,7 +97,9 @@ try {
     await name.type("-x");
   }
   const lib = page.locator(".lib .body");
+  await page.waitForTimeout(500);
   await lib.evaluate((el) => (el.scrollTop = 120));
+  await page.waitForTimeout(100);
   const before = await page.evaluate(() => ({
     name: document.querySelector(".insp .namefield")?.value ?? null,
     libScroll: document.querySelector(".lib .body")?.scrollTop ?? 0,
