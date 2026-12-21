@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-21
+
 ### Changed
 - The layout follows the window, not the device. It picks its arrangement from the window's width and height and changes live as you resize, with no reload, keeping the open lab, the selection, scroll positions and anything you are typing:
   - **Narrow and tall** (phones in portrait, a desktop window dragged narrow, a browser tab in split screen, Slide Over): the phone layout, with tools along the bottom, bottom sheets and larger touch targets, now also with a mouse.
