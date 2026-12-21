@@ -9,7 +9,7 @@
   }
 </script>
 
-<footer class="status" class:compact={layout.compact}>
+<footer class="status" class:compact={layout.compact || layout.veryShort}>
   {#if app.mode === "realtime"}
     <button class="btn plain sm" onclick={() => (app.paused = !app.paused)} title={app.paused ? "Resume time" : "Pause time"}>
       <Icon name={app.paused ? "play" : "pause"} size={14} />{app.paused ? "Paused" : "Realtime"}

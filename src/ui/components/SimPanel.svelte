@@ -2,9 +2,13 @@
   import { app, ALL_PROTOCOLS } from "../state.svelte";
   import { describeLayers } from "../../engine/packets";
   import Icon from "./Icon.svelte";
+  import { layout } from "../layout.svelte";
 
   let showFilters = $state(false);
-  let height = $state(typeof window !== "undefined" && window.innerHeight < 900 && window.innerWidth <= 760 ? 230 : 260);
+  let height = $state(260);
+  // Never more than about half the window, so short windows keep some canvas;
+  // the list inside scrolls.
+  const shown = $derived(Math.round(Math.min(height, Math.max(110, layout.vh * (layout.short ? 0.42 : 0.5)))));
   let listEl: HTMLDivElement | undefined = $state();
 
   const events = $derived(app.events);
@@ -31,8 +35,8 @@
 
   function resize(e: PointerEvent) {
     const y0 = e.clientY;
-    const h0 = height;
-    const move = (ev: PointerEvent) => (height = Math.max(140, Math.min(window.innerHeight - 200, h0 - (ev.clientY - y0))));
+    const h0 = shown;
+    const move = (ev: PointerEvent) => (height = Math.max(110, Math.min(window.innerHeight - 160, h0 - (ev.clientY - y0))));
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -42,7 +46,7 @@
   }
 </script>
 
-<section class="sim" style:height="{height}px" aria-label="Simulation">
+<section class="sim" style:height="{shown}px" aria-label="Simulation">
   <div class="grip" onpointerdown={resize} role="separator" aria-orientation="horizontal"></div>
   <div class="bar">
     <div class="ctl">

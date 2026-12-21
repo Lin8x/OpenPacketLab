@@ -216,9 +216,11 @@
 </aside>
 
 <style>
-  /* Inside the phone layout's bottom sheet. */
-  :global(.msheet-body) .insp {
+  /* The panel slot sets the width (side panel) or fills the bottom sheet. */
+  :global(.slot) .insp {
     width: auto;
+  }
+  :global(.slot.sheet) .insp {
     flex: 1;
     background: none;
     backdrop-filter: none;

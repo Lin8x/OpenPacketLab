@@ -1,6 +1,6 @@
 // User-facing commands shared by the toolbar, menus, palette and shortcuts.
 
-import { canvasSize, layout } from "./layout.svelte";
+import { canvasSize, layout, togglePanel } from "./layout.svelte";
 import { openDesignReport } from "../design/store.svelte";
 import { app } from "./state.svelte";
 import { openCheatsheet } from "../cheatsheet/store.svelte";
@@ -334,8 +334,8 @@ export function actions(): Action[] {
     { id: "fit", title: "Zoom to Fit", group: "View", shortcut: "0", icon: "fit", run: () => zoomToFit() },
     { id: "diagram", title: "Diagram Mode (clean, labelled view)", group: "View", shortcut: "D", icon: "layers", run: () => void (app.diagramMode = !app.diagramMode) },
     { id: "snap-all", title: "Align All Devices to the Grid", group: "View", icon: "fit", run: snapAllToGrid },
-    { id: "library", title: "Toggle Device Library", group: "View", icon: "sidebar", run: () => void (app.showLibrary = !app.showLibrary) },
-    { id: "inspector", title: "Toggle Inspector", group: "View", icon: "inspector", run: () => void (app.showInspector = !app.showInspector) },
+    { id: "library", title: "Toggle Device Library", group: "View", icon: "sidebar", run: () => togglePanel("library") },
+    { id: "inspector", title: "Toggle Inspector", group: "View", icon: "inspector", run: () => togglePanel("inspector") },
     { id: "prefs", title: "Settings…", group: "App", shortcut: ",", icon: "gear", run: () => void (app.sheet = "prefs") },
     { id: "shortcuts", title: "Keyboard Shortcuts", group: "App", icon: "keyboard", run: () => void (app.sheet = "shortcuts") },
     { id: "about", title: "About and updates", group: "App", icon: "info", run: () => void (app.sheet = "about") },

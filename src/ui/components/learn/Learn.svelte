@@ -764,33 +764,39 @@
     gap: 8px;
   }
 
-  @media (max-width: 760px) {
-    .navbtn {
-      display: inline-flex;
-    }
-    .sub,
-    .progress .bar {
-      display: none;
-    }
-    .nav {
-      position: absolute;
-      top: var(--toolbar-h);
-      bottom: 0;
-      left: 0;
-      z-index: 2;
-      transform: translateX(-100%);
-      transition: transform 0.2s;
-      box-shadow: var(--shadow);
-    }
-    .nav.open {
-      transform: none;
-    }
-    .home,
-    .lesson {
-      padding: 20px 16px 48px;
-    }
-    h1 {
-      font-size: 23px;
-    }
+  :global(html[data-width="compact"]) .navbtn,
+  :global(html[data-width="medium"]) .navbtn {
+    display: inline-flex;
+  }
+  :global(html[data-width="compact"]) .sub,
+  :global(html[data-width="compact"]) .progress .bar,
+  :global(html[data-width="medium"]) .sub,
+  :global(html[data-width="medium"]) .progress .bar {
+    display: none;
+  }
+  :global(html[data-width="compact"]) .nav,
+  :global(html[data-width="medium"]) .nav {
+    position: absolute;
+    top: var(--toolbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+    box-shadow: var(--shadow);
+  }
+  :global(html[data-width="compact"]) .nav.open,
+  :global(html[data-width="medium"]) .nav.open {
+    transform: none;
+  }
+  :global(html[data-width="compact"]) .home,
+  :global(html[data-width="compact"]) .lesson,
+  :global(html[data-width="medium"]) .home,
+  :global(html[data-width="medium"]) .lesson {
+    padding: 20px 16px 48px;
+  }
+  :global(html[data-width="compact"]) h1,
+  :global(html[data-width="medium"]) h1 {
+    font-size: 23px;
   }
 </style>

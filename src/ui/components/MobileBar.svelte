@@ -1,8 +1,11 @@
 <script lang="ts">
-  // The phone layout's bottom bar: the device library, the canvas tools and the
-  // inspector, where a thumb can reach them.
+  // The tools bar outside the wide layout: along the bottom in the phone layout,
+  // where a thumb can reach it, or as a side rail on medium and short windows.
+  // Holds the device library, the canvas tools and the inspector.
   import { app, type Tool } from "../state.svelte";
-  import { layout } from "../layout.svelte";
+  import { panelOpen, togglePanel } from "../layout.svelte";
+
+  let { rail = false }: { rail?: boolean } = $props();
   import Icon from "./Icon.svelte";
 
   const tools: { id: Tool; icon: string; label: string }[] = [
@@ -22,16 +25,16 @@
   }
 </script>
 
-<nav class="mbar" aria-label="Tools">
-  <button class="add" class:on={layout.panel === "library" || !!app.placing} aria-label="Add a device" onclick={() => layout.toggle("library")}>
+<nav class="mbar" class:rail aria-label="Tools">
+  <button class="add" class:on={panelOpen("library") || !!app.placing} aria-label="Add a device" title="Add a device" onclick={() => togglePanel("library")}>
     <span class="plus"><Icon name="plus" size={18} stroke={2.4} /></span><span class="l">Add</span>
   </button>
   {#each tools as t}
-    <button class:on={app.tool === t.id && !app.placing} aria-pressed={app.tool === t.id} onclick={() => pick(t.id)}>
+    <button class:on={app.tool === t.id && !app.placing} aria-pressed={app.tool === t.id} aria-label={t.label} title={t.label} onclick={() => pick(t.id)}>
       <Icon name={t.icon} size={21} /><span class="l">{t.label}</span>
     </button>
   {/each}
-  <button class:on={layout.panel === "inspector"} aria-label="Details" onclick={() => layout.toggle("inspector")}>
+  <button class:on={panelOpen("inspector")} aria-label="Details" title="Details" onclick={() => togglePanel("inspector")}>
     <Icon name="info" size={21} /><span class="l">Details</span>
   </button>
 </nav>
@@ -89,5 +92,40 @@
   }
   .add.on .plus {
     background: var(--accent-hover);
+  }
+  /* Side rail: a column at the left edge, clear of the notch when held sideways.
+     Scrolls when the window is too short for every button. */
+  .mbar.rail {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    width: 64px;
+    box-sizing: content-box;
+    padding: 6px 4px max(6px, var(--safe-bottom)) max(4px, var(--safe-left));
+    border-top: none;
+    border-right: 0.5px solid var(--separator);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .rail button {
+    flex: none;
+    min-height: 50px;
+  }
+  .rail .add {
+    margin-bottom: 4px;
+  }
+  /* Short windows: icons only, so all eight fit. */
+  :global(html[data-height="short"]) .rail button,
+  :global(html[data-height="very-short"]) .rail button {
+    min-height: 40px;
+  }
+  :global(html[data-height="short"]) .rail .l,
+  :global(html[data-height="very-short"]) .rail .l {
+    display: none;
+  }
+  :global(html[data-height="short"]) .mbar.rail,
+  :global(html[data-height="very-short"]) .mbar.rail {
+    width: 48px;
   }
 </style>

@@ -157,9 +157,8 @@
     background: color-mix(in srgb, var(--red, #ff3b30) 18%, transparent);
     color: var(--red, #ff3b30);
   }
-  @media (max-width: 700px) {
-    .sgrid {
-      grid-template-columns: 1fr;
-    }
+  :global(html[data-width="compact"]) .sgrid,
+  :global(html[data-width="medium"]) .sgrid {
+    grid-template-columns: 1fr;
   }
 </style>

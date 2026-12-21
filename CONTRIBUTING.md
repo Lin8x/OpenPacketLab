@@ -52,6 +52,22 @@ to content, system colors and typography, and standard controls. Keep new UI
 consistent with the tokens in `src/ui/styles.css` and draw icons in the same
 24 px line style as `Icon.svelte`. All artwork must be original.
 
+### Window sizes
+
+The layout follows the window, never the device. `src/ui/breakpoints.ts` is
+the one place that names the sizes where it changes, and `src/ui/layout.svelte.ts`
+writes the current shape to `<html>` as `data-shape`, `data-width`,
+`data-height`, `data-nav` and `data-panels`. Style a component for a size with
+those attributes (for example `:global(html[data-nav="bottom"]) .x`), not with
+its own `@media (max-width: …)`, so every screen switches at the same sizes.
+Every layout must offer every feature; only the arrangement changes.
+
+To check a change, run `npm run dev` and open `/dev/screen-sizes.html`: it
+shows the app at each of the six shapes (narrow and tall, medium, wide, very
+wide, short and wide, very short), at any size you type, and with a sweep from
+full size down to phone size and back. `node tests/e2e/layouts.mjs dist shots/`
+checks every shape after `npm run build` and saves a screenshot of each.
+
 ## License
 
 By contributing you agree that your contributions are licensed under the

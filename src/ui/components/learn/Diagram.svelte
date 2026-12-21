@@ -610,13 +610,11 @@
     font-size: 10.5px;
     fill: var(--secondary);
   }
-  @media (max-width: 600px) {
-    .flabel {
-      width: 52px;
-    }
-    .fcell b {
-      font-size: 10.5px;
-    }
+  :global(html[data-width="compact"]) .flabel {
+    width: 52px;
+  }
+  :global(html[data-width="compact"]) .fcell b {
+    font-size: 10.5px;
   }
   .svg .tick.unit {
     text-anchor: end;

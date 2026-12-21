@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Screen sizes · OpenPacketLab</title>
+    <style>
+      :root {
+        font: 13px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: Canvas;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+      }
+      button,
+      input {
+        font: inherit;
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+        background: transparent;
+        color: inherit;
+      }
+      button.on {
+        background: #007aff;
+        border-color: #007aff;
+        color: #fff;
+      }
+      input {
+        width: 64px;
+      }
+      .info {
+        margin-left: auto;
+        opacity: 0.7;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: color-mix(in srgb, CanvasText 6%, Canvas);
+      }
+      .frame {
+        transform-origin: center;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+      }
+      iframe {
+        border: 0;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Development only: `npm run dev`, then open /dev/screen-sizes.html. The app
+         runs in a frame of the chosen size and picks its layout from that size,
+         as it does in a window of that size on any device. -->
+    <header>
+      <span id="shapes"></span>
+      <span>
+        <input id="w" type="number" min="240" max="3840" aria-label="Width" /> ×
+        <input id="h" type="number" min="200" max="2160" aria-label="Height" />
+      </span>
+      <button id="sweep" title="Drag from full size down to phone width and height and back">Sweep</button>
+      <span class="info" id="info"></span>
+    </header>
+    <main><div class="frame" id="frame"><iframe id="app" src="/" title="OpenPacketLab"></iframe></div></main>
+    <script type="module">
+      import { SHAPES, classify } from "/src/ui/breakpoints.ts";
+      const $ = (id) => document.getElementById(id);
+      const frame = $("frame");
+      const app = $("app");
+      let cur = { width: 1280, height: 800 };
+      function set(w, h) {
+        cur = { width: Math.round(w), height: Math.round(h) };
+        app.style.width = `${cur.width}px`;
+        app.style.height = `${cur.height}px`;
+        $("w").value = cur.width;
+        $("h").value = cur.height;
+        const main = document.querySelector("main");
+        const s = Math.min(1, (main.clientWidth - 40) / cur.width, (main.clientHeight - 40) / cur.height);
+        frame.style.transform = `scale(${s})`;
+        const l = classify(cur.width, cur.height);
+        $("info").textContent = `${cur.width} × ${cur.height} · ${l.shape} · nav ${l.nav} · panels ${l.panels}${s < 1 ? ` · shown at ${Math.round(s * 100)}%` : ""}`;
+        for (const b of $("shapes").children) b.classList.toggle("on", b.dataset.shape === l.shape);
+      }
+      for (const s of SHAPES) {
+        const b = document.createElement("button");
+        b.textContent = s.label;
+        b.dataset.shape = s.shape;
+        b.title = `${s.width} × ${s.height}`;
+        b.onclick = () => set(s.width, s.height);
+        $("shapes").append(b);
+      }
+      $("w").onchange = () => set(+$("w").value, cur.height);
+      $("h").onchange = () => set(cur.width, +$("h").value);
+      window.onresize = () => set(cur.width, cur.height);
+      $("sweep").onclick = async () => {
+        const steps = [];
+        for (let w = 1600; w >= 360; w -= 40) steps.push([w, 900]);
+        for (let h = 900; h >= 300; h -= 30) steps.push([360, h]);
+        for (let w = 360; w <= 1600; w += 60) steps.push([w, 300 + ((w - 360) / 1240) * 600]);
+        for (const [w, h] of steps) {
+          set(w, h);
+          await new Promise((r) => setTimeout(r, 70));
+        }
+      };
+      set(1280, 800);
+    </script>
+  </body>
+</html>

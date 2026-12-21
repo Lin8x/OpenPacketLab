@@ -2,7 +2,7 @@
   import { app, LIBRARY } from "../state.svelte";
   import { prefs, savePrefs } from "../prefs.svelte";
   import { importBytes, snapAllToGrid, duplicateSelection, zoomToFit } from "../actions";
-  import { layout, haptic } from "../layout.svelte";
+  import { layout, haptic, togglePanel } from "../layout.svelte";
   import { IosDevice } from "../../engine/devices/ios";
   import { Host } from "../../engine/devices/host";
   import { diagramBody, diagramModel, PAPER, DEFAULT_OPTIONS } from "../diagram";
@@ -193,8 +193,7 @@
   }
 
   function showDetails() {
-    if (layout.compact) layout.panel = "inspector";
-    else app.showInspector = true;
+    togglePanel("inspector", true);
   }
 
   function addNoteAt(x: number, y: number) {

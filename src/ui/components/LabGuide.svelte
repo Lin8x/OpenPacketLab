@@ -3,6 +3,7 @@
   import { lessonLinks } from "../lessonLinks";
   import Icon from "./Icon.svelte";
   import { layout } from "../layout.svelte";
+  import { untrack } from "svelte";
 
   const g = $derived(app.guide);
   let done = $state<boolean[]>([]);
@@ -18,6 +19,21 @@
       showSolution = false;
       showWhy = false;
     }
+  });
+  // Very short windows (split screen top and bottom): the guide is a secondary
+  // panel, so it folds to its pill first, and comes back when there is room.
+  let foldedForSize = false;
+  $effect(() => {
+    const tight = layout.veryShort;
+    untrack(() => {
+      if (tight && app.guideOpen) {
+        app.guideOpen = false;
+        foldedForSize = true;
+      } else if (!tight && foldedForSize) {
+        foldedForSize = false;
+        app.guideOpen = true;
+      }
+    });
   });
   const count = $derived(done.filter(Boolean).length);
 </script>
@@ -86,6 +102,16 @@
     color: var(--label);
     z-index: 20;
     font-size: 13px;
+  }
+  /* Very wide windows: room for a wider guide with shorter, readable lines. */
+  :global(html[data-width="extra"]) .guide:not(.compact) {
+    width: 380px;
+    font-size: 14px;
+  }
+  /* Short windows: the guide keeps clear of the status bar and scrolls. */
+  :global(html[data-height="short"]) .guide:not(.compact) {
+    top: 8px;
+    max-height: calc(100% - 44px);
   }
   /* Phones: a card along the bottom of the canvas, so the topology stays visible above it. */
   .guide.compact {

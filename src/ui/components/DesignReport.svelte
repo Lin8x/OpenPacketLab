@@ -329,37 +329,55 @@
     margin-top: 40px;
   }
   /* Phones: full screen, clear of the notch, with short button labels. */
-  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
-    .win {
-      width: 100%;
-      height: 100%;
-      border-radius: 0;
-      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-    }
-    header {
-      flex-wrap: nowrap;
-      padding: 8px 8px 4px 16px;
-    }
-    .ttl {
-      min-width: 0;
-    }
-    .ttl h2 {
-      white-space: nowrap;
-    }
-    .sum,
-    .bl {
-      display: none;
-    }
-    .bs {
-      display: inline;
-    }
-    .acts {
-      gap: 4px;
-    }
-    .bar,
-    .body {
-      padding-left: 12px;
-      padding-right: 12px;
-    }
+  :global(html[data-nav="bottom"]) .win,
+  :global(html[data-height="short"]) .win,
+  :global(html[data-height="very-short"]) .win {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+  :global(html[data-nav="bottom"]) header,
+  :global(html[data-height="short"]) header,
+  :global(html[data-height="very-short"]) header {
+    flex-wrap: nowrap;
+    padding: 8px 8px 4px 16px;
+  }
+  :global(html[data-nav="bottom"]) .ttl,
+  :global(html[data-height="short"]) .ttl,
+  :global(html[data-height="very-short"]) .ttl {
+    min-width: 0;
+  }
+  :global(html[data-nav="bottom"]) .ttl h2,
+  :global(html[data-height="short"]) .ttl h2,
+  :global(html[data-height="very-short"]) .ttl h2 {
+    white-space: nowrap;
+  }
+  :global(html[data-nav="bottom"]) .sum,
+  :global(html[data-nav="bottom"]) .bl,
+  :global(html[data-height="short"]) .sum,
+  :global(html[data-height="short"]) .bl,
+  :global(html[data-height="very-short"]) .sum,
+  :global(html[data-height="very-short"]) .bl {
+    display: none;
+  }
+  :global(html[data-nav="bottom"]) .bs,
+  :global(html[data-height="short"]) .bs,
+  :global(html[data-height="very-short"]) .bs {
+    display: inline;
+  }
+  :global(html[data-nav="bottom"]) .acts,
+  :global(html[data-height="short"]) .acts,
+  :global(html[data-height="very-short"]) .acts {
+    gap: 4px;
+  }
+  :global(html[data-nav="bottom"]) .bar,
+  :global(html[data-nav="bottom"]) .body,
+  :global(html[data-height="short"]) .bar,
+  :global(html[data-height="short"]) .body,
+  :global(html[data-height="very-short"]) .bar,
+  :global(html[data-height="very-short"]) .body {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 </style>

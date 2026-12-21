@@ -1,6 +1,6 @@
 <script lang="ts">
   import { sync } from "../sync/client.svelte";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { app } from "./state.svelte";
   import { prefs } from "./prefs.svelte";
   import { backups } from "./storage";
@@ -27,9 +27,9 @@
   import { learn, openLesson } from "../learn/store.svelte";
   import LabGuide from "./components/LabGuide.svelte";
   import { designReport } from "../design/store.svelte";
-  import { layout } from "./layout.svelte";
+  import { layout, panelOpen, togglePanel } from "./layout.svelte";
   import MobileBar from "./components/MobileBar.svelte";
-  import MobileSheet from "./components/MobileSheet.svelte";
+  import PanelSlot from "./components/PanelSlot.svelte";
 
   // Learn section <-> command cheatsheet links.
   crossLinks.openCheatsheet = (id) => openCheatsheet(id);
@@ -60,6 +60,29 @@
     const n = app.windows.length;
     if (n > windowCount) layout.panel = null;
     windowCount = n;
+  });
+
+  // Moving between layouts keeps what was open. Both side panels (wide windows)
+  // and the one panel or sheet (narrower windows) map onto each other, and a
+  // panel with the keyboard focus in it (something being typed) stays open.
+  let prevPanels = layout.panels;
+  $effect(() => {
+    const now = layout.panels;
+    untrack(() => {
+      if (now === prevPanels) return;
+      const focused = (document.activeElement?.closest("[data-panel]") as HTMLElement | null)?.dataset.panel as "library" | "inspector" | undefined;
+      if (now === "both") {
+        if (layout.panel === "library") app.showLibrary = true;
+        if (layout.panel === "inspector") app.showInspector = true;
+        layout.panel = null;
+      } else if (prevPanels === "both") {
+        layout.panel = focused ?? (now === "single" && app.showInspector && app.selection.size ? "inspector" : null);
+      } else if (now === "sheet") {
+        // A side panel becomes a sheet over the canvas only if it is in use.
+        layout.panel = focused ?? null;
+      }
+      prevPanels = now;
+    });
   });
 
   $effect(() => {
@@ -238,26 +261,20 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="app" class:compact={layout.compact}>
+<div class="app" class:compact={layout.compact} class:rail={layout.rail}>
   <Toolbar />
   <div class="main">
-    {#if app.showLibrary && !layout.compact}<Library />{/if}
+    {#if layout.rail}<MobileBar rail />{/if}
+    <PanelSlot name="library" title="Add a device" side="left" sheet={layout.compact} open={panelOpen("library")} onclose={() => togglePanel("library", false)}><Library /></PanelSlot>
     <div class="center">
       <Canvas />
       <LabGuide />
       {#if app.mode === "simulation"}<SimPanel />{/if}
       <StatusBar />
     </div>
-    {#if app.showInspector && !layout.compact}<Inspector />{/if}
+    <PanelSlot name="inspector" title="Details" side="right" sheet={layout.compact} open={panelOpen("inspector")} onclose={() => togglePanel("inspector", false)}><Inspector /></PanelSlot>
   </div>
-  {#if layout.compact}
-    <MobileBar />
-    {#if layout.panel === "library"}
-      <MobileSheet title="Add a device" tall onclose={() => (layout.panel = null)}><Library /></MobileSheet>
-    {:else if layout.panel === "inspector"}
-      <MobileSheet title="Details" tall onclose={() => (layout.panel = null)}><Inspector /></MobileSheet>
-    {/if}
-  {/if}
+  {#if layout.compact}<MobileBar />{/if}
   {#each app.windows as w (w.id)}
     <DeviceWindow win={w} />
   {/each}
@@ -279,6 +296,7 @@
     flex: 1;
     display: flex;
     min-height: 0;
+    position: relative;
   }
   .center {
     flex: 1;

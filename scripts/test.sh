@@ -21,6 +21,7 @@ else skipped+=("Rust tests (no cargo)"); fi
 step "Web build"; run npx vite build
 if node -e 'require("playwright")' 2>/dev/null; then
   step "PWA: offline and updates"; run node tests/e2e/pwa.mjs
+  step "Layouts at every window shape"; run node tests/e2e/layouts.mjs
   [[ -x server/target/release/openpacketlab-server ]] && { step "Sync in two browsers"; run node tests/e2e/sync.mjs; }
 else skipped+=("browser tests (npm i --no-save playwright)"); fi
 if [[ -d release ]] && ls release/OpenPacketLab-Linux-*.tar.gz >/dev/null 2>&1; then

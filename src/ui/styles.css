@@ -388,51 +388,54 @@ kbd {
 /* Fingers need bigger targets than a mouse: Apple asks for 44 pt and Google
    for 48 dp. Controls grow on touch screens; the desktop look is unchanged. */
 
+/* Larger targets on touch screens, and in the phone layout whatever the pointer
+   (layout.svelte.ts sets data-touch). */
+:where(:root[data-touch]) .btn {
+  height: 38px;
+  padding: 0 14px;
+}
+:where(:root[data-touch]) .btn.icon {
+  width: 40px;
+}
+:where(:root[data-touch]) .btn.lg {
+  height: 44px;
+}
+:where(:root[data-touch]) .field {
+  height: 38px;
+  font-size: 15px;
+}
+:where(:root[data-touch]) textarea.field {
+  height: auto;
+}
+:where(:root[data-touch]) .segmented {
+  padding: 3px;
+}
+:where(:root[data-touch]) .segmented button {
+  height: 32px;
+  padding: 0 12px;
+}
+:where(:root[data-touch]) .switch {
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+}
+:where(:root[data-touch]) .switch::after {
+  width: 22px;
+  height: 22px;
+}
+:where(:root[data-touch]) .switch:checked::after {
+  transform: translateX(18px);
+}
+:where(:root[data-touch]) .group > .row {
+  min-height: 46px;
+}
+:where(:root[data-touch]) input[type="checkbox"]:not(.switch),
+:where(:root[data-touch]) input[type="radio"] {
+  width: 20px;
+  height: 20px;
+}
+
 @media (pointer: coarse) {
-  .btn {
-    height: 38px;
-    padding: 0 14px;
-  }
-  .btn.icon {
-    width: 40px;
-  }
-  .btn.lg {
-    height: 44px;
-  }
-  .field {
-    height: 38px;
-    font-size: 15px;
-  }
-  textarea.field {
-    height: auto;
-  }
-  .segmented {
-    padding: 3px;
-  }
-  .segmented button {
-    height: 32px;
-    padding: 0 12px;
-  }
-  .switch {
-    width: 44px;
-    height: 26px;
-    border-radius: 13px;
-  }
-  .switch::after {
-    width: 22px;
-    height: 22px;
-  }
-  .switch:checked::after {
-    transform: translateX(18px);
-  }
-  .group > .row {
-    min-height: 46px;
-  }
-  input[type="checkbox"]:not(.switch),
-  input[type="radio"] {
-    width: 20px;
-    height: 20px;
-  }
   /* A hover look sticks after a tap on touch screens. */
   .btn:hover {
     background: var(--control);
@@ -452,6 +455,28 @@ kbd {
   }
   .scroll {
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Window shapes ------------------------------------------------------- */
+/* Sizes come from breakpoints.ts via <html data-*>; see layout.svelte.ts. */
+
+:root[data-width="extra"] {
+  --library-w: 320px;
+  --inspector-w: 360px;
+}
+:root[data-height="short"],
+:root[data-height="very-short"] {
+  --toolbar-h: 40px;
+}
+
+/* A gentle settle when the window crosses into another layout. */
+:root[data-relayout] .app > * {
+  animation: relayout 0.28s ease-out;
+}
+@keyframes relayout {
+  from {
+    opacity: 0.6;
   }
 }
 

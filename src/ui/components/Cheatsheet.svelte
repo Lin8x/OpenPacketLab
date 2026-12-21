@@ -2,6 +2,7 @@
   import { ENTRIES, categories, entry, search, PLATFORM_LABEL, MODE_LABEL, type Platform } from "../../cheatsheet";
   import { cheatsheet, closeCheatsheet, lessonLinks } from "../../cheatsheet/store.svelte";
   import Icon from "./Icon.svelte";
+  import { layout } from "../layout.svelte";
   import CheatDiagram from "./CheatDiagram.svelte";
 
   let q = $state("");
@@ -12,7 +13,8 @@
   let category = $state<string | null>(null);
   let copied = $state<string | null>(null);
   let detailEl = $state<HTMLElement>();
-  let narrow = $state(false);
+  // One column at a time on the same shapes as the full-screen CSS below.
+  const narrow = $derived(layout.compact || layout.short || layout.width === "compact" || layout.width === "medium");
 
   const results = $derived(search({ q, platform, device, exam, simOnly, category }));
   const cats = $derived(categories(platform));
@@ -76,13 +78,6 @@
     }
   }
 
-  $effect(() => {
-    const mq = window.matchMedia("(max-width: 820px)");
-    const f = () => (narrow = mq.matches);
-    f();
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  });
   let showDetail = $state(false);
 </script>
 
@@ -545,35 +540,61 @@
   .back :global(svg) {
     transform: rotate(180deg);
   }
-  @media (max-width: 1060px) {
-    .body {
-      grid-template-columns: 260px 1fr;
-    }
-    .cats {
-      display: none;
-    }
+  /* Under the "large" width: no category column. */
+  :global(html[data-width="expanded"]) .body,
+  :global(html[data-width="medium"]) .body,
+  :global(html[data-width="compact"]) .body {
+    grid-template-columns: 260px 1fr;
   }
-  @media (max-width: 820px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
-    .win {
-      width: 100vw;
-      height: 100%;
-      border-radius: 0;
-      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-    }
-    .body {
-      grid-template-columns: 1fr;
-    }
-    .detail {
-      display: none;
-    }
-    .body.detail-open .list {
-      display: none;
-    }
-    .body.detail-open .detail {
-      display: block;
-    }
-    .chk {
-      margin-left: 0;
-    }
+  :global(html[data-width="expanded"]) .cats,
+  :global(html[data-width="medium"]) .cats,
+  :global(html[data-width="compact"]) .cats {
+    display: none;
+  }
+  /* Phone layout, medium and short windows: full screen, one column at a time. */
+  :global(html[data-nav="bottom"]) .win,
+  :global(html[data-width="compact"]) .win,
+  :global(html[data-width="medium"]) .win,
+  :global(html[data-height="short"]) .win,
+  :global(html[data-height="very-short"]) .win {
+    width: 100vw;
+    height: 100%;
+    border-radius: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+  :global(html[data-nav="bottom"]) .body,
+  :global(html[data-width="compact"]) .body,
+  :global(html[data-width="medium"]) .body,
+  :global(html[data-height="short"]) .body,
+  :global(html[data-height="very-short"]) .body {
+    grid-template-columns: 1fr;
+  }
+  :global(html[data-nav="bottom"]) .detail,
+  :global(html[data-width="compact"]) .detail,
+  :global(html[data-width="medium"]) .detail,
+  :global(html[data-height="short"]) .detail,
+  :global(html[data-height="very-short"]) .detail {
+    display: none;
+  }
+  :global(html[data-nav="bottom"]) .body.detail-open .list,
+  :global(html[data-width="compact"]) .body.detail-open .list,
+  :global(html[data-width="medium"]) .body.detail-open .list,
+  :global(html[data-height="short"]) .body.detail-open .list,
+  :global(html[data-height="very-short"]) .body.detail-open .list {
+    display: none;
+  }
+  :global(html[data-nav="bottom"]) .body.detail-open .detail,
+  :global(html[data-width="compact"]) .body.detail-open .detail,
+  :global(html[data-width="medium"]) .body.detail-open .detail,
+  :global(html[data-height="short"]) .body.detail-open .detail,
+  :global(html[data-height="very-short"]) .body.detail-open .detail {
+    display: block;
+  }
+  :global(html[data-nav="bottom"]) .chk,
+  :global(html[data-width="compact"]) .chk,
+  :global(html[data-width="medium"]) .chk,
+  :global(html[data-height="short"]) .chk,
+  :global(html[data-height="very-short"]) .chk {
+    margin-left: 0;
   }
 </style>

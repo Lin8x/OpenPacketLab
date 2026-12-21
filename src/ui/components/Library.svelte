@@ -84,9 +84,11 @@
 </aside>
 
 <style>
-  /* Inside the phone layout's bottom sheet. */
-  :global(.msheet-body) .lib {
+  /* The panel slot sets the width (side panel) or fills the bottom sheet. */
+  :global(.slot) .lib {
     width: auto;
+  }
+  :global(.slot.sheet) .lib {
     flex: 1;
     min-height: 0;
     background: none;
@@ -94,7 +96,8 @@
     -webkit-backdrop-filter: none;
     border: none;
   }
-  :global(.msheet-body) .items {
+  :global(.slot.sheet) .items,
+  :global(html[data-width="extra"]) .items {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }

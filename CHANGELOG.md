@@ -6,6 +6,17 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The layout follows the window, not the device. It picks its arrangement from the window's width and height and changes live as you resize, with no reload, keeping the open lab, the selection, scroll positions and anything you are typing:
+  - **Narrow and tall** (phones in portrait, a desktop window dragged narrow, a browser tab in split screen, Slide Over): the phone layout, with tools along the bottom, bottom sheets and larger touch targets, now also with a mouse.
+  - **Medium** (small tablets, unfolded foldables, half-screen windows): tools in a side rail, with the device library or the inspector beside the canvas.
+  - **Wide**: the full toolbar with both side panels, as before.
+  - **Very wide** (ultrawide monitors, TVs): wider panels, the device library in two columns and a wider lab guide; long text keeps a readable width.
+  - **Short and wide** (phones held sideways, short laptop windows): tools move to the side rail and the top bar gets slimmer, so the canvas keeps the height.
+  - **Very short** (split screen top and bottom): the lab guide folds to its button, device windows fill the screen and the rail scrolls; it all comes back when there is room.
+- Device windows stay inside the window as it shrinks, and the simulation panel never takes more than about half the height.
+- Layout changes settle with a short fade, or none with Reduce motion.
+
 ## [0.1.7] - 2026-12-15
 
 ### Added

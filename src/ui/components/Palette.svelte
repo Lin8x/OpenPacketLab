@@ -130,12 +130,14 @@
   .none {
     padding: 14px;
   }
-  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
-    .scrim {
-      padding-top: calc(var(--safe-top) + 8px);
-    }
-    .pal {
-      width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
-    }
+  :global(html[data-nav="bottom"]) .scrim,
+  :global(html[data-height="short"]) .scrim,
+  :global(html[data-height="very-short"]) .scrim {
+    padding-top: calc(var(--safe-top) + 8px);
+  }
+  :global(html[data-nav="bottom"]) .pal,
+  :global(html[data-height="short"]) .pal,
+  :global(html[data-height="very-short"]) .pal {
+    width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
   }
 </style>

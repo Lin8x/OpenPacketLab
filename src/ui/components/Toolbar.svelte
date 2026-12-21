@@ -8,7 +8,7 @@
   import { openCheatsheet } from "../../cheatsheet/store.svelte";
   import { openDesignReport } from "../../design/store.svelte";
   import { openLesson } from "../../learn/store.svelte";
-  import { layout } from "../layout.svelte";
+  import { layout, togglePanel } from "../layout.svelte";
 
   const tools: { id: Tool; icon: string; label: string; key: string }[] = [
     { id: "select", icon: "cursor", label: "Select", key: "V" },
@@ -23,9 +23,9 @@
   const inset = isTauri && isMac;
 </script>
 
-<header class="toolbar" class:inset class:compact={layout.compact} data-tauri-drag-region>
+<header class="toolbar" class:inset class:compact={layout.compact} class:rail={layout.rail} class:short={layout.short} data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
-    <button class="btn plain icon desk" title="Device library" aria-label="Toggle device library" onclick={() => (app.showLibrary = !app.showLibrary)}><Icon name="sidebar" /></button>
+    <button class="btn plain icon desk panelbtn" title="Device library" aria-label="Toggle device library" onclick={() => togglePanel("library")}><Icon name="sidebar" /></button>
     <div class="title" data-tauri-drag-region>
       <button class="name" onclick={() => (app.sheet = "project")} title="Project info">{app.name}</button>
       <span class="sub" data-tauri-drag-region>{app.dirty ? "Edited" : app.filePath ? "Saved" : "Not saved"}</span>
@@ -37,7 +37,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="scrim" onclick={() => (menu = false)}></div>
         <div class="menu" role="menu">
-          {#if layout.compact}
+          {#if layout.compact || layout.veryShort}
             <button role="menuitem" onclick={() => { menu = false; app.sheet = "project"; }}><span class="ttl">{app.name}<small>{app.dirty ? "Edited" : app.filePath ? "Saved" : "Not saved"}</small></span></button>
             <hr />
           {/if}
@@ -71,7 +71,7 @@
     <button class="btn plain icon" title="Redo (⇧{mod}Z)" aria-label="Redo" disabled={!app.canRedo} onclick={() => app.redo()}><Icon name="redo" /></button>
   </div>
 
-  {#if !layout.compact}<div class="mid" data-tauri-drag-region>
+  {#if layout.nav === "toolbar"}<div class="mid" data-tauri-drag-region>
     <div class="segmented" role="toolbar" aria-label="Tools">
       {#each tools as t}
         <button class:on={app.tool === t.id} title="{t.label}{t.key ? ` (${t.key})` : ''}" aria-pressed={app.tool === t.id} onclick={() => { app.tool = t.id; app.pendingConnect = null; app.pendingPdu = null; }}>
@@ -100,7 +100,7 @@
     </div>
     <button class="btn plain icon cheat" title="Command cheatsheet" aria-label="Command cheatsheet" onclick={() => openCheatsheet()}><Icon name="terminal" /></button>
     <button class="btn plain icon desk" title="Search commands ({mod}K)" aria-label="Search commands" onclick={() => (app.palette = true)}><Icon name="search" /></button>
-    <button class="btn plain icon desk" title="Inspector" aria-label="Toggle inspector" onclick={() => (app.showInspector = !app.showInspector)}><Icon name="inspector" /></button>
+    <button class="btn plain icon desk panelbtn" title="Inspector" aria-label="Toggle inspector" onclick={() => togglePanel("inspector")}><Icon name="inspector" /></button>
   </div>
 </header>
 
@@ -229,44 +229,55 @@
     border-top: 0.5px solid var(--separator);
     margin: 4px 6px;
   }
-  @media (max-width: 1100px) {
-    .tl {
-      display: none;
-    }
+  /* Widths come from breakpoints.ts through <html data-width>. Under "large",
+     tool labels go; on medium windows, labels and buttons that are also in the
+     File menu go too. */
+  :global(html[data-width="expanded"]) .tl,
+  :global(html[data-width="medium"]) .tl,
+  :global(html[data-width="compact"]) .tl {
+    display: none;
   }
-  /* Narrow windows: drop labels and buttons that are also in the File menu. */
-  @media (max-width: 900px) {
-    .ml,
-    .learn,
-    .diagram .tl,
-    .cheat {
-      display: none;
-    }
-    .name {
-      max-width: 140px;
-    }
+  :global(html[data-width="medium"]) :is(.ml, .learn, .cheat),
+  :global(html[data-width="compact"]) :is(.ml, .learn, .cheat) {
+    display: none;
   }
-  @media (max-width: 640px) {
-    .sub {
-      display: none;
-    }
-    .name {
-      max-width: 90px;
-    }
-    .right {
-      gap: 4px;
-    }
-    /* Phones: the tools move to a second row instead of running off screen. */
-    .left {
-      min-width: 0;
-    }
-    .mid {
-      order: 3;
-      flex: 1 0 100%;
-      display: flex;
-      justify-content: center;
-      padding-bottom: 6px;
-    }
+  :global(html[data-width="medium"]) .name {
+    max-width: 140px;
+  }
+  :global(html[data-width="compact"]) .sub {
+    display: none;
+  }
+  :global(html[data-width="compact"]) .name {
+    max-width: 90px;
+  }
+  :global(html[data-width="compact"]) .right {
+    gap: 4px;
+  }
+  :global(html[data-width="compact"]) .left {
+    min-width: 0;
+  }
+  /* Side rail: the tools and panel toggles live in the rail. */
+  .rail .panelbtn {
+    display: none;
+  }
+  /* Short windows (phones held sideways, docked windows): a slimmer bar so the
+     canvas keeps the height. */
+  .short .left,
+  .short .right {
+    min-height: 38px;
+  }
+  .short .sub {
+    display: none;
+  }
+  .short .btn.icon {
+    height: 32px;
+  }
+  :global(html[data-height="very-short"]) .toolbar .left,
+  :global(html[data-height="very-short"]) .toolbar .right {
+    min-height: 32px;
+  }
+  :global(html[data-height="very-short"]) .toolbar .title {
+    display: none;
   }
   /* Phone layout: tools live in the bottom bar, panels in bottom sheets, and the
      rest in the File menu, which opens as an action sheet. */

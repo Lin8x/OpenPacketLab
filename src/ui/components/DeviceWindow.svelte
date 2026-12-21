@@ -17,6 +17,14 @@
   let { win }: { win: DeviceWindowState } = $props();
   const dev = $derived((app.tick, app.device(win.id)));
   let size = $state({ w: 760, h: 520 });
+  // Phones and very short windows: the window fills the screen. Elsewhere it
+  // floats, kept inside the window as that shrinks (the stored size and
+  // position come back when there is room again).
+  const full = $derived(layout.compact || layout.veryShort);
+  const shownW = $derived(Math.min(size.w, layout.vw - 16));
+  const shownH = $derived(Math.min(size.h, layout.vh - 16));
+  const shownX = $derived(Math.max(8 - shownW + 120, Math.min(win.x, layout.vw - shownW - 8)));
+  const shownY = $derived(Math.max(0, Math.min(win.y, layout.vh - shownH - 8)));
 
   const tabs = $derived.by(() => {
     if (!dev) return [];
@@ -26,9 +34,11 @@
   });
 
   function startDrag(e: PointerEvent) {
-    if (layout.compact) return;
+    if (full) return;
     if ((e.target as HTMLElement).closest("button, input, .segmented")) return;
     app.focusWindow(win.id);
+    win.x = shownX;
+    win.y = shownY;
     const sx = e.clientX - win.x;
     const sy = e.clientY - win.y;
     const move = (ev: PointerEvent) => {
@@ -47,8 +57,8 @@
     e.stopPropagation();
     const sx = e.clientX;
     const sy = e.clientY;
-    const w0 = size.w;
-    const h0 = size.h;
+    const w0 = shownW;
+    const h0 = shownH;
     const move = (ev: PointerEvent) => (size = { w: Math.max(480, w0 + ev.clientX - sx), h: Math.max(320, h0 + ev.clientY - sy) });
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -61,9 +71,9 @@
 
 {#if dev}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="win" class:full={layout.compact} class:coarse={layout.coarse} style={layout.compact ? `z-index:${500 + win.z}` : `left:${win.x}px; top:${win.y}px; width:${size.w}px; height:${size.h}px; z-index:${win.z}`} onpointerdown={() => app.focusWindow(win.id)} role="dialog" tabindex="-1" aria-label="{dev.hostname} window">
+  <div class="win" class:full class:coarse={layout.coarse} style={full ? `z-index:${500 + win.z}` : `left:${shownX}px; top:${shownY}px; width:${shownW}px; height:${shownH}px; z-index:${win.z}`} onpointerdown={() => app.focusWindow(win.id)} role="dialog" tabindex="-1" aria-label="{dev.hostname} window">
     <div class="titlebar" onpointerdown={startDrag}>
-      {#if layout.compact}
+      {#if full}
         <button class="btn plain back" aria-label="Close window" onclick={() => app.closeWindow(win.id)}><Icon name="chevronDown" size={18} stroke={2.2} /></button>
       {:else}
         <button class="close" aria-label="Close window" title="Close" onclick={() => app.closeWindow(win.id)}><Icon name="close" size={9} stroke={2.6} /></button>
@@ -100,7 +110,7 @@
         <Physical {dev} />
       {/if}
     </div>
-    {#if !layout.compact}<div class="resize" onpointerdown={startResize} role="separator"></div>{/if}
+    {#if !full}<div class="resize" onpointerdown={startResize} role="separator"></div>{/if}
   </div>
 {/if}
 

@@ -38,6 +38,14 @@ jobs:
           npm i --no-save playwright
           npx playwright install --with-deps chromium
           node tests/e2e/pwa.mjs
+      - name: Layout test (every window shape, resize sweep)
+        run: node tests/e2e/layouts.mjs dist layout-screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: layout-screenshots
+          path: layout-screenshots
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: web-dist

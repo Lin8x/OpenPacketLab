@@ -475,56 +475,75 @@
   .bmain span {
     font-size: 11px;
   }
-  @media (max-width: 760px) {
-    .welcome {
-      grid-template-columns: 1fr;
-    }
+  :global(html[data-width="compact"]) .welcome,
+  :global(html[data-width="medium"]) .welcome {
+    grid-template-columns: 1fr;
   }
   /* Phones: dialogs rise from the bottom edge as sheets, full width, clear of
      the notch and the home indicator. */
-  @media (max-width: 760px), (pointer: coarse) and (max-width: 1023px), (pointer: coarse) and (max-height: 520px) {
-    .scrim {
-      place-items: end center;
-      padding-top: calc(var(--safe-top) + 12px);
-    }
-    .sheet,
-    .sheet.medium,
-    .sheet.wide {
-      width: 100%;
-      max-width: 760px;
-      max-height: 100%;
-      border-radius: 16px 16px 0 0;
-      padding: 20px max(16px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(16px, var(--safe-left));
-      animation: rise 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
-    }
-    .sheet.wide {
-      padding: 0 0 var(--safe-bottom);
-      overflow: auto;
-    }
-    .welcome {
-      min-height: 0;
-    }
-    .hero {
-      padding: 22px 20px 16px;
-      border-right: none;
-      border-bottom: 0.5px solid var(--separator);
-    }
-    .logo-img {
-      width: 64px;
-      height: 64px;
-      margin: 0;
-    }
-    h1 {
-      margin-top: 10px;
-    }
-    .samples {
-      max-height: none;
-      overflow: visible;
-      padding: 18px 16px;
-    }
-    .foot {
-      flex-wrap: wrap;
-    }
+  :global(html[data-nav="bottom"]) .scrim,
+  :global(html[data-height="short"]) .scrim,
+  :global(html[data-height="very-short"]) .scrim {
+    place-items: end center;
+    padding-top: calc(var(--safe-top) + 12px);
+  }
+  :global(html[data-nav="bottom"]) .sheet,
+  :global(html[data-nav="bottom"]) .sheet.medium,
+  :global(html[data-nav="bottom"]) .sheet.wide,
+  :global(html[data-height="short"]) .sheet,
+  :global(html[data-height="short"]) .sheet.medium,
+  :global(html[data-height="short"]) .sheet.wide,
+  :global(html[data-height="very-short"]) .sheet,
+  :global(html[data-height="very-short"]) .sheet.medium,
+  :global(html[data-height="very-short"]) .sheet.wide {
+    width: 100%;
+    max-width: 760px;
+    max-height: 100%;
+    border-radius: 16px 16px 0 0;
+    padding: 20px max(16px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(16px, var(--safe-left));
+    animation: rise 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  :global(html[data-nav="bottom"]) .sheet.wide,
+  :global(html[data-height="short"]) .sheet.wide,
+  :global(html[data-height="very-short"]) .sheet.wide {
+    padding: 0 0 var(--safe-bottom);
+    overflow: auto;
+  }
+  :global(html[data-nav="bottom"]) .welcome,
+  :global(html[data-height="short"]) .welcome,
+  :global(html[data-height="very-short"]) .welcome {
+    min-height: 0;
+  }
+  :global(html[data-nav="bottom"]) .hero,
+  :global(html[data-height="short"]) .hero,
+  :global(html[data-height="very-short"]) .hero {
+    padding: 22px 20px 16px;
+    border-right: none;
+    border-bottom: 0.5px solid var(--separator);
+  }
+  :global(html[data-nav="bottom"]) .logo-img,
+  :global(html[data-height="short"]) .logo-img,
+  :global(html[data-height="very-short"]) .logo-img {
+    width: 64px;
+    height: 64px;
+    margin: 0;
+  }
+  :global(html[data-nav="bottom"]) h1,
+  :global(html[data-height="short"]) h1,
+  :global(html[data-height="very-short"]) h1 {
+    margin-top: 10px;
+  }
+  :global(html[data-nav="bottom"]) .samples,
+  :global(html[data-height="short"]) .samples,
+  :global(html[data-height="very-short"]) .samples {
+    max-height: none;
+    overflow: visible;
+    padding: 18px 16px;
+  }
+  :global(html[data-nav="bottom"]) .foot,
+  :global(html[data-height="short"]) .foot,
+  :global(html[data-height="very-short"]) .foot {
+    flex-wrap: wrap;
   }
   @keyframes rise {
     from {
