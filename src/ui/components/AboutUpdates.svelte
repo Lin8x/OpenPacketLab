@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { iconUrl } from "../appIcon";
   import { updater } from "../../update/updater.svelte";
-  import { savePrefs } from "../prefs.svelte";
+  import { prefs, savePrefs } from "../prefs.svelte";
   import { copyDiagnostics, reportProblem } from "../diagnostics";
   import { app } from "../state.svelte";
   import Icon from "./Icon.svelte";
@@ -59,7 +60,7 @@
 </script>
 
 <div class="about">
-  <img class="logo-img" src="./icon.svg" alt="" width="72" height="72" />
+  <img class="logo-img" src={iconUrl(prefs.appIcon)} alt="" width="72" height="72" />
   <h2>OpenPacketLab</h2>
   <p class="muted">Version {VERSION}{#if info} · {info.label}{/if}</p>
 </div>

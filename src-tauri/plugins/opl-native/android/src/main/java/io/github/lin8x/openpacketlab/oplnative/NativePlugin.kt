@@ -1,6 +1,7 @@
 package io.github.lin8x.openpacketlab.oplnative
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,6 +43,12 @@ class ScheduleArgs {
     var minutes: Long = 60
     var wifiOnly: Boolean = false
     var chargingOnly: Boolean = false
+}
+
+@InvokeArg
+class IconArgs {
+    lateinit var id: String
+    lateinit var all: List<String>
 }
 
 @TauriPlugin
@@ -113,6 +120,27 @@ class NativePlugin(private val activity: Activity) : Plugin(activity) {
             }
             val hex = cert?.let { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString(":") { b -> "%02X".format(b) } } ?: ""
             invoke.resolve(JSObject().put("sha256", hex))
+        } catch (e: Exception) {
+            invoke.reject(e.message)
+        }
+    }
+
+    /** Shows one of the launcher aliases in AndroidManifest.xml and hides the others. */
+    @Command
+    fun setAppIcon(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(IconArgs::class.java)
+            if (args.id !in args.all) return invoke.reject("Unknown icon")
+            val base = activity.javaClass.name.substringBeforeLast('.')
+            // The new one first, so the app never disappears from the launcher.
+            for (id in listOf(args.id) + args.all.filter { it != args.id }) {
+                activity.packageManager.setComponentEnabledSetting(
+                    ComponentName(activity.packageName, "$base.Icon_$id"),
+                    if (id == args.id) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+            invoke.resolve()
         } catch (e: Exception) {
             invoke.reject(e.message)
         }

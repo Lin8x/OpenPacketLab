@@ -355,6 +355,18 @@
           "markdownDescription": "Denies the schedule_background command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_app_icon command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-app-icon",
+          "markdownDescription": "Enables the set_app_icon command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_app_icon command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-app-icon",
+          "markdownDescription": "Denies the set_app_icon command without any pre-configured scope."
+        },
+        {
           "description": "Enables the signing_cert command without any pre-configured scope.",
           "type": "string",
           "const": "allow-signing-cert",
@@ -367,10 +379,10 @@
           "markdownDescription": "Denies the signing_cert command without any pre-configured scope."
         },
         {
-          "description": "Everything OpenPacketLab's own native code offers.\n#### This default permission set includes:\n\n- `allow-install-source`\n- `allow-signing-cert`\n- `allow-install-apk`\n- `allow-schedule-background`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Everything OpenPacketLab's own native code offers.\n#### This default permission set includes:\n\n- `allow-install-source`\n- `allow-signing-cert`\n- `allow-install-apk`\n- `allow-schedule-background`\n- `allow-set-app-icon`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Everything OpenPacketLab's own native code offers.\n#### This default permission set includes:\n\n- `allow-install-source`\n- `allow-signing-cert`\n- `allow-install-apk`\n- `allow-schedule-background`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Everything OpenPacketLab's own native code offers.\n#### This default permission set includes:\n\n- `allow-install-source`\n- `allow-signing-cert`\n- `allow-install-apk`\n- `allow-schedule-background`\n- `allow-set-app-icon`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

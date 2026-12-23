@@ -26,6 +26,7 @@ for (let i = 0; i < lines.length; i++) {
 
 // 2. Signing comes from Signing.xcconfig; remove the team and bundle ID the template sets.
 lines = lines.filter((l) => !/^\s*(DEVELOPMENT_TEAM|PRODUCT_BUNDLE_IDENTIFIER|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER)\s*:/.test(l));
+lines = lines.filter((l) => !/^\s*ASSETCATALOG_COMPILER_APPICON_NAME\s*:/.test(l));
 lines = lines.filter((l) => !/^\s*bundleIdPrefix\s*:/.test(l));
 
 // 3. Replace the template's per-arch library paths (they point simulator builds at the device
@@ -42,6 +43,8 @@ for (let i = 0; i < lines.length; i++) {
     out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphoneos*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
     out.push(`${pad}LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*][arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64-sim/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)`);
     out.push(`${pad}EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64`);
+    out.push(`${pad}ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`);
+    out.push(`${pad}ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"`);
     out.push(`${pad}MARKETING_VERSION: "${version.split("-")[0]}"`);
     out.push(`${pad}CURRENT_PROJECT_VERSION: "${build}"`);
   }

@@ -4,6 +4,8 @@
   import { backups, type BackupMeta } from "../storage";
   import SampleGallery from "./SampleGallery.svelte";
   import { newProject, openProject, openRecent } from "../actions";
+  import AppIconPicker from "./AppIconPicker.svelte";
+  import { iconUrl } from "../appIcon";
   import { isTauri, mod, exportText, basename } from "../platform";
   import Icon from "./Icon.svelte";
   import Tile from "./Tile.svelte";
@@ -117,7 +119,7 @@
       {#if app.sheet === "welcome"}
         <div class="welcome">
           <div class="hero">
-            <img class="logo-img" src="./icon.svg" alt="" width="84" height="84" />
+            <img class="logo-img" src={iconUrl(prefs.appIcon)} alt="" width="84" height="84" />
             <h1>OpenPacketLab</h1>
             <p class="muted">Design, configure and watch networks come alive. Free and open source. No account needed.</p>
             <div class="cta">
@@ -203,6 +205,7 @@
               {/each}
             </div>
           </div>
+          <AppIconPicker />
           <div class="row"><span class="label">Show grid</span><input type="checkbox" class="switch" bind:checked={prefs.showGrid} onchange={savePrefs} /></div>
           <div class="row"><span class="label">Snap devices to grid</span><input type="checkbox" class="switch" bind:checked={prefs.snapToGrid} onchange={savePrefs} /></div>
           <div class="row"><span class="label">Port labels on links</span><input type="checkbox" class="switch" bind:checked={prefs.showPortLabels} onchange={savePrefs} /></div>

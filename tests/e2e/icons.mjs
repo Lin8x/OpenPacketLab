@@ -1,5 +1,5 @@
 // Icon test: the section tiles, each platform's toolbar glyphs, the empty-state
-// art and the app icon at its real sizes. Also the app icon picker, once Settings has one.
+// art, the app icon picker and the app icon at its real sizes.
 // Run: node tests/e2e/icons.mjs [dist] [screenshot-dir]   (after npm run build)
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -18,6 +18,7 @@ const check = (cond, m) => {
   if (!cond) failed = true;
 };
 
+const VARIANTS = JSON.parse(fs.readFileSync(new URL("../../design/icons/app/variants.json", import.meta.url), "utf8"));
 const PLATFORMS = {
   web: { viewBox: "0 0 24 24", stroked: true },
   windows: { viewBox: "0 0 24 24", stroked: false, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140" },
@@ -47,6 +48,19 @@ try {
       check(tiles.length >= 5 && new Set(tiles).size === tiles.length, `${name}, ${colorScheme}: every Settings section has its own color`);
       await page.waitForTimeout(250);
       await page.screenshot({ path: path.join(shots, `${name}-${colorScheme}-settings.png`) });
+      if (name === "web" && colorScheme === "light") {
+        const icons = page.locator('.sheet input[name="app-icon"]');
+        const ids = await icons.evaluateAll((i) => i.map((e) => e.value));
+        const loaded = await page.locator(".sheet .icons img").evaluateAll((l) => Promise.all(l.map((i) => i.decode())).then(() => true, () => false));
+        check(ids.length === VARIANTS.length && loaded, `The picker offers all ${VARIANTS.length} app icons`);
+        await page.locator(".sheet .icons label", { hasText: "Sunset" }).click();
+        const tab = () => page.evaluate(() => document.querySelector('link[rel="icon"]')?.getAttribute("href"));
+        check((await tab())?.endsWith("app/sunset.png"), "Picking an icon changes the browser tab's icon");
+        await page.screenshot({ path: path.join(shots, "app-icon-picker.png") });
+        await page.reload();
+        await page.waitForSelector(".welcome");
+        check((await tab())?.endsWith("app/sunset.png"), "The picked icon is kept after a reload");
+      }
       await ctx.close();
     }
   }

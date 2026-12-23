@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+mod app_icon;
 mod backup;
 mod update;
 
@@ -34,6 +36,8 @@ pub fn run() {
         .manage(StartupFile(Mutex::new(project_arg(std::env::args()))))
         .invoke_handler(tauri::generate_handler![
             startup_file,
+            #[cfg(desktop)]
+            app_icon::set_app_icon,
             backup::secrets_load,
             backup::secrets_save,
             backup::secrets_status,

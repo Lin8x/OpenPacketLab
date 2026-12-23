@@ -1,81 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" x1="0.2" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#1B2B5E"/>
-      <stop offset="1" stop-color="#070B1F"/>
-    </linearGradient>
-    <radialGradient id="bgGlow" cx="0.5" cy="0.78" r="0.6">
-      <stop offset="0" stop-color="#2DD4FF" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#2DD4FF" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7CF5E8"/>
-      <stop offset="0.45" stop-color="#22C3F0"/>
-      <stop offset="1" stop-color="#2F5BF0"/>
-    </linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.22"/>
-    </linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#C9D6F2"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
-      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.45"/>
-    </filter>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="10" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <filter id="iconShadow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.3"/>
-    </filter>
-    <clipPath id="squircle">
-      <path d="M512 100c215 0 300 0 356 56s56 141 56 356 0 300-56 356-141 56-356 56-300 0-356-56-56-141-56-356 0-300 56-356 141-56 356-56z"/>
-    </clipPath>
-    <clipPath id="flaskInside">
-      <path id="flaskPath" d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262Z"/>
-    </clipPath>
-  </defs>
-
-  <!-- tile -->
-  <g >
-    <g clip-path="url(#squircle)">
-      <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
-      <rect x="100" y="100" width="824" height="824" fill="url(#bgGlow)"/>
-      <rect x="100" y="100" width="824" height="420" fill="url(#sheen)"/>
-    </g>
-  </g>
-
-  <!-- flask -->
-  <g filter="url(#drop)" transform="translate(512 530) scale(1.16) translate(-512 -530)">
-    <path d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262Z" fill="url(#glass)"/>
-    <g clip-path="url(#flaskInside)">
-      <!-- liquid -->
-      <path d="M200 585 C300 555 400 615 512 585 S720 555 830 585 V900 H200Z" fill="url(#liquid)"/>
-      <path d="M200 585 C300 555 400 615 512 585 S720 555 830 585" fill="none" stroke="#C9FFF7" stroke-width="10" stroke-opacity="0.9"/>
-      <!-- the network inside -->
-      <g filter="url(#glow)">
-        <g stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-opacity="0.95">
-          <path d="M420 712L604 676M420 712L520 762M604 676L520 762"/>
-        </g>
-        <g fill="#FFFFFF">
-          <circle cx="420" cy="712" r="27"/>
-          <circle cx="604" cy="676" r="27"/>
-          <circle cx="520" cy="762" r="22"/>
-        </g>
-      </g>
-    </g>
-    <!-- glass outline and highlights -->
-    <path d="M458 262L458 438L298 736Q276 790 330 802L694 802Q748 790 726 736L566 438L566 262" fill="none" stroke="#EAF2FF" stroke-width="26" stroke-linejoin="round" stroke-opacity="0.95"/>
-    <path d="M482 290L482 444L356 690" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-opacity="0.55"/>
-    <!-- lip -->
-    <rect x="428" y="236" width="168" height="44" rx="22" fill="url(#rim)"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="74 80 876 876" width="876" height="876"><defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6D7BFF"/><stop offset="1" stop-color="#1F1C9C"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BFFE6"/><stop offset="0.5" stop-color="#2FE0D0"/><stop offset="1" stop-color="#0AA5E8"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0.4"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C3CDF7"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CBD6FF"/></linearGradient>
+    <clipPath id="in"><path d="M440 268V424L282 706Q236 802 338 802H686Q788 802 742 706L584 424V268Z"/></clipPath>
+    <linearGradient id="liqSmall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CFFE6"/><stop offset="1" stop-color="#12B4E6"/></linearGradient>
+  </defs><path d="M640.6 100.0C722.2 100.0 763.0 100.0 799.8 112.1L806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1L911.9 224.2C924.0 261.0 924.0 301.8 924.0 383.4L924.0 640.6C924.0 722.2 924.0 763.0 911.9 799.8L910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1L799.8 911.9C763.0 924.0 722.2 924.0 640.6 924.0L383.4 924.0C301.8 924.0 261.0 924.0 224.2 911.9L217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9L112.1 799.8C100.0 763.0 100.0 722.2 100.0 640.6L100.0 383.4C100.0 301.8 100.0 261.0 112.1 224.2L113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9L224.2 112.1C261.0 100.0 301.8 100.0 383.4 100.0Z" fill="url(#bg)"/><g>
+    <path d="M428 236V416L250 706C196 800 246 838 330 838H694C778 838 828 800 774 706L596 416V236Z" fill="#FFFFFF" fill-opacity=".22"/>
+    <path d="M338 610H686L746 716C782 782 750 812 690 812H334C274 812 242 782 278 716Z" fill="url(#liqSmall)"/>
+    <path d="M428 236V416L250 706C196 800 246 838 330 838H694C778 838 828 800 774 706L596 416V236" fill="none" stroke="url(#edge)" stroke-width="52" stroke-linejoin="round"/>
+    <rect x="372" y="184" width="280" height="84" rx="42" fill="url(#rim)"/></g></svg>

@@ -236,6 +236,27 @@ function android(v) {
       }
     }
   }
+  // One launcher alias per icon; the app enables the chosen one (NativePlugin.kt).
+  const manifest = "src-tauri/gen/android/app/src/main/AndroidManifest.xml";
+  const aliases = variants.map((o) => {
+    const n = o.id === v.id ? "ic_launcher" : `ic_launcher_${o.id}`;
+    return `        <activity-alias
+            android:name=".Icon_${o.id}"
+            android:targetActivity=".MainActivity"
+            android:enabled="${o.id === v.id}"
+            android:exported="true"
+            android:icon="@mipmap/${n}"
+            android:roundIcon="@mipmap/${n}_round"
+            android:banner="@drawable/tv_banner"
+            android:label="@string/main_activity_title">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>\n`;
+  });
+  write(manifest, read(manifest).replace(/(<!-- app icons[^\n]*\n)[\s\S]*?( *<!-- end app icons -->)/, (_, a, z) => a + aliases.join("") + z));
   write(`${res}/drawable-xhdpi/tv_banner.png`, opaquePng(banner(v, 640, 360, 0.56), 320));
 }
 

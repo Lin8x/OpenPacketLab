@@ -9,6 +9,7 @@
   import { updater } from "../update/updater.svelte";
   import { logger } from "./log";
   import { startBackground } from "./mobile";
+  import { applyAppIcon } from "./appIcon";
   import { actions, deleteSelection, duplicateSelection, saveProject, openProject, openRecent, newProject, selectAll, zoom, zoomToFit } from "./actions";
   import Toolbar from "./components/Toolbar.svelte";
   import Library from "./components/Library.svelte";
@@ -90,6 +91,7 @@
   });
 
   onMount(() => {
+    applyAppIcon(prefs.appIcon, false).catch(() => undefined);
     let raf = 0;
     const loop = (t: number) => {
       app.frame(t);

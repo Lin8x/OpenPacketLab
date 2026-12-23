@@ -6,6 +6,8 @@
 //! - `install_apk`: hands a verified APK to the Android system installer.
 //! - `schedule_background`: WorkManager (Android) and BGTaskScheduler (iOS) wake-ups for
 //!   scheduled backups, sync and update checks.
+//! - `set_app_icon`: switches the home screen icon (launcher aliases on Android, alternate icons
+//!   on iOS).
 use serde::{de::DeserializeOwned, Serialize};
 use tauri::{plugin::TauriPlugin, Manager, Runtime};
 

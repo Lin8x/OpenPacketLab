@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "windows/openpacketlab.VisualElementsManifest.xml": "openpacketlab.VisualElementsManifest.xml",
+      "icons/start/Tile150.png": "start/Tile150.png",
+      "icons/start/Tile70.png": "start/Tile70.png"
+    }
+  }
+}

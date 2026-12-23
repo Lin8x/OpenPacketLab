@@ -9,6 +9,10 @@ struct ScheduleArgs: Decodable {
   let minutes: Double?
 }
 
+struct IconArgs: Decodable {
+  let id: String
+}
+
 let refreshTask = "io.github.lin8x.openpacketlab.refresh"
 
 class NativePlugin: Plugin {
@@ -65,6 +69,25 @@ class NativePlugin: Plugin {
 
   @objc public func installApk(_ invoke: Invoke) {
     invoke.reject("Not available on iOS")
+  }
+
+  /// Switches to an alternate icon from the asset catalog. iOS tells the user it changed.
+  @objc public func setAppIcon(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(IconArgs.self)
+    let name = args.id == "default" ? nil : "AppIcon-\(args.id)"
+    DispatchQueue.main.async {
+      guard UIApplication.shared.supportsAlternateIcons else {
+        invoke.reject("This device can't change the app icon")
+        return
+      }
+      if UIApplication.shared.alternateIconName == name {
+        invoke.resolve()
+        return
+      }
+      UIApplication.shared.setAlternateIconName(name) { error in
+        if let error = error { invoke.reject(error.localizedDescription) } else { invoke.resolve() }
+      }
+    }
   }
 
   @objc public func scheduleBackground(_ invoke: Invoke) throws {

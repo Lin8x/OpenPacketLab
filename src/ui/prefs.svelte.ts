@@ -28,6 +28,8 @@ export const DIAGRAM_DEFAULTS: DiagramPrefs = { portLabels: true, addresses: tru
 
 interface Prefs {
   appearance: "system" | "light" | "dark";
+  /** The app icon, by its id in design/icons/app/variants.json. */
+  appIcon: string;
   autosaveSeconds: number;
   backupCount: number;
   showPortLabels: boolean;
@@ -48,6 +50,7 @@ interface Prefs {
 
 const defaults: Prefs = {
   appearance: "system",
+  appIcon: "default",
   autosaveSeconds: 30,
   backupCount: 30,
   showPortLabels: true,

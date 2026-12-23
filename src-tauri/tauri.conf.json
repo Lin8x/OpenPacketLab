@@ -41,9 +41,14 @@
     "homepage": "https://github.com/Lin8x/OpenPacketLab",
     "publisher": "OpenPacketLab",
     "icon": [
+      "icons/16x16.png",
+      "icons/24x24.png",
       "icons/32x32.png",
+      "icons/48x48.png",
+      "icons/64x64.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
     ],
@@ -69,10 +74,18 @@
     ],
     "linux": {
       "deb": {
-        "section": "education"
+        "section": "education",
+        "files": {
+          "/usr/share/icons/hicolor/scalable/apps/openpacketlab.svg": "../packaging/linux/icons/hicolor/scalable/apps/openpacketlab.svg",
+          "/usr/share/icons/hicolor/symbolic/apps/openpacketlab-symbolic.svg": "../packaging/linux/icons/hicolor/symbolic/apps/openpacketlab-symbolic.svg"
+        }
       },
       "rpm": {
-        "release": "1"
+        "release": "1",
+        "files": {
+          "/usr/share/icons/hicolor/scalable/apps/openpacketlab.svg": "../packaging/linux/icons/hicolor/scalable/apps/openpacketlab.svg",
+          "/usr/share/icons/hicolor/symbolic/apps/openpacketlab-symbolic.svg": "../packaging/linux/icons/hicolor/symbolic/apps/openpacketlab-symbolic.svg"
+        }
       }
     },
     "macOS": {

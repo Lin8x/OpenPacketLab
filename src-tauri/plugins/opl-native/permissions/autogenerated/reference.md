@@ -8,6 +8,7 @@ Everything OpenPacketLab's own native code offers.
 - `allow-signing-cert`
 - `allow-install-apk`
 - `allow-schedule-background`
+- `allow-set-app-icon`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -146,6 +147,32 @@ Enables the schedule_background command without any pre-configured scope.
 <td>
 
 Denies the schedule_background command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:allow-set-app-icon`
+
+</td>
+<td>
+
+Enables the set_app_icon command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`opl-native:deny-set-app-icon`
+
+</td>
+<td>
+
+Denies the set_app_icon command without any pre-configured scope.
 
 </td>
 </tr>

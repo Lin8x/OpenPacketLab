@@ -34,6 +34,9 @@ prepare() {
     cp src-tauri/target/aarch64-apple-ios/release/libopenpacketlab_lib.a "$apple/Externals/arm64/$cfg/libapp.a"
     cp src-tauri/target/aarch64-apple-ios-sim/release/libopenpacketlab_lib.a "$apple/Externals/arm64-sim/$cfg/libapp.a"
   done
+  # The app icon in light, dark and tinted, and the alternates Settings offers.
+  rm -rf "$apple/Assets.xcassets/AppIcon.appiconset"
+  cp -R src-tauri/ios-icons/*.appiconset "$apple/Assets.xcassets/"
   node scripts/ios-project.mjs "$apple" "$v" "$build_no"
   (cd "$apple" && run xcodegen generate --quiet)
   # Background refresh, links the app opens, and the version.
