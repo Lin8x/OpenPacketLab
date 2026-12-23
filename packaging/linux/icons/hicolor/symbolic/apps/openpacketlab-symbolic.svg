@@ -1,2 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 140 824 824" width="16" height="16"><defs></defs><g>
-    <path fill-rule="evenodd" d="M414 184H610A42 42 0 0 1 622 266V408L796 694C860 806 796 864 694 864H330C228 864 164 806 228 694L402 408V266A42 42 0 0 1 414 184ZM454 268V423L371 560H653L570 423V268Z"/></g></svg>
+    <path d="M452 330H560C700 330 770 420 770 540C770 650 716 716 640 760" fill="none" stroke="#000" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="214" y="760" width="596" height="96" rx="48"/>
+    <g transform="rotate(-20 440 330)"><rect x="362" y="160" width="156" height="300" rx="48"/></g>
+    <path d="M330 536H550A40 40 0 0 1 590 560L440 652L290 560A40 40 0 0 1 330 536ZM290 604L418 682Q440 696 462 682L590 604V692A34 34 0 0 1 556 726H324A34 34 0 0 1 290 692Z"/></g></svg>

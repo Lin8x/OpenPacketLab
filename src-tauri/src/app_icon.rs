@@ -12,13 +12,19 @@ pub struct IconPng {
 /// `chosen` is true when the person just picked the icon, false when it is put back at launch.
 #[tauri::command]
 #[allow(unused_variables)]
-pub async fn set_app_icon(window: WebviewWindow, images: Vec<IconPng>, chosen: bool) -> Result<(), String> {
+pub async fn set_app_icon(
+    window: WebviewWindow,
+    images: Vec<IconPng>,
+    chosen: bool,
+) -> Result<(), String> {
     let largest = images.iter().max_by_key(|i| i.size).ok_or("No image")?;
 
     #[cfg(target_os = "macos")]
     {
         let png = largest.png.clone();
-        window.run_on_main_thread(move || set_dock_icon(&png)).map_err(|e| e.to_string())?;
+        window
+            .run_on_main_thread(move || set_dock_icon(&png))
+            .map_err(|e| e.to_string())?;
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -30,7 +36,9 @@ pub async fn set_app_icon(window: WebviewWindow, images: Vec<IconPng>, chosen: b
     #[cfg(windows)]
     {
         let w = window.clone();
-        window.run_on_main_thread(move || use_icon_in_taskbar(&w)).map_err(|e| e.to_string())?;
+        window
+            .run_on_main_thread(move || use_icon_in_taskbar(&w))
+            .map_err(|e| e.to_string())?;
     }
 
     #[cfg(target_os = "linux")]
@@ -38,7 +46,9 @@ pub async fn set_app_icon(window: WebviewWindow, images: Vec<IconPng>, chosen: b
         let data = std::env::var_os("XDG_DATA_HOME")
             .map(std::path::PathBuf::from)
             .filter(|p| p.is_absolute())
-            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share")))
+            .or_else(|| {
+                std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share"))
+            })
             .ok_or("No home folder")?;
         write_theme_icons(&data, &images).map_err(|e| e.to_string())?;
     }
@@ -64,7 +74,9 @@ fn set_dock_icon(png: &[u8]) {
     use objc2::{AnyThread, MainThreadMarker};
     use objc2_app_kit::{NSApplication, NSImage};
     use objc2_foundation::NSData;
-    let Some(main) = MainThreadMarker::new() else { return };
+    let Some(main) = MainThreadMarker::new() else {
+        return;
+    };
     if let Some(image) = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(png)) {
         unsafe { NSApplication::sharedApplication(main).setApplicationIconImage(Some(&image)) };
     }
@@ -99,10 +111,18 @@ mod tests {
     #[test]
     fn theme_icons_land_in_their_size_folders() {
         let dir = std::env::temp_dir().join(format!("opl-icons-{}", std::process::id()));
-        let images = [48, 256].map(|size| IconPng { size, png: vec![size as u8] });
+        let images = [48, 256].map(|size| IconPng {
+            size,
+            png: vec![size as u8],
+        });
         write_theme_icons(&dir, &images).unwrap();
-        assert_eq!(std::fs::read(dir.join("icons/hicolor/48x48/apps/openpacketlab.png")).unwrap(), [48]);
-        assert!(dir.join("icons/hicolor/256x256/apps/openpacketlab.png").exists());
+        assert_eq!(
+            std::fs::read(dir.join("icons/hicolor/48x48/apps/openpacketlab.png")).unwrap(),
+            [48]
+        );
+        assert!(dir
+            .join("icons/hicolor/256x256/apps/openpacketlab.png")
+            .exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -1,9 +1,9 @@
 [
   {"id": "default", "name": "Default", "stops": {}},
-  {"id": "dark", "name": "Dark", "stops": {"bg": ["#363C5C", "#090B18"], "liq": ["#8CFFE6", "#23CFC4", "#0878B8"], "edge": ["#E3E8FF", "#8D98C8"], "rim": ["#EDF0FF", "#9AA5D2"]}, "light": 0.18},
-  {"id": "light", "name": "Light", "stops": {"bg": ["#FFFFFF", "#D3DBEE"], "edge": ["#7C89F7", "#3A42C4"], "rim": ["#8F9BFF", "#4149CE"]}},
-  {"id": "minimal", "name": "Minimal", "flat": true, "stops": {"bg": ["#F5F6FA", "#E2E5EE"]}, "glyph": "#3A42C4"},
-  {"id": "ocean", "name": "Ocean", "stops": {"bg": ["#5CC8FF", "#0A55D8"]}},
-  {"id": "sunset", "name": "Sunset", "stops": {"bg": ["#FFB36B", "#EE2F6C"], "liq": ["#FFF3A6", "#FFD23F", "#FF9A1F"], "liqSmall": ["#FFF08F", "#FFB52B"]}},
-  {"id": "forest", "name": "Forest", "stops": {"bg": ["#5FE3A0", "#056B55"], "liq": ["#F1FFB0", "#B9F04A", "#5CC21E"], "liqSmall": ["#E6FF8F", "#7FD62E"]}}
+  {"id": "dark", "name": "Dark", "stops": {"bg": ["#34363F", "#08090D"]}, "light": 0.16},
+  {"id": "light", "name": "Light", "stops": {"bg": ["#FFFFFF", "#DDD3EE"], "wh": ["#6B4BA8", "#3B1F70"], "ch": ["#3B1F70", "#9C7BD8", "#6B4BA8", "#2E1658"]}},
+  {"id": "minimal", "name": "Minimal", "flat": true, "stops": {"bg": ["#F6F4FA", "#E4DFEE"]}, "glyph": "#4B2486"},
+  {"id": "ocean", "name": "Ocean", "stops": {"bg": ["#4FB8F5", "#0A3F9E"]}},
+  {"id": "sunset", "name": "Sunset", "stops": {"bg": ["#FF9A6B", "#B81E5F"]}},
+  {"id": "forest", "name": "Forest", "stops": {"bg": ["#4FC993", "#04483C"]}}
 ]

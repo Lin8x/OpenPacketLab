@@ -53,9 +53,10 @@ const TILE = [PAD, PAD, GRID - 2 * PAD, GRID - 2 * PAD];
 /** 32 px and below has little room, so the tile fills more of the canvas. */
 const SNUG = [PAD - 26, PAD - 20, GRID - 2 * PAD + 52, GRID - 2 * PAD + 52];
 
-const flatGlyph = (v) => layer("mono").replace("<g>", `<g fill="${v.glyph}" transform="translate(512 512) scale(.86) translate(-512 -520)">`);
+const monoIn = (color) => layer("mono").replaceAll("#000", color);
+const flatGlyph = (v) => monoIn(v.glyph).replace("<g>", `<g fill="${v.glyph}" transform="translate(512 512) scale(.86) translate(-512 -520)">`);
 const object = (v) => (v.flat ? flatGlyph(v) : layer("object"));
-const small = (v) => (v.flat ? layer("mono").replace("<g>", `<g fill="${v.glyph}">`) : layer("small"));
+const small = (v) => (v.flat ? monoIn(v.glyph).replace("<g>", `<g fill="${v.glyph}">`) : layer("small"));
 
 const TILE_DEFS = `<clipPath id="tile"><path d="${squircle()}"/></clipPath><linearGradient id="tileEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient><filter id="tileShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".3"/></filter>`;
 
@@ -214,7 +215,7 @@ function android(v) {
   for (const o of variants) {
     const n = o.id === v.id ? "ic_launcher" : `ic_launcher_${o.id}`;
     // Recolored backgrounds share the default object; only a changed object needs its own art.
-    const own = o.id === v.id || o.flat || Object.keys(o.stops).some((k) => k !== "bg" && k !== "liqSmall");
+    const own = o.id === v.id || o.flat || Object.keys(o.stops).some((k) => k !== "bg");
     const [top, bottom] = color("bg", o);
     write(`${res}/drawable/${n}_background.xml`, xml(`<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n    <gradient android:angle="270" android:startColor="${top}" android:endColor="${bottom}" />\n</shape>`));
     const adaptive = xml(`<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -227,7 +228,7 @@ function android(v) {
     for (const [d, k] of Object.entries(D)) {
       if (o.id !== v.id && d !== "xxhdpi") continue; // Android scales the alternates from one size
       const dir = `${res}/mipmap-${d}`;
-      if (own) write(`${dir}/${n}_foreground.png`, png(svg(LAYER, defsFor(o), object(o)), 108 * k));
+      if (own) write(`${dir}/${n}_foreground.png`, png(svg(LAYER, defsFor(o), `<g transform="translate(512 512) scale(.88) translate(-512 -512)">${object(o)}</g>`), 108 * k));
       write(`${dir}/${n}.png`, png(tiled(o), 48 * k));
       write(`${dir}/${n}_round.png`, png(svg(FULL, defsFor(o) + circle, `<g clip-path="url(#round)">${layer("background")}<g transform="translate(512 512) scale(.86) translate(-512 -512)">${object(o)}</g></g>`), 48 * k));
       if (o.id === v.id) {

@@ -2,6 +2,6 @@
 <!-- Written by scripts/icons.sh -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_sunset_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_sunset_foreground" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
     <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>

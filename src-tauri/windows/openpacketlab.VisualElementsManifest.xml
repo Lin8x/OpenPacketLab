@@ -1,4 +1,4 @@
 <Application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <!-- The Start menu tile. Windows finds this file by the app's file name. -->
-  <VisualElements ShowNameOnSquare150x150Logo="on" Square150x150Logo="start\Tile150.png" Square70x70Logo="start\Tile70.png" ForegroundText="light" BackgroundColor="#3A3FC4" />
+  <VisualElements ShowNameOnSquare150x150Logo="on" Square150x150Logo="start\Tile150.png" Square70x70Logo="start\Tile70.png" ForegroundText="light" BackgroundColor="#4B2486" />
 </Application>
