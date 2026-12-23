@@ -1,6 +1,7 @@
 {
   "appIcon": {
-    "status": "choosing",
+    "status": "refining",
+    "liked": ["10-belljar"],
     "chosen": null,
     "concepts": [
       { "id": "01-flask", "name": "Network flask", "colors": "indigo, mint" },
@@ -14,7 +15,10 @@
       { "id": "09-tubes", "name": "Linked test tubes", "colors": "coral, multicolor" },
       { "id": "10-belljar", "name": "Packet under glass", "colors": "plum, amber" },
       { "id": "11-layers", "name": "Protocol layers", "colors": "midnight, multicolor" },
-      { "id": "12-cable", "name": "Patch cable", "colors": "yellow, blue" }
+      { "id": "12-cable", "name": "Patch cable", "colors": "yellow, blue" },
+      { "id": "13-magnifier", "name": "Packet under a magnifying glass", "colors": "plum, amber", "refines": "10-belljar" },
+      { "id": "14-microscope", "name": "Packet under a microscope", "colors": "plum, amber", "refines": "10-belljar" },
+      { "id": "15-belljar-magnifier", "name": "Packet under glass, magnified", "colors": "plum, amber", "refines": "10-belljar" }
     ]
   }
 }
