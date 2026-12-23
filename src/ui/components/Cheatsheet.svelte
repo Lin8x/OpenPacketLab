@@ -2,6 +2,7 @@
   import { ENTRIES, categories, entry, search, PLATFORM_LABEL, MODE_LABEL, type Platform } from "../../cheatsheet";
   import { cheatsheet, closeCheatsheet, lessonLinks } from "../../cheatsheet/store.svelte";
   import Icon from "./Icon.svelte";
+  import Tile from "./Tile.svelte";
   import { layout } from "../layout.svelte";
   import CheatDiagram from "./CheatDiagram.svelte";
 
@@ -87,7 +88,7 @@
   <div class="win" role="dialog" aria-modal="true" aria-label="Command cheatsheet">
     <header>
       <div class="ttl">
-        <Icon name="terminal" size={18} />
+        <Tile section="cheatsheet" size={24} />
         <h2>Command Cheatsheet</h2>
         <span class="muted small">{ENTRIES.length} commands · {simCount} work in OpenPacketLab</span>
       </div>

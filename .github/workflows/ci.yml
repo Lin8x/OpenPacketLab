@@ -40,6 +40,14 @@ jobs:
           node tests/e2e/pwa.mjs
       - name: Layout test (every window shape, resize sweep)
         run: node tests/e2e/layouts.mjs dist layout-screenshots
+      - name: Icon test (glyphs, section icons, app icon sizes)
+        run: node tests/e2e/icons.mjs dist icon-screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: icon-screenshots
+          path: icon-screenshots
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: always()
         with:

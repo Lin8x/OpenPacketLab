@@ -63,14 +63,35 @@
     key: "M14.5 4a5.5 5.5 0 1 1-4.9 8L4 17.6V20h2.4v-1.8h1.8v-1.8H10l1.5-1.5A5.5 5.5 0 0 1 14.5 4zM16 7.5h.2",
     calendar: "M4.5 6h15v14h-15zM4.5 10h15M8.5 3.5V7M15.5 3.5V7",
     refresh: "M19 12a7 7 0 1 1-2.1-5M19 4.5v4h-4",
+    palette: "M12 3.5a8.5 8.5 0 0 0 0 17c1.5 0 2-1 1.7-2.1-.5-1.7.4-2.9 2-2.9h2.1c1.6 0 2.7-1.2 2.7-3.2C20.5 7.4 16.8 3.5 12 3.5zM7.5 12h.2M9.5 8h.2M14.5 8h.2",
+    photo: "M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9h.2",
   };
   export const ICONS = Object.keys(P);
+
+  // Android and Windows use their own system glyphs (Material Symbols and
+  // Fluent), so the app matches the platform. Everywhere else, and for any name
+  // a set lacks, the icons above are used: SF Symbols can't be shipped in a web view.
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  const set = /Android/i.test(ua) ? "material" : /Windows/i.test(ua) ? "fluent" : null;
+  const VIEW = { material: "0 -960 960 960", fluent: "0 0 24 24" };
+  let native = $state.raw<Record<string, string>>({});
+  if (set)
+    (set === "material" ? import("../glyphs.material.json") : import("../glyphs.fluent.json")).then(
+      (m) => (native = m.default),
+      () => undefined,
+    );
 </script>
 
 <script lang="ts">
   let { name, size = 18, stroke = 1.7, fill = false }: { name: string; size?: number; stroke?: number; fill?: boolean } = $props();
 </script>
 
+{#if set && native[name]}
+  <svg width={size} height={size} viewBox={VIEW[set]} fill="currentColor" aria-hidden="true" style="flex:none">
+    <path d={native[name]} />
+  </svg>
+{:else}
 <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">
   <path d={P[name] ?? P.info} />
 </svg>
+{/if}

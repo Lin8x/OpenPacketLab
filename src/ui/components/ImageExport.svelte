@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Tile from "./Tile.svelte";
   import { app } from "../state.svelte";
   import { prefs, savePrefs } from "../prefs.svelte";
   import { renderSvg, svgDataUrl, exportImage } from "../imageExport";
@@ -33,7 +34,7 @@
   }
 </script>
 
-<h2>Export Image</h2>
+<h2 class="tiled"><Tile section="image" size={26} />Export Image</h2>
 <div class="preview" class:checker={s.transparent} class:dark={s.style === "canvas" && !s.transparent}>
   <img src={preview} alt="Export preview" />
 </div>

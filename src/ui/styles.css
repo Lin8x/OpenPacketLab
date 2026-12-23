@@ -306,6 +306,20 @@ select.field {
   margin: 16px 4px 6px;
 }
 
+/* A heading with its section's colored icon. */
+.tiled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title.tiled {
+  font-size: 13px;
+  color: var(--label);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 8px;
+}
+
 .muted {
   color: var(--secondary);
 }

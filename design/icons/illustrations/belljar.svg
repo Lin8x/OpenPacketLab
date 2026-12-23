@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Packet under glass</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A3FA8"/><stop offset="1" stop-color="#1C0A3A"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.3"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.08"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0.32"/></linearGradient>
+    <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A866"/><stop offset="1" stop-color="#8A4A1C"/></linearGradient>
+    <linearGradient id="en" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2B0"/><stop offset="1" stop-color="#FFA41B"/></linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBE0"/><stop offset="1" stop-color="#FFC64A"/></linearGradient>
+    <radialGradient id="ha"><stop offset="0" stop-color="#FFC04A" stop-opacity=".75"/><stop offset="1" stop-color="#FFB02E" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <rect x="236" y="716" width="552" height="84" rx="36" fill="url(#wd)"/>
+      <rect x="262" y="690" width="500" height="56" rx="28" fill="url(#wd)"/>
+      <path d="M288 700H736" stroke="#FFDDB0" stroke-width="9" stroke-linecap="round"/>
+    </g>
+    <circle cx="512" cy="510" r="215" fill="url(#ha)"/>
+    <g filter="url(#near)">
+      <rect x="384" y="420" width="256" height="184" rx="30" fill="url(#en)"/>
+      <path d="M392 432L488 520Q512 540 536 520L632 432Q624 420 610 420H414Q400 420 392 432Z" fill="url(#fl)" stroke="#E08A0C" stroke-width="7" stroke-linejoin="round"/>
+    </g>
+    <path d="M296 706V452A216 216 0 0 1 728 452V706Z" fill="url(#gl)"/>
+    <path d="M296 706V452A216 216 0 0 1 728 452V706Z" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round" opacity=".85"/>
+    <path d="M344 640V452A168 168 0 0 1 420 314" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".7"/>
+    <g filter="url(#near)"><circle cx="512" cy="212" r="36" fill="#F3E9FF"/><circle cx="504" cy="200" r="13" fill="#fff"/></g>
+  </g>
+</svg>

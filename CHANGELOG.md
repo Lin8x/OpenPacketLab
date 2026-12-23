@@ -6,6 +6,11 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Settings sections and feature windows have colored icons, one color per section across the app.
+- Toolbar icons match the platform: Material Symbols on Android and Fluent on Windows.
+- Empty screens have new 3D art.
+
 ## [0.1.8] - 2026-12-21
 
 ### Changed

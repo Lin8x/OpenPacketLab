@@ -124,6 +124,7 @@
         </table>
       {:else}
         <div class="emptyl muted">
+          <img src="./illustrations/belljar.png" alt="" width="72" height="72" />
           <p><b>Simulation mode</b> pauses time so you can follow every frame.</p>
           <p>Send a ping with the Ping tool, or run a command on a device, then press <kbd>Space</kbd> or ▶ to step through the events.</p>
           <p>Go back with ◀| (<kbd>Shift</kbd>+<kbd>Space</kbd>), restart with ⏮, or double-click an event to rewind to it.</p>

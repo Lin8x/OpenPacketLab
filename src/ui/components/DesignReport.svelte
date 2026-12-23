@@ -4,6 +4,7 @@
   import { buildDesignReport, reportMarkdown, sectionCsv, SECTIONS, type SectionId } from "../../design/report";
   import { closeDesignReport } from "../../design/store.svelte";
   import Icon from "./Icon.svelte";
+  import Tile from "./Tile.svelte";
 
   type Tab = "overview" | SectionId;
   const TABS: { id: Tab; label: string }[] = [
@@ -78,7 +79,7 @@
   <div class="win" role="dialog" aria-modal="true" aria-label="Design report" tabindex="-1" bind:this={win}>
     <header>
       <div class="ttl">
-        <Icon name="layers" size={18} />
+        <Tile section="design" size={24} />
         <h2>Design Report</h2>
         <span class="muted small sum">{report.summary.devices} devices · {report.summary.links} links · {report.summary.subnets} subnets · {report.summary.vlans} VLANs</span>
       </div>

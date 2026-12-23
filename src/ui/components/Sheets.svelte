@@ -6,6 +6,7 @@
   import { newProject, openProject, openRecent } from "../actions";
   import { isTauri, mod, exportText, basename } from "../platform";
   import Icon from "./Icon.svelte";
+  import Tile from "./Tile.svelte";
   import BackupDestinations from "./BackupDestinations.svelte";
   import AboutUpdates from "./AboutUpdates.svelte";
   import WelcomeUpdate from "./WelcomeUpdate.svelte";
@@ -158,7 +159,7 @@
         </div>
       {:else if app.sheet === "backups"}
         <div class="bhead">
-          <h2>Backups</h2>
+          <h2 class="tiled"><Tile section="backups" size={26} />Backups</h2>
           <div class="segmented">
             <button class:on={backupTab === "local"} onclick={() => (backupTab = "local")}>On This Device</button>
             <button class:on={backupTab === "destinations"} onclick={() => (backupTab = "destinations")}>Destinations</button>
@@ -182,7 +183,7 @@
               <button class="btn plain icon danger" title="Delete" aria-label="Delete" onclick={async () => { await backups.remove(b.id); list = await backups.list(); }}><Icon name="trash" size={15} /></button>
             </div>
           {:else}
-            <p class="muted">No backups yet.</p>
+            <div class="nobackups"><img src="./illustrations/parcel.png" alt="" width="96" height="96" /><p class="muted">No backups yet.</p></div>
           {/each}
         </div>
         <div class="foot">
@@ -193,7 +194,7 @@
         {/if}
       {:else if app.sheet === "prefs"}
         <h2>Settings</h2>
-        <div class="section-title">Appearance</div>
+        <div class="section-title tiled"><Tile section="appearance" />Appearance</div>
         <div class="group">
           <div class="row"><span class="label">Theme</span>
             <div class="segmented">
@@ -208,11 +209,11 @@
           <div class="row"><span class="label">Link lights</span><input type="checkbox" class="switch" bind:checked={prefs.showLinkLights} onchange={savePrefs} /></div>
           <div class="row"><span class="label">Terminal text size</span><input type="range" min="11" max="18" bind:value={prefs.terminalFontSize} onchange={savePrefs} /><span class="value">{prefs.terminalFontSize} pt</span></div>
         </div>
-        <div class="section-title">Simulation</div>
+        <div class="section-title tiled"><Tile section="simulation" />Simulation</div>
         <div class="group">
           <div class="row"><span class="label">Fast spanning tree for new switches<br /><span class="muted small">Ports forward after 3 seconds instead of 30</span></span><input type="checkbox" class="switch" bind:checked={prefs.fastStp} onchange={savePrefs} /></div>
         </div>
-        <div class="section-title">Backups</div>
+        <div class="section-title tiled"><Tile section="backups" />Backups</div>
         <div class="group">
           <div class="row"><span class="label">Autosave every</span><select class="field" bind:value={prefs.autosaveSeconds} onchange={savePrefs}><option value={15}>15 seconds</option><option value={30}>30 seconds</option><option value={60}>1 minute</option><option value={300}>5 minutes</option></select></div>
           {#if isMobileApp}
@@ -222,11 +223,11 @@
           {/if}
           <div class="row"><span class="label">Autosaves to keep per lab</span><select class="field" bind:value={prefs.backupCount} onchange={savePrefs}><option value={10}>10</option><option value={30}>30</option><option value={100}>100</option></select></div>
         </div>
-        <div class="section-title">Sync</div>
+        <div class="section-title tiled"><Tile section="sync" />Sync</div>
         <div class="group">
           <div class="row"><span class="label">{sync.connected ? `On: ${sync.saved?.user} on ${sync.saved?.server.replace(/^https?:\/\//, "")}` : "Off"}{#if sync.conflicts.length}<br /><span class="muted small">{sync.conflicts.length} clashing change{sync.conflicts.length > 1 ? "s" : ""} to look at</span>{/if}</span><button class="btn" onclick={() => (app.sheet = "sync")}>{sync.connected ? "Manage…" : "Set up…"}</button></div>
         </div>
-        <div class="section-title">About and updates</div>
+        <div class="section-title tiled"><Tile section="about" />About and updates</div>
         <div class="group">
           <div class="row"><span class="label">Version {VERSION}</span><button class="btn" onclick={() => (app.sheet = "about")}>About and updates…</button></div>
         </div>
@@ -234,7 +235,7 @@
       {:else if app.sheet === "sync"}
         <SyncSettings />
       {:else if app.sheet === "project"}
-        <h2>Project</h2>
+        <h2 class="tiled"><Tile section="project" size={26} />Project</h2>
         <div class="group">
           <div class="row"><span class="label">Name</span><input class="field" style="width:260px" bind:value={app.name} oninput={() => app.markDirty(true)} /></div>
           <div class="row"><span class="label">Created</span><span class="value">{new Date(app.created).toLocaleString()}</span></div>
@@ -245,7 +246,7 @@
         <div class="foot"><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "import" && app.importReport}
         {@const r = app.importReport}
-        <h2>Imported from Packet Tracer</h2>
+        <h2 class="tiled"><Tile section="import" size={26} />Imported from Packet Tracer</h2>
         <p class="muted">Packet Tracer {r.sourceVersion || "file"} · {r.devices} devices, {r.links} connections, {r.configLines} configuration lines applied.</p>
         {#if !r.skippedDevices.length && !r.skippedLinks.length && !r.unsupportedCommands.length}
           <p class="okline"><Icon name="check" size={15} />Everything in the file was brought over.</p>
@@ -265,7 +266,7 @@
         {#each r.notes as n}<p class="muted small">{n}</p>{/each}
         <div class="foot"><span class="muted small">Save it to keep it as an OpenPacketLab lab.</span><span style="flex:1"></span><button class="btn primary" onclick={() => (app.sheet = null)}>Done</button></div>
       {:else if app.sheet === "shortcuts"}
-        <h2>Keyboard shortcuts</h2>
+        <h2 class="tiled"><Tile section="shortcuts" size={26} />Keyboard shortcuts</h2>
         <div class="group">
           {#each shortcuts as [a, k]}<div class="row"><span class="label">{a}</span><kbd>{k}</kbd></div>{/each}
         </div>
@@ -285,7 +286,7 @@
   <div class="scrim">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pw-title">
     <form onsubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("pw") as HTMLInputElement).value; app.passwordRequest = null; req.resolve(v); }}>
-      <h2 id="pw-title">Password</h2>
+      <h2 id="pw-title" class="tiled"><Tile section="security" size={26} />Password</h2>
       <p class="muted">{req.message}</p>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="field" style="width:100%" name="pw" type="password" autocomplete="current-password" aria-label="Password" autofocus />
@@ -304,7 +305,7 @@
   <div class="scrim">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exp-title">
     <form onsubmit={(e) => { e.preventDefault(); submitExport(req); }}>
-      <h2 id="exp-title">Encrypt the export</h2>
+      <h2 id="exp-title" class="tiled"><Tile section="security" size={26} />Encrypt the export</h2>
       <p class="muted">Choose a passphrase for {req.what}. Anyone opening the file will need it, and it can't be recovered if you forget it.</p>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="field" style="width:100%" type="password" autocomplete="new-password" aria-label="Passphrase" placeholder="Passphrase" bind:value={expPw} autofocus />
@@ -342,6 +343,10 @@
     display: block;
     margin: 0 auto 6px;
     filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.15));
+  }
+  .nobackups {
+    text-align: center;
+    padding: 12px;
   }
   .rlist {
     max-height: 160px;

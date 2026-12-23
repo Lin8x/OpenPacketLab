@@ -13,6 +13,7 @@ Plain bash scripts for testing and releasing. Run them from anywhere.
 | `./scripts/format.sh` | Format the Rust code (`cargo fmt`) |
 | `./scripts/check.sh [--fast]` | Everything CI checks (types, tests, build, Rust fmt/clippy/tests) |
 | `./scripts/build.sh [web\|app\|deb\|rpm\|appimage\|dmg\|msi\|nsis\|release\|server\|docker\|android\|ios\|ios-xcode]` | Build the web app, installers, the server, the image or the phone apps |
+| `./scripts/icons.sh` | Export every icon for every platform from the layered SVGs in `design/icons`; `icons.sh mockup` builds the page that compares app icon concepts |
 | `./scripts/android.sh`, `./scripts/ios.sh` | Set up and build the Android and iOS projects |
 | `./scripts/size.sh` | Show the web bundle size |
 | `./scripts/docker.sh [up\|pull\|down\|logs\|test]` | Run or smoke-test the container |

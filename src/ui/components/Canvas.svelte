@@ -856,7 +856,7 @@
   {#if !devices.length && !app.sheet}
     <div class="empty">
       <div class="emptycard">
-        <Icon name="network" size={34} stroke={1.4} />
+        <img src="./illustrations/cable.png" alt="" width="128" height="128" />
         <h2>Start building</h2>
         {#if layout.compact}
           <p class="muted">Tap <b>Add</b> to place a router, switch or PC, then use <b>Connect</b> to cable them together. Pinch to zoom, drag to move around.</p>

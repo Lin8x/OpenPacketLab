@@ -6,6 +6,7 @@
   import { loadSample } from "../../actions";
   import { app } from "../../state.svelte";
   import Icon from "../Icon.svelte";
+  import Tile from "../Tile.svelte";
   import Diagram from "./Diagram.svelte";
   import Rich from "./Rich.svelte";
   import Quiz from "./Quiz.svelte";
@@ -66,7 +67,7 @@
   <div class="learn" role="dialog" aria-modal="true" aria-label="Learn networking">
     <header class="top">
       <button class="btn plain icon navbtn" aria-label="Show lessons" onclick={() => (navOpen = !navOpen)}><Icon name="list" /></button>
-      <button class="brand" onclick={() => go(null)}><Icon name="graduation" size={20} />Learn</button>
+      <button class="brand" onclick={() => go(null)}><Tile section="learn" size={24} />Learn</button>
       <span class="sub">Network+ and CCNA</span>
       <div class="spacer"></div>
       <div class="progress" title="{prog.done} of {prog.total} lessons complete">

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Packet parcel</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DF0E2"/><stop offset="1" stop-color="#04788F"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0BC7C"/><stop offset="1" stop-color="#C07F3C"/></linearGradient>
+    <linearGradient id="tp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98D4C"/><stop offset="1" stop-color="#F7D09B"/></linearGradient>
+    <linearGradient id="tape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F9BFF"/><stop offset="1" stop-color="#1552D8"/></linearGradient>
+    <linearGradient id="tapet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C6FE0"/><stop offset="1" stop-color="#7DB8FF"/></linearGradient>
+    <linearGradient id="lab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E3EAF3"/></linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <path d="M326 276H698Q716 276 724 292L780 412H244L300 292Q308 276 326 276Z" fill="url(#tp)"/>
+      <path d="M452 276H572L586 412H438Z" fill="url(#tapet)"/>
+      <rect x="244" y="396" width="536" height="396" rx="34" fill="url(#fr)"/>
+      <path d="M262 402H762" stroke="#FFE7C4" stroke-width="10" stroke-linecap="round"/>
+      <path d="M438 396H586V500L561 484L536 500L512 484L488 500L463 484L438 500Z" fill="url(#tape)"/>
+      <path d="M438 402H586" stroke="#A9D0FF" stroke-width="10"/>
+    </g>
+    <g filter="url(#near)"><rect x="332" y="540" width="360" height="196" rx="30" fill="url(#lab)"/></g>
+    <path d="M420 676L512 600L604 676" fill="none" stroke="#1C5FE0" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#1C5FE0"><circle cx="420" cy="676" r="32"/><circle cx="604" cy="676" r="32"/><circle cx="512" cy="600" r="32"/></g>
+  </g>
+</svg>

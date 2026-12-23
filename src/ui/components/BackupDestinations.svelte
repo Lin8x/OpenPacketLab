@@ -8,6 +8,7 @@
   import type { Destination, DestinationKind } from "../../backup/types";
   import { app } from "../state.svelte";
   import Icon from "./Icon.svelte";
+  import Tile from "./Tile.svelte";
   import StrengthMeter from "./StrengthMeter.svelte";
   import { passphraseStrength, WEAK_BELOW } from "../../backup/strength";
 
@@ -216,7 +217,7 @@
         {@const last = bm.history.find((h) => h.destination === d.id)}
         {@const next = bm.next(d)}
         <div class="drow">
-          <div class="dicon" class:off={!d.enabled}><Icon name={KIND_ICON[d.kind]} size={18} /></div>
+          <div class="dicon" class:off={!d.enabled}><Tile section="backups" icon={KIND_ICON[d.kind]} size={34} /></div>
           <button class="dmain" onclick={() => edit(d)}>
             <b>{d.name}</b>
             <span class="muted small">{describeSchedule(d.schedule)}{d.scope === "all" ? " · all labs" : ""}</span>
@@ -239,7 +240,7 @@
     </div>
   {:else}
     <div class="empty">
-      <Icon name="cloud" size={30} stroke={1.4} />
+      <img src="./illustrations/parcel.png" alt="" width="110" height="110" />
       <p><b>No backup destinations yet</b></p>
       <p class="muted small">Add a folder, a network share, cloud storage or a server.</p>
     </div>
@@ -255,7 +256,7 @@
     {#each KINDS as k}
       {@const off = k.desktopOnly && !isDesktop}
       <button class="kind" disabled={off} onclick={() => add(k.kind)} title={off ? "Available in the desktop app" : k.description}>
-        <div class="kicon"><Icon name={KIND_ICON[k.kind]} size={20} /></div>
+        <div class="kicon"><Tile section="backups" icon={KIND_ICON[k.kind]} size={30} /></div>
         <b>{k.label}</b>
         <span class="muted small">{off ? "Desktop app only" : k.description}</span>
       </button>
@@ -264,7 +265,7 @@
 {:else if draft && info}
   <div class="crumbs"><button class="btn plain" onclick={() => (view = "list")}><Icon name="chevronRight" size={14} />Destinations</button></div>
   <div class="ehead">
-    <div class="dicon big"><Icon name={KIND_ICON[draft.kind]} size={22} /></div>
+    <div class="dicon big"><Tile section="backups" icon={KIND_ICON[draft.kind]} size={44} /></div>
     <div>
       <input class="field title" bind:value={draft.name} aria-label="Name" />
       <p class="muted small">{info.description}</p>
@@ -511,11 +512,6 @@
   .dicon {
     width: 34px;
     height: 34px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    color: var(--accent);
     flex: none;
   }
   .dicon.off {
@@ -523,9 +519,8 @@
     opacity: 0.6;
   }
   .dicon.big {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
   }
   .dmain {
     flex: 1;

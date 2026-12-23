@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Patch cable</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE873"/><stop offset="1" stop-color="#FFA800"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CBD5E3"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE384"/><stop offset="1" stop-color="#C07E06"/></linearGradient>
+    <linearGradient id="boot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A3FAE"/><stop offset="0.35" stop-color="#5F92FF"/><stop offset="1" stop-color="#12307F"/></linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <path d="M330 420V590C330 756 512 756 512 590V434C512 268 694 268 694 434V604" fill="none" stroke="#123A9E" stroke-width="74"/>
+      <path d="M330 420V590C330 756 512 756 512 590V434C512 268 694 268 694 434V604" fill="none" stroke="#2B66F0" stroke-width="58"/>
+      <path d="M330 420V590C330 756 512 756 512 590V434C512 268 694 268 694 434V604" fill="none" stroke="#8DB6FF" stroke-width="14" transform="translate(-13 -4)"/>
+      <g transform="translate(330 410)"><rect x="-46" y="-34" width="92" height="74" rx="18" fill="url(#boot)"/><rect x="-66" y="-172" width="132" height="150" rx="20" fill="url(#pb)"/><g fill="url(#gold)"><rect x="-51" y="-162" width="14" height="58" rx="4"/><rect x="-29" y="-162" width="14" height="58" rx="4"/><rect x="-7" y="-162" width="14" height="58" rx="4"/><rect x="15" y="-162" width="14" height="58" rx="4"/><rect x="37" y="-162" width="14" height="58" rx="4"/></g><rect x="-52" y="-84" width="104" height="10" rx="5" fill="#fff" opacity=".9"/></g><g transform="translate(694 614) rotate(180)"><rect x="-46" y="-34" width="92" height="74" rx="18" fill="url(#boot)"/><rect x="-66" y="-172" width="132" height="150" rx="20" fill="url(#pb)"/><g fill="url(#gold)"><rect x="-51" y="-162" width="14" height="58" rx="4"/><rect x="-29" y="-162" width="14" height="58" rx="4"/><rect x="-7" y="-162" width="14" height="58" rx="4"/><rect x="15" y="-162" width="14" height="58" rx="4"/><rect x="37" y="-162" width="14" height="58" rx="4"/></g><rect x="-52" y="-84" width="104" height="10" rx="5" fill="#fff" opacity=".9"/></g>
+    </g>
+  </g>
+</svg>

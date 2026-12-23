@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Tile from "./Tile.svelte";
   import { sync, defaultDeviceName } from "../../sync/client.svelte";
   import type { LinkedDevice, ServerInfo } from "../../sync/http";
   import type { Conflict } from "../../sync/ops";
@@ -92,7 +93,7 @@
   );
 </script>
 
-<h2>Sync</h2>
+<h2 class="tiled"><Tile section="sync" size={26} />Sync</h2>
 {#if !sync.connected}
   <p class="muted">Keep your labs the same on all your devices through an OpenPacketLab server: your own (see the self-hosting guide) or one someone runs for you. Everything still works offline, and changes are sent when you're back online. Sync is off until you sign in.</p>
   <div class="group">
