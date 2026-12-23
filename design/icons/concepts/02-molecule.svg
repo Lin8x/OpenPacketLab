@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Network molecule</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CBD7E8"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#7CC4FF"/><stop offset="0.5" stop-color="#1E7BFF"/><stop offset="1" stop-color="#0A3CB8"/></radialGradient>
+    <radialGradient id="o" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#FFD08A"/><stop offset="0.5" stop-color="#FF8A1E"/><stop offset="1" stop-color="#C94E00"/></radialGradient>
+    <radialGradient id="g" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#A5F5B0"/><stop offset="0.5" stop-color="#2CC75A"/><stop offset="1" stop-color="#0B7F3A"/></radialGradient>
+    <radialGradient id="p" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#FFA9CC"/><stop offset="0.5" stop-color="#FF3F85"/><stop offset="1" stop-color="#B00F50"/></radialGradient>
+    <radialGradient id="t" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#CBB3FF"/><stop offset="0.5" stop-color="#8250F5"/><stop offset="1" stop-color="#4619AE"/></radialGradient>
+    <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <g fill="none" stroke-linecap="round"><path d="M512 512L296 360" stroke="#8E9BB0" stroke-width="50"/><path d="M512 512L296 360" stroke="#D5DDE8" stroke-width="34"/><path d="M512 506L296 354" stroke="#fff" stroke-width="12"/><path d="M512 512L724 318" stroke="#8E9BB0" stroke-width="50"/><path d="M512 512L724 318" stroke="#D5DDE8" stroke-width="34"/><path d="M512 506L724 312" stroke="#fff" stroke-width="12"/><path d="M512 512L690 716" stroke="#8E9BB0" stroke-width="50"/><path d="M512 512L690 716" stroke="#D5DDE8" stroke-width="34"/><path d="M512 506L690 710" stroke="#fff" stroke-width="12"/><path d="M512 512L330 716" stroke="#8E9BB0" stroke-width="50"/><path d="M512 512L330 716" stroke="#D5DDE8" stroke-width="34"/><path d="M512 506L330 710" stroke="#fff" stroke-width="12"/></g>
+      <g filter="url(#near)"><circle cx="296" cy="360" r="82" fill="url(#o)"/></g>
+      <ellipse cx="296" cy="317" rx="43" ry="25" fill="url(#spec)"/>
+      <g filter="url(#near)"><circle cx="724" cy="318" r="92" fill="url(#g)"/></g>
+      <ellipse cx="724" cy="270" rx="48" ry="28" fill="url(#spec)"/>
+      <g filter="url(#near)"><circle cx="690" cy="716" r="84" fill="url(#p)"/></g>
+      <ellipse cx="690" cy="672" rx="44" ry="25" fill="url(#spec)"/>
+      <g filter="url(#near)"><circle cx="330" cy="716" r="68" fill="url(#t)"/></g>
+      <ellipse cx="330" cy="681" rx="35" ry="20" fill="url(#spec)"/>
+      <g filter="url(#near)"><circle cx="512" cy="512" r="142" fill="url(#b)"/></g>
+      <ellipse cx="512" cy="438" rx="74" ry="43" fill="url(#spec)"/>
+    </g>
+  </g>
+</svg>

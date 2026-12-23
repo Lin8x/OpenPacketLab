@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Network flask</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6D7BFF"/><stop offset="1" stop-color="#1F1C9C"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BFFE6"/><stop offset="0.5" stop-color="#2FE0D0"/><stop offset="1" stop-color="#0AA5E8"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0.4"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C3CDF7"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CBD6FF"/></linearGradient>
+    <clipPath id="in"><path d="M440 268V424L282 706Q236 802 338 802H686Q788 802 742 706L584 424V268Z"/></clipPath>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <path d="M440 268V424L282 706Q236 802 338 802H686Q788 802 742 706L584 424V268Z" fill="url(#glass)"/>
+      <g clip-path="url(#in)">
+        <path d="M200 600C320 566 410 632 512 600S716 566 830 600V840H200Z" fill="url(#liq)"/>
+        <ellipse cx="512" cy="800" rx="250" ry="60" fill="#0560C8" opacity=".45" filter="url(#blur)"/>
+        <path d="M200 600C320 566 410 632 512 600S716 566 830 600" fill="none" stroke="#E4FFF8" stroke-width="12"/>
+      </g>
+      <path d="M440 268V424L282 706Q236 802 338 802H686Q788 802 742 706L584 424V268Z" fill="none" stroke="url(#edge)" stroke-width="26" stroke-linejoin="round"/>
+      <path d="M474 312V432L372 616" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>
+      <rect x="404" y="222" width="216" height="62" rx="31" fill="url(#rim)"/>
+      <rect x="426" y="232" width="172" height="14" rx="7" fill="#fff"/>
+    </g>
+    <g filter="url(#near)">
+      <path d="M410 716L512 664L614 722Z" fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round"/>
+      <g fill="url(#rim)"><circle cx="410" cy="716" r="36"/><circle cx="512" cy="660" r="36"/><circle cx="614" cy="722" r="36"/></g>
+    </g>
+    <g fill="#D9FFF6"><circle cx="528" cy="528" r="17" opacity=".9"/><circle cx="496" cy="462" r="11" opacity=".75"/></g>
+  </g>
+</svg>

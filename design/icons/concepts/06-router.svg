@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Wireless router</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A2FF"/><stop offset="1" stop-color="#5420D6"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CFC8EA"/></linearGradient>
+    <linearGradient id="ant" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8D83B5"/><stop offset="0.35" stop-color="#fff"/><stop offset="1" stop-color="#A79DCB"/></linearGradient>
+    <linearGradient id="sig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9DF3FF"/></linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <g transform="rotate(-10 306 600)"><rect x="280" y="270" width="52" height="330" rx="26" fill="url(#ant)"/></g>
+      <g transform="rotate(10 718 600)"><rect x="692" y="270" width="52" height="330" rx="26" fill="url(#ant)"/></g>
+      <rect x="208" y="556" width="608" height="204" rx="84" fill="#A096C8"/>
+      <rect x="208" y="546" width="608" height="196" rx="84" fill="url(#w)"/>
+      <rect x="240" y="554" width="544" height="44" rx="22" fill="#fff" opacity=".9"/>
+      <rect x="292" y="630" width="440" height="56" rx="28" fill="#2A1F55"/>
+      <g filter="url(#glow)"><circle cx="336" cy="658" r="13" fill="#4DFF9A"/><circle cx="386" cy="658" r="13" fill="#4DFF9A"/><circle cx="436" cy="658" r="13" fill="#5CD8FF"/></g>
+      <rect x="600" y="650" width="96" height="16" rx="8" fill="#6A5AA8"/>
+    </g>
+    <g filter="url(#near)"><g fill="none" stroke="url(#sig)" stroke-width="40" stroke-linecap="round"><path d="M450 427A72 72 0 0 1 574 427"/><path d="M390 416A142 142 0 0 1 634 416"/></g><circle cx="512" cy="478" r="32" fill="#D5F9FF"/></g>
+  </g>
+</svg>

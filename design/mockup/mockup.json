@@ -1,0 +1,20 @@
+{
+  "appIcon": {
+    "status": "choosing",
+    "chosen": null,
+    "concepts": [
+      { "id": "01-flask", "name": "Network flask", "colors": "indigo, mint" },
+      { "id": "02-molecule", "name": "Network molecule", "colors": "white, multicolor" },
+      { "id": "03-plug", "name": "Ethernet plug", "colors": "orange, blue" },
+      { "id": "04-port", "name": "Lit network port", "colors": "green, white" },
+      { "id": "05-switch", "name": "Network switch", "colors": "sky blue, graphite" },
+      { "id": "06-router", "name": "Wireless router", "colors": "purple, white" },
+      { "id": "07-parcel", "name": "Packet parcel", "colors": "teal, kraft" },
+      { "id": "08-scope", "name": "Signal scope", "colors": "graphite, green" },
+      { "id": "09-tubes", "name": "Linked test tubes", "colors": "coral, multicolor" },
+      { "id": "10-belljar", "name": "Packet under glass", "colors": "plum, amber" },
+      { "id": "11-layers", "name": "Protocol layers", "colors": "midnight, multicolor" },
+      { "id": "12-cable", "name": "Patch cable", "colors": "yellow, blue" }
+    ]
+  }
+}

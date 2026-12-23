@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Lit network port</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BE7A4"/><stop offset="1" stop-color="#078A63"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3DEE4"/></linearGradient>
+    <linearGradient id="hole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070B"/><stop offset="1" stop-color="#39414F"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A66A05"/><stop offset="0.4" stop-color="#FFD75E"/><stop offset="1" stop-color="#FFF2B5"/></linearGradient>
+    <radialGradient id="gr" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#D9FFD0"/><stop offset="0.5" stop-color="#3DF26B"/><stop offset="1" stop-color="#0CA83B"/></radialGradient>
+    <radialGradient id="am" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#FFF0C0"/><stop offset="0.5" stop-color="#FFB627"/><stop offset="1" stop-color="#D67A00"/></radialGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <rect x="236" y="236" width="552" height="552" rx="104" fill="url(#plate)"/>
+      <rect x="241" y="241" width="542" height="542" rx="99" fill="none" stroke="#fff" stroke-width="10"/>
+    </g>
+    <path d="M334 390H690V612H618V670H566V716H458V670H406V612H334Z" fill="#fff" stroke="#fff" stroke-width="36" stroke-linejoin="round" transform="translate(0 6)"/>
+    <path d="M334 390H690V612H618V670H566V716H458V670H406V612H334Z" fill="#AEBBC4" stroke="#AEBBC4" stroke-width="30" stroke-linejoin="round" transform="translate(0 -3)"/>
+    <path d="M334 390H690V612H618V670H566V716H458V670H406V612H334Z" fill="url(#hole)" stroke="url(#hole)" stroke-width="20" stroke-linejoin="round"/>
+    <g><rect x="352" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="394" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="436" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="478" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="520" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="562" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="604" y="382" width="26" height="126" rx="8" fill="url(#gold)"/><rect x="646" y="382" width="26" height="126" rx="8" fill="url(#gold)"/></g>
+    <rect x="326" y="380" width="372" height="40" fill="#05070B" opacity=".5"/>
+    <g filter="url(#glow)"><rect x="330" y="294" width="96" height="42" rx="21" fill="url(#gr)"/><rect x="598" y="294" width="96" height="42" rx="21" fill="url(#am)"/></g>
+  </g>
+</svg>

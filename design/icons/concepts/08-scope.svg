@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Signal scope</title>
+  <defs>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#000A28" flood-opacity="0.36"/></filter>
+    <filter id="near" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000A28" flood-opacity="0.32"/></filter>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B7486"/><stop offset="1" stop-color="#14171F"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.1" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFDFE"/><stop offset="1" stop-color="#BFC6D2"/></linearGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06281E"/><stop offset="1" stop-color="#0B4A34"/></linearGradient>
+    <radialGradient id="kn" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#6D7585"/><stop offset="0.5" stop-color="#343A46"/><stop offset="1" stop-color="#12151B"/></radialGradient>
+    <radialGradient id="kr" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#FFB199"/><stop offset="0.5" stop-color="#FF5A36"/><stop offset="1" stop-color="#B82A0C"/></radialGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0.02"/></linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+  </g>
+  <g id="object">
+    <g filter="url(#drop)">
+      <rect x="208" y="244" width="608" height="544" rx="96" fill="url(#case)"/>
+      <rect x="213" y="249" width="598" height="534" rx="91" fill="none" stroke="#fff" stroke-width="10"/>
+    </g>
+    <rect x="252" y="288" width="520" height="328" rx="58" fill="#8B94A3"/>
+    <rect x="260" y="294" width="504" height="318" rx="52" fill="url(#scr)"/>
+    <g stroke="#3FBF8C" stroke-width="4" opacity=".32"><path d="M386 294V612M512 294V612M638 294V612M260 374H764M260 453H764M260 532H764"/></g>
+    <g filter="url(#glow)"><path d="M286 520H346V388H394V520H442V388H538V520H586V388H634V520H738" fill="none" stroke="#6BFFB0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M312 294H712Q764 294 764 346V380Q520 390 260 470V346Q260 294 312 294Z" fill="url(#gl)"/>
+    <g filter="url(#near)"><circle cx="336" cy="700" r="46" fill="url(#kn)"/><circle cx="462" cy="700" r="46" fill="url(#kn)"/><circle cx="688" cy="700" r="46" fill="url(#kr)"/></g>
+    <g stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M336 668V690M485 678L470 692"/></g>
+  </g>
+</svg>
