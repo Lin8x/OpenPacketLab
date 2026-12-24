@@ -22,6 +22,16 @@
       },
       "versions": [
         {
+          "version": "0.1.9",
+          "buildVersion": "1009",
+          "date": "2026-12-24",
+          "localizedDescription": "### Added\n- Settings > Appearance > App icon: choose from seven icons. It changes the home screen icon on Android, iPhone and iPad, the Dock on macOS, the window and taskbar on Windows, the window and app menu on Linux, and the tab in a browser. The setting says what each system can't change.\n- Themed icons on Android, dark and tinted icons on iPhone and iPad, an Android TV banner and Windows Start tiles.\n\n### Changed\n- New app icon: a packet under a magnifying glass.\n- Settings sections and feature windows have colored icons, one color per section across the app.\n- Toolbar icons match the platform: Material Symbols on Android and Fluent on Windows.\n- Empty screens have new 3D art.",
+          "downloadURL": "https://github.com/Lin8x/OpenPacketLab/releases/download/v0.1.9/OpenPacketLab-iOS.ipa",
+          "size": 11655158,
+          "minOSVersion": "14.0",
+          "sha256": "e5a67df8a7243e2546a4cd70fe07d297c0ae3390f249fea816ef5feada2dccc7"
+        },
+        {
           "version": "0.1.8",
           "buildVersion": "1008",
           "date": "2026-12-21",
