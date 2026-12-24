@@ -63,6 +63,11 @@ case "$cmd" in
       CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build -quiet
     app="$(find "$ROOT/build/ios/Build/Products" -name '*.app' -path '*iphoneos*' | head -1)"
     [[ -n "$app" ]] || die "No .app was built"
+    # Every icon Settings offers has to be in the app, or switching to it fails.
+    for i in src-tauri/ios-icons/AppIcon-*.appiconset; do
+      n="$(basename "$i" .appiconset)"
+      /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$n" "$app/Info.plist" >/dev/null || die "The app has no $n icon"
+    done
     rm -rf "$ROOT/build/ipa" && mkdir -p "$ROOT/build/ipa/Payload"
     cp -R "$app" "$ROOT/build/ipa/Payload/"
     (cd "$ROOT/build/ipa" && rm -f "$out/OpenPacketLab-iOS.ipa" && zip -qry -9 "$out/OpenPacketLab-iOS.ipa" Payload)
