@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 140 824 824" width="16" height="16"><defs></defs><g>
-    <path d="M452 330H560C700 330 770 420 770 540C770 650 716 716 640 760" fill="none" stroke="#000" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="214" y="760" width="596" height="96" rx="48"/>
-    <g transform="rotate(-20 440 330)"><rect x="362" y="160" width="156" height="300" rx="48"/></g>
-    <path d="M330 536H550A40 40 0 0 1 590 560L440 652L290 560A40 40 0 0 1 330 536ZM290 604L418 682Q440 696 462 682L590 604V692A34 34 0 0 1 556 726H324A34 34 0 0 1 290 692Z"/></g></svg>
+    <path d="M672 672L800 800" fill="none" stroke="#000" stroke-width="108" stroke-linecap="round"/>
+    <circle cx="466" cy="480" r="258" fill="none" stroke="#000" stroke-width="60"/>
+    <path d="M356 384H576A38 38 0 0 1 612 408L466 508L320 408A38 38 0 0 1 356 384ZM316 456L444 543Q466 557 488 543L616 456V548A36 36 0 0 1 580 584H352A36 36 0 0 1 316 548Z"/></g></svg>

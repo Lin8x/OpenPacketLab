@@ -16,48 +16,38 @@
     <linearGradient id="wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFC6EA"/></linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8742A"/><stop offset="0.3" stop-color="#FFE2A0"/><stop offset="0.6" stop-color="#F0B24C"/><stop offset="1" stop-color="#96581A"/></linearGradient>
     <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9B8"/><stop offset="0.5" stop-color="#E9A94C"/><stop offset="1" stop-color="#A2621F"/></linearGradient>
+    <radialGradient id="lens" cx="0.42" cy="0.32" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".42"/><stop offset=".55" stop-color="#C9B6FF" stop-opacity=".14"/><stop offset="1" stop-color="#8FE3FF" stop-opacity=".34"/></radialGradient>
     <linearGradient id="hd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4A2A7A"/><stop offset="0.35" stop-color="#A37BE0"/><stop offset="1" stop-color="#2A1250"/></linearGradient>
-    <radialGradient id="gk" cx="0.5" cy="0.42" r="0.62" fx="0.4" fy="0.2"><stop offset="0" stop-color="#FFF0C8"/><stop offset="0.5" stop-color="#F0B24C"/><stop offset="1" stop-color="#96581A"/></radialGradient>
   <linearGradient id="packetSmall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFA01A"/></linearGradient>
+    <linearGradient id="handleSmall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A6FF"/><stop offset="1" stop-color="#8F5FE0"/></linearGradient>
+    <linearGradient id="lensSmall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A2478"/><stop offset="1" stop-color="#2A1250"/></linearGradient>
   </defs>
   <g id="background">
     <rect width="1024" height="1024" fill="url(#bg)"/>
     <rect width="1024" height="1024" fill="url(#light)"/>
   </g>
   <g id="object">
-    <g transform="translate(6 34)">
+    <g transform="translate(10 18)">
+    <circle cx="470" cy="452" r="330" fill="url(#ha)"/>
     <g filter="url(#drop)">
-      <g transform="translate(-14 0)">
-      <path d="M480 336L560 300C742 300 806 470 742 604C716 658 678 700 630 726" fill="none" stroke="#9A90BE" stroke-width="84" stroke-linecap="round"/>
-      <path d="M480 332L560 296C742 296 802 466 738 600C712 654 676 694 630 720" fill="none" stroke="url(#wh)" stroke-width="70" stroke-linecap="round"/>
-      <path d="M610 286C730 306 782 446 734 566" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".9"/>
-      <rect x="262" y="716" width="516" height="86" rx="43" fill="url(#wh)"/><rect x="290" y="726" width="460" height="16" rx="8" fill="#fff"/>
-      <g transform="translate(-6 -34) rotate(-24 470 380)">
-        <rect x="420" y="176" width="100" height="70" rx="20" fill="url(#hd)"/>
-        <rect x="404" y="232" width="132" height="216" rx="28" fill="url(#ch)"/>
-        <rect x="404" y="290" width="132" height="26" fill="url(#gold)"/>
-        <rect x="430" y="440" width="80" height="62" rx="12" fill="url(#hd)"/>
-        <rect x="446" y="494" width="48" height="34" rx="10" fill="url(#gold)"/>
-      </g>
-      <circle cx="752" cy="520" r="44" fill="url(#gk)"/><circle cx="752" cy="520" r="18" fill="#7E4A16" opacity=".5"/>
+      <g transform="rotate(-45 470 452)"><rect x="444" y="676" width="52" height="60" fill="url(#gold)"/><rect x="428" y="722" width="84" height="220" rx="42" fill="url(#hd)"/><rect x="446" y="752" width="13" height="156" rx="6" fill="#fff" opacity=".45"/></g>
+      <circle cx="470" cy="452" r="224" fill="url(#lens)"/>
     </g>
-    </g>
-    <ellipse cx="478" cy="596" rx="210" ry="150" fill="url(#ha)"/>
-    <g filter="url(#near)"><rect x="300" y="664" width="330" height="32" rx="16" fill="url(#ring)"/></g>
-    <g filter="url(#near)"><g transform="translate(478 588) scale(0.8)"><rect x="-128" y="-92" width="256" height="184" rx="30" fill="url(#en)"/><path d="M-120 78L-34 2M120 78L34 2" stroke="#E08A0C" stroke-width="7" stroke-linecap="round" opacity=".6"/><path d="M-120 -80L-24 8Q0 28 24 8L120 -80Q112 -92 98 -92H-98Q-112 -92 -120 -80Z" fill="url(#fl)" stroke="#E08A0C" stroke-width="7" stroke-linejoin="round"/></g></g>
+    <g filter="url(#near)"><g transform="translate(470 458) scale(1.18)"><rect x="-128" y="-92" width="256" height="184" rx="30" fill="url(#en)"/><path d="M-120 78L-34 2M120 78L34 2" stroke="#E08A0C" stroke-width="7" stroke-linecap="round" opacity=".6"/><path d="M-120 -80L-24 8Q0 28 24 8L120 -80Q112 -92 98 -92H-98Q-112 -92 -120 -80Z" fill="url(#fl)" stroke="#E08A0C" stroke-width="7" stroke-linejoin="round"/></g></g>
+    <circle cx="470" cy="452" r="208" fill="url(#lens)" opacity=".7"/>
+    <g filter="url(#near)"><circle cx="470" cy="452" r="224" fill="none" stroke="url(#ring)" stroke-width="44"/><circle cx="470" cy="452" r="240" fill="none" stroke="#FFF3D6" stroke-width="6" opacity=".8"/><circle cx="470" cy="452" r="204" fill="none" stroke="#6E3E12" stroke-width="6" opacity=".55"/><path d="M318 430A157 157 0 0 1 452 300" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" opacity=".85"/></g>
     </g>
   </g>
   <g id="small" display="none">
-    <path d="M452 330H560C700 330 770 420 770 540C770 650 716 716 640 760" fill="none" stroke="#DCD4F2" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="214" y="752" width="596" height="104" rx="52" fill="url(#wh)"/>
-    <g transform="rotate(-20 440 330)"><rect x="362" y="160" width="156" height="300" rx="48" fill="url(#wh)"/></g>
-    <rect x="290" y="528" width="300" height="196" rx="40" fill="url(#packetSmall)"/>
-    <path d="M318 560L440 648L562 560" fill="none" stroke="#C66A00" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M640 640L790 790" fill="none" stroke="url(#handleSmall)" stroke-width="116" stroke-linecap="round"/>
+    <circle cx="466" cy="466" r="262" fill="url(#lensSmall)"/>
+    <circle cx="466" cy="466" r="262" fill="none" stroke="url(#ring)" stroke-width="64"/>
+    <rect x="308" y="354" width="316" height="224" rx="40" fill="url(#packetSmall)"/>
+    <path d="M336 388L466 490L596 388" fill="none" stroke="#C66A00" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <g id="mono" display="none">
-    <path d="M452 330H560C700 330 770 420 770 540C770 650 716 716 640 760" fill="none" stroke="#000" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="214" y="760" width="596" height="96" rx="48"/>
-    <g transform="rotate(-20 440 330)"><rect x="362" y="160" width="156" height="300" rx="48"/></g>
-    <path d="M330 536H550A40 40 0 0 1 590 560L440 652L290 560A40 40 0 0 1 330 536ZM290 604L418 682Q440 696 462 682L590 604V692A34 34 0 0 1 556 726H324A34 34 0 0 1 290 692Z"/>
+    <path d="M672 672L800 800" fill="none" stroke="#000" stroke-width="108" stroke-linecap="round"/>
+    <circle cx="466" cy="480" r="258" fill="none" stroke="#000" stroke-width="60"/>
+    <path d="M356 384H576A38 38 0 0 1 612 408L466 508L320 408A38 38 0 0 1 356 384ZM316 456L444 543Q466 557 488 543L616 456V548A36 36 0 0 1 580 584H352A36 36 0 0 1 316 548Z"/>
   </g>
 </svg>

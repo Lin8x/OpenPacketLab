@@ -11,6 +11,7 @@ All notable changes to OpenPacketLab are listed here. The format follows
 - Themed icons on Android, dark and tinted icons on iPhone and iPad, an Android TV banner and Windows Start tiles.
 
 ### Changed
+- New app icon: a packet under a magnifying glass.
 - Settings sections and feature windows have colored icons, one color per section across the app.
 - Toolbar icons match the platform: Material Symbols on Android and Fluent on Windows.
 - Empty screens have new 3D art.

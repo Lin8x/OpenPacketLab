@@ -1,8 +1,8 @@
 {
   "appIcon": {
-    "status": "refining",
+    "status": "chosen",
     "liked": ["10-belljar"],
-    "chosen": null,
+    "chosen": "13-magnifier",
     "concepts": [
       { "id": "01-flask", "name": "Network flask", "colors": "indigo, mint" },
       { "id": "02-molecule", "name": "Network molecule", "colors": "white, multicolor" },

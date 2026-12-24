@@ -1,9 +1,9 @@
 [
   {"id": "default", "name": "Default", "stops": {}},
   {"id": "dark", "name": "Dark", "stops": {"bg": ["#34363F", "#08090D"]}, "light": 0.16},
-  {"id": "light", "name": "Light", "stops": {"bg": ["#FFFFFF", "#DDD3EE"], "wh": ["#6B4BA8", "#3B1F70"], "ch": ["#3B1F70", "#9C7BD8", "#6B4BA8", "#2E1658"]}},
+  {"id": "light", "name": "Light", "stops": {"bg": ["#FFFFFF", "#DDD3EE"]}},
   {"id": "minimal", "name": "Minimal", "flat": true, "stops": {"bg": ["#F6F4FA", "#E4DFEE"]}, "glyph": "#4B2486"},
-  {"id": "ocean", "name": "Ocean", "stops": {"bg": ["#4FB8F5", "#0A3F9E"]}},
-  {"id": "sunset", "name": "Sunset", "stops": {"bg": ["#FF9A6B", "#B81E5F"]}},
-  {"id": "forest", "name": "Forest", "stops": {"bg": ["#4FC993", "#04483C"]}}
+  {"id": "ocean", "name": "Ocean", "stops": {"bg": ["#4FB8F5", "#0A3F9E"], "hd": ["#0A2C73", "#6FB4FF", "#071F55"]}},
+  {"id": "sunset", "name": "Sunset", "stops": {"bg": ["#FF9A6B", "#B81E5F"], "hd": ["#6E0F3C", "#FF86AE", "#4A0826"]}},
+  {"id": "forest", "name": "Forest", "stops": {"bg": ["#4FC993", "#04483C"], "hd": ["#043B31", "#58CFA2", "#022720"]}}
 ]
