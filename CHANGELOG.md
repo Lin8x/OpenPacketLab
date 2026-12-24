@@ -6,6 +6,8 @@ All notable changes to OpenPacketLab are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-24
+
 ### Added
 - Settings > Appearance > App icon: choose from seven icons. It changes the home screen icon on Android, iPhone and iPad, the Dock on macOS, the window and taskbar on Windows, the window and app menu on Linux, and the tab in a browser. The setting says what each system can't change.
 - Themed icons on Android, dark and tinted icons on iPhone and iPad, an Android TV banner and Windows Start tiles.
