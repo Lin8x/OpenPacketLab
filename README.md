@@ -21,16 +21,21 @@ A free network simulator for learning and teaching networking.<br>No account, no
 <br>
 
 <p align="center">
-  <img src="docs/images/lab-light.png" width="860" alt="A lab with two LANs joined by routers, in light mode (sample data)">
+  <img src="docs/images/card-1.webp" width="32%" alt="Build a network on your screen. Routers, switches and PCs, with nothing to buy.">
+  <img src="docs/images/card-2.webp" width="32%" alt="Watch the packet travel. See where it goes, and where it gets dropped.">
+  <img src="docs/images/card-3.webp" width="32%" alt="Break it, then roll it back. Backups let you go back to how it was.">
+  <br><sub>Sample labs.</sub>
 </p>
 
-**Contents:** [Overview](#what-is-openpacketlab) · [Features](#features) · [Installation](#installation) ([Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Android](#android) · [iPhone and iPad](#iphone-and-ipad) · [Web](#in-your-browser) · [Docker](#docker-and-self-hosting)) · [Updating](#updating-and-uninstalling) · [Verifying downloads](#verifying-downloads) · [Sync](#sync-between-your-devices) · [Backups](#backups) · [Building from source](#building-from-source) · [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [License](#license)
+**Contents:** [Overview](#what-is-openpacketlab) · [Features](#features) · [Installation](#installation) ([Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Android](#android) · [iPhone and iPad](#iphone-and-ipad) · [Web](#in-your-browser) · [Docker](#docker-and-self-hosting)) · [Updating](#updating-and-uninstalling) · [Verifying downloads](#verifying-downloads) · [Sync](#sync-between-your-devices) · [Backups](#backups) · [Why I made this](#why-i-made-this) · [Building from source](#building-from-source) · [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [License](#license)
 
 <br>
 
 # What is OpenPacketLab?
 
-A place to **build a network and watch it work**.
+You can read about VLANs for a week and still not know why your ping never arrives. It makes sense the moment you see the packet reach the switch, sit in the wrong VLAN and get dropped. The trouble is that seeing it takes routers and switches, and most people don't have a rack at home to break things on.
+
+OpenPacketLab puts one on your screen. You **build a network and watch it work**, or watch it fail and find out why.
 
 - **Drag in routers, switches, PCs and servers, and wire them up.** Copper, crossover, fiber, serial and console cables behave the way they do on real gear.
 - **Configure them like the real thing.** An IOS-style command line with over 150 commands, `?` help and Tab completion. Or use the settings panel, which shows you the commands it runs.
@@ -38,7 +43,7 @@ A place to **build a network and watch it work**.
 - **Use it anywhere.** The same app runs on Windows, Mac, Linux, Android, iPhone and iPad, in a browser, or on your own server, and works offline.
 
 <p align="center">
-  <img src="docs/images/lab-dark.png" width="760" alt="The same lab in dark mode (sample data)">
+  <img src="docs/images/lab-light.png" width="860" alt="A lab with two LANs joined by routers, in light mode (sample data)">
 </p>
 
 <br>
@@ -337,6 +342,22 @@ Everything works offline and without an account. To keep the same labs on all yo
 ## Backups
 
 Your labs are backed up on your device all the time, and you can add as many other places as you like: a folder or drive, SMB/NFS shares, S3 and compatible storage, Google Drive, OneDrive, Dropbox, WebDAV, SFTP, FTP/FTPS, any HTTP endpoint, or any of rclone's 70+ backends. Each has its own schedule (presets, any interval, daily, weekly, monthly, cron or on save) and its own retention (the last N, or daily/weekly/monthly/yearly), and can compress and encrypt backups. Every backup is test-restored before it's sent and read back after. Failed runs are retried, and you're told if they keep failing. [More about backups →](docs/backups.md)
+
+## Why I made this
+
+You learn networking by building things and breaking them, and that gets expensive if you need real gear or an account somewhere to do it. I wanted anyone to be able to open an app and start.
+
+In 2022 a man told Tim Cook that he couldn't send his mum certain videos, because he had an iPhone and she didn't, and asked if Apple would fix it. Cook's answer was ["Buy your mom an iPhone."](https://www.npr.org/2022/09/08/1121756012/iphone-android-text-message-green-blue-tim-cook) Apple had already talked about this in private. Years before, one of its executives [wrote in an email](https://www.theverge.com/2021/4/9/22375128/apple-imessage-android-eddy-cue-emails-epic-deposition) that putting iMessage on Android would make it easier for iPhone families to give their kids Android phones. The green bubble was a decision, and it sells iPhones.
+
+Samsung does its own version of this. It ran ads making fun of Apple for taking away the headphone jack, and when it took away its own, it [quietly took the ads down](https://appleinsider.com/articles/19/08/08/samsung-removes-ads-mocking-apple-after-removing-headphone-jack).
+
+After a while you see it everywhere. Your phone or your app won't do some ordinary thing, and you assume it must be hard. Usually it isn't. Somebody worked out that they'd make more money if you couldn't. That bothers me, because tech is the one place where a person with an idea can make almost anything, and most people only ever get to see the fences. You should have some of that freedom too.
+
+So I want there to be free, open source versions of the apps we use every day. They should be safe, with all the code out in the open so anyone can check it. You should be able to back them up, and they should feel good enough that you'd put them on your mum's phone. I build them with AI because that's the quickest way for me to get an app to that point, keep it free, and still add the things people ask for. If something is missing or broken, [tell me](https://github.com/Lin8x/OpenPacketLab/issues).
+
+If you'd like to help me keep going, you can [support me on PayPal](https://paypal.me/parprogrammer) (@parprogrammer). The apps stay free either way.
+
+<br>
 
 ## Building from source
 
