@@ -33,14 +33,10 @@ A free network simulator for learning and teaching networking.<br>No account, no
 
 # What is OpenPacketLab?
 
+
 You can read about VLANs for a week and still not know why your ping never arrives. It makes sense the moment you see the packet reach the switch, sit in the wrong VLAN and get dropped. The trouble is that seeing it takes routers and switches, and most people don't have a rack at home to break things on.
 
 OpenPacketLab puts one on your screen. You **build a network and watch it work**, or watch it fail and find out why.
-
-- **Drag in routers, switches, PCs and servers, and wire them up.** Copper, crossover, fiber, serial and console cables behave the way they do on real gear.
-- **Configure them like the real thing.** An IOS-style command line with over 150 commands, `?` help and Tab completion. Or use the settings panel, which shows you the commands it runs.
-- **Slow time down.** Simulation mode steps through every frame and packet, layer by layer, and tells you why one was dropped.
-- **Use it anywhere.** The same app runs on Windows, Mac, Linux, Android, iPhone and iPad, in a browser, or on your own server, and works offline.
 
 <p align="center">
   <img src="docs/images/lab-light.png" width="860" alt="A lab with two LANs joined by routers, in light mode (sample data)">
@@ -49,6 +45,39 @@ OpenPacketLab puts one on your screen. You **build a network and watch it work**
 <br>
 
 # Features
+
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" width="600" alt="A small envelope travels from one computer through a switch. The first time it is stopped with a red cross. After a fix it reaches the other computer and gets a check mark.">
+</p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>🧩 Build it by dragging</h3>Routers, switches, PCs and cables.</td>
+<td width="50%" valign="top"><h3>✉️ Follow every packet</h3>Watch it move, one step at a time.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>❓ See why it failed</h3>It tells you what went wrong.</td>
+<td width="50%" valign="top"><h3>⌨️ Type real commands</h3>Over 150, with help as you go.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>⏪ Go back in time</h3>Replay any moment.</td>
+<td width="50%" valign="top"><h3>📂 Open Packet Tracer files</h3>Bring your old labs with you.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><h3>🎓 Start from a sample</h3>Ready-made labs to learn from.</td>
+<td width="50%" valign="top"><h3>✈️ Work offline</h3>No account needed.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>See every feature</b></summary>
+<br>
+
+- **Drag in routers, switches, PCs and servers, and wire them up.** Copper, crossover, fiber, serial and console cables behave the way they do on real gear.
+- **Configure them like the real thing.** An IOS-style command line with over 150 commands, `?` help and Tab completion. Or use the settings panel, which shows you the commands it runs.
+- **Slow time down.** Simulation mode steps through every frame and packet, layer by layer, and tells you why one was dropped.
+- **Use it anywhere.** The same app runs on Windows, Mac, Linux, Android, iPhone and iPad, in a browser, or on your own server, and works offline.
 
 **Devices and cabling**
 - Routers (3 and 4 port models with serial WAN), access and multilayer switches, hubs, PCs, laptops, servers, printers, tablets, phones and IoT sensors
@@ -102,6 +131,8 @@ OpenPacketLab puts one on your screen. You **build a network and watch it work**
 <p align="center">
   <img src="docs/images/sync.png" width="420" alt="Sync settings with linked devices (sample data)"> <img src="docs/images/backups.png" width="420" alt="A backup destination with a schedule and encryption (sample data)">
 </p>
+
+</details>
 
 <br>
 
